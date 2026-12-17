@@ -33,3 +33,9 @@ button:focus, textarea:focus { outline: 3px solid #fff; outline-offset: 3px; }
 textarea { width: 100%; min-height: 185px; resize: vertical; border-radius: 10px; border: 1px solid #334a66; background: #080f1a; color: #dce8f8; padding: 14px; font: 14px/1.45 Consolas, monospace; }
 footer { color: #7e91aa; text-align: center; padding: 20px 0 0; font-size: 13px; }
 @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .wide { grid-column: auto; } .shell { width: 92vw; } .row { grid-template-columns: 1fr; gap: 4px; } .version { display: none; } }
+
+/* Ajustes para pantallas de TV: permitir desplazamiento vertical con el mando. */
+html { min-height: 100%; overflow-y: auto; }
+body { min-height: 100vh; height: auto; overflow-x: hidden; overflow-y: auto; }
+.shell { padding-bottom: 60px; }
+.panel, .intro { scroll-margin-top: 24px; }

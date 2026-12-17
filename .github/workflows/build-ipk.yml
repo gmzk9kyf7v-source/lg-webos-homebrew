@@ -80,7 +80,7 @@ jobs:
           }
           with open(app_id + ".manifest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
-              f.write("\\n")
+              f.write(chr(10))
           repo_index = {
               "paging": {"page": 1, "count": 1, "maxPage": 1, "itemsTotal": 1},
               "packages": [{
@@ -93,7 +93,7 @@ jobs:
           }
           with open("repo.json", "w", encoding="utf-8") as f:
               json.dump(repo_index, f, ensure_ascii=False, indent=2)
-              f.write("\\n")
+              f.write(chr(10))
           PY
 
           git config user.name "github-actions[bot]"

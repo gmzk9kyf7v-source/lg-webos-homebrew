@@ -112,7 +112,9 @@
 
   function checkDrm() {
     var container = document.getElementById('drm-results');
-    container.innerHTML = '';
+    container.innerHTML = '<p class="muted">Consultando compatibilidad DRM… espera unos segundos.</p>';
+    var drmPanel = container.closest ? container.closest('.panel') : container.parentNode;
+    if (drmPanel && drmPanel.scrollIntoView) drmPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (!navigator.requestMediaKeySystemAccess) {
       addRow('drm-results', 'EME', 'API no disponible', 'no');
       return;
@@ -125,15 +127,27 @@
     var systems = ['com.widevine.alpha', 'com.microsoft.playready'];
     var pending = systems.length;
     systems.forEach(function (system) {
-      navigator.requestMediaKeySystemAccess(system, configs).then(function (access) {
-        addRow('drm-results', system, 'Acceso de capacidades concedido', 'ok');
-        setReport('DRM ' + system, 'Acceso de capacidades concedido');
+      var settled = false;
+      var timeout = window.setTimeout(function () {
+        settle('Sin respuesta del navegador (tiempo de espera agotado)', 'no');
+      }, 8000);
+      function settle(message, state) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        addRow('drm-results', system, message, state);
+        setReport('DRM ' + system, message);
         finish();
-      }).catch(function (error) {
-        addRow('drm-results', system, 'No disponible para esta configuración (' + (error && error.name ? error.name : 'error') + ')', 'no');
-        setReport('DRM ' + system, 'No disponible para esta configuración (' + (error && error.name ? error.name : 'error') + ')');
-        finish();
-      });
+      }
+      try {
+        navigator.requestMediaKeySystemAccess(system, configs).then(function () {
+          settle('Acceso a capacidades concedido', 'ok');
+        }).catch(function (error) {
+          settle('No disponible para esta configuración (' + (error && error.name ? error.name : 'error') + ')', 'no');
+        });
+      } catch (error) {
+        settle('Error al consultar (' + (error && error.name ? error.name : 'error') + ')', 'no');
+      }
     });
     function finish() {
       pending -= 1;

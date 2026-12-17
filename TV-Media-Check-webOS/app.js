@@ -41,7 +41,7 @@
     } catch (e) { return 'error: ' + e.message; }
   }
   function updateReport() {
-    document.getElementById('report').value = 'TV MEDIA CHECK 0.2.0\n' + new Date().toISOString() + '\n\n' + reportLines.join('\n');
+    document.getElementById('report').value = 'TV MEDIA CHECK 0.2.1\n' + new Date().toISOString() + '\n\n' + reportLines.join('\n');
   }
   function runChecks() {
     reportLines = []; results = {};

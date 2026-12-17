@@ -1,11 +1,18 @@
 {
   "paging": {
     "page": 1,
-    "count": 1,
+    "count": 2,
     "maxPage": 1,
-    "itemsTotal": 1
+    "itemsTotal": 2
   },
   "packages": [
+    {
+      "id": "com.local.epicplus.tv",
+      "title": "Epic+ TV",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.manifest.json",
+      "shortDescription": "Interfaz de TV y reproductor HTML5 nativo para LG webOS."
+    },
     {
       "id": "com.local.tvmediacheck",
       "title": "TV Media Check",

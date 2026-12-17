@@ -6,7 +6,7 @@ Repositorio personal de aplicaciones para televisores LG webOS.
 
 En Homebrew Channel abre **Settings → Add repository** y añade:
 
-
+[https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json)
 
 ## Compilar / actualizar TV Media Check
 

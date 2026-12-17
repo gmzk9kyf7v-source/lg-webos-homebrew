@@ -16,12 +16,12 @@
         <h1>TV Media Check</h1>
         <p class="sub">Comprobación de navegador y capacidades multimedia</p>
       </div>
-      <div class="version">0.1.0</div>
+      <div class="version">0.2.0</div>
     </header>
 
     <section class="intro">
       <h2>Qué vamos a comprobar</h2>
-      <p>Esta app no inicia sesión, no reproduce contenido externo y no modifica ajustes. Solo consulta las API disponibles en el motor web de tu televisor.</p>
+      <p>Esta app no inicia sesión, no reproduce contenido externo y no modifica ajustes. Consulta las API multimedia y permite probar manualmente la reproducción HTML5 con una fuente sintética generada dentro de la propia app.</p>
       <div class="actions">
         <button id="refresh" class="primary">Volver a comprobar</button>
         <button id="drm" class="secondary">Comprobar compatibilidad DRM</button>
@@ -49,6 +49,18 @@
         <div class="panel-title"><span class="dot gray"></span><h2>Entorno de pantalla</h2></div>
         <div id="screen" class="rows"></div>
       </article>
+    </section>
+
+    <section class="panel playback-panel">
+      <div class="panel-title"><span class="dot green"></span><h2>Diagnóstico de reproducción HTML5</h2></div>
+      <p class="muted">Pulsa «Iniciar prueba local». La app crea un vídeo sintético en memoria, intenta reproducirlo y registra eventos, errores y el resultado de video.play(). No necesita conexión ni usa contenido protegido.</p>
+      <video id="playback-video" muted playsinline controls></video>
+      <div class="actions">
+        <button id="playback-start" class="primary">Iniciar prueba local</button>
+        <button id="playback-stop" class="secondary">Detener prueba</button>
+      </div>
+      <pre id="playback-log" class="playback-log">La prueba aún no se ha iniciado.</pre>
+      <p class="muted">Importante: esta prueba comprueba el motor HTML5 de webOS de forma aislada. No puede leer ni interceptar lo que hace Epic+ TV en otra página o aplicación.</p>
     </section>
 
     <section class="panel report-panel">

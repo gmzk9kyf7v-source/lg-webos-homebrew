@@ -1,0 +1,17 @@
+{
+  "paging": {
+    "page": 1,
+    "count": 1,
+    "maxPage": 1,
+    "itemsTotal": 1
+  },
+  "packages": [
+    {
+      "id": "com.local.tvmediacheck",
+      "title": "TV Media Check",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.tvmediacheck.manifest.json",
+      "shortDescription": "Diagnóstico de vídeo y navegador para LG webOS."
+    }
+  ]
+}

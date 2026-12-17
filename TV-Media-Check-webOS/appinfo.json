@@ -1,0 +1,11 @@
+{
+  "id": "com.local.tvmediacheck",
+  "version": "0.1.0",
+  "vendor": "Local compatibility test",
+  "type": "web",
+  "main": "index.html",
+  "title": "TV Media Check",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "appDescription": "Pruebas locales de capacidades multimedia de webOS. No reproduce ni descarga contenido."
+}

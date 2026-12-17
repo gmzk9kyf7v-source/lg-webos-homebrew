@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="color-scheme" content="dark">
+  <title>TV Media Check</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="mark">TV</div>
+      <div>
+        <p class="eyebrow">WEBOS · DIAGNÓSTICO LOCAL</p>
+        <h1>TV Media Check</h1>
+        <p class="sub">Comprobación de navegador y capacidades multimedia</p>
+      </div>
+      <div class="version">0.1.0</div>
+    </header>
+
+    <section class="intro">
+      <h2>Qué vamos a comprobar</h2>
+      <p>Esta app no inicia sesión, no reproduce contenido externo y no modifica ajustes. Solo consulta las API disponibles en el motor web de tu televisor.</p>
+      <div class="actions">
+        <button id="refresh" class="primary">Volver a comprobar</button>
+        <button id="drm" class="secondary">Comprobar compatibilidad DRM</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="panel wide">
+        <div class="panel-title"><span class="dot blue"></span><h2>Identificación del navegador</h2></div>
+        <div id="browser" class="rows"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-title"><span class="dot green"></span><h2>Vídeo HTML5</h2></div>
+        <div id="video" class="rows"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-title"><span class="dot purple"></span><h2>Media Source Extensions</h2></div>
+        <div id="mse" class="rows"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-title"><span class="dot amber"></span><h2>DRM / EME</h2></div>
+        <div id="drm-results" class="rows"><p class="muted">Pulsa «Comprobar compatibilidad DRM» para consultar los sistemas anunciados por el navegador. No se solicita ninguna licencia ni se reproduce contenido protegido.</p></div>
+      </article>
+      <article class="panel">
+        <div class="panel-title"><span class="dot gray"></span><h2>Entorno de pantalla</h2></div>
+        <div id="screen" class="rows"></div>
+      </article>
+    </section>
+
+    <section class="panel report-panel">
+      <div class="panel-title"><span class="dot blue"></span><h2>Informe para compartir</h2></div>
+      <p class="muted">Cuando termine la comprobación, fotografía esta pantalla o copia el texto del informe para enviármelo.</p>
+      <textarea id="report" readonly spellcheck="false" aria-label="Informe técnico"></textarea>
+    </section>
+    <footer>TV Media Check · Diagnóstico local · No recopila ni envía datos</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

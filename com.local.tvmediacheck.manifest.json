@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "type": "web",
   "title": "TV Media Check",
-  "appDescription": "Herramienta de diagnóstico local para comprobar las capacidades del navegador y del reproductor multimedia del televisor LG webOS. Muestra información de HTML5 Video, HLS, Media Source Extensions (MSE), MediaCapabilities y Encrypted Media Extensions (EME). No accede a Epic+ ni descarga contenido de terceros.",
+  "appDescription": "Pruebas locales de capacidades multimedia de webOS. No reproduce ni descarga contenido.",
   "shortDescription": "Diagnóstico de vídeo y navegador para LG webOS.",
   "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/icon.png",
   "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew",
   "rootRequired": false,
   "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.tvmediacheck_0.1.0_all.ipk",
   "ipkHash": {
-    "sha256": "8b464fc9dd2240a2f3615c26e99a2527e0d7f2b8d9bad8c80028e3534b7737bf"
+    "sha256": "221d3a2e4f938016968f2709028e6be038137af9b7239f7111c65c59fbc9a90c"
   },
-  "ipkSize": 8864
+  "ipkSize": 9002
 }

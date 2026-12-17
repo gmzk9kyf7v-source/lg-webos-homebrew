@@ -1,19 +1,15 @@
 # LG webOS Homebrew
 
-Repositorio personal de aplicaciones y herramientas para televisores LG webOS.
+Repositorio personal de aplicaciones para televisores LG webOS.
 
-## Catálogo de Homebrew Channel
+## Instalar desde Homebrew Channel
 
-Añade esta dirección en **Homebrew Channel → Settings → Add repository**:
+En Homebrew Channel abre **Settings → Add repository** y añade:
 
-`https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json`
 
-## Aplicaciones
 
-- **TV Media Check 0.1.0**: diagnóstico local de las capacidades del navegador y del reproductor multimedia. No accede a servicios de terceros ni reproduce contenido protegido.
+## Compilar / actualizar TV Media Check
 
-## Verificación
+Los cambios en  activan GitHub Actions, que genera el IPK, calcula su SHA-256 y actualiza el catálogo.
 
-SHA-256 del paquete `com.local.tvmediacheck_0.1.0_all.ipk`:
-
-`8b464fc9dd2240a2f3615c26e99a2527e0d7f2b8d9bad8c80028e3534b7737bf`
+Aplicación inicial: TV Media Check, herramienta de diagnóstico local. No accede a servicios de terceros ni descarga contenido protegido.

@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+# Only one build/publish job may update the catalog at a time.
+concurrency:
+  group: tv-media-check-homebrew-publish
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -75,7 +80,7 @@ jobs:
           }
           with open(app_id + ".manifest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
-              f.write("\n")
+              f.write("\\n")
           repo_index = {
               "paging": {"page": 1, "count": 1, "maxPage": 1, "itemsTotal": 1},
               "packages": [{
@@ -88,7 +93,7 @@ jobs:
           }
           with open("repo.json", "w", encoding="utf-8") as f:
               json.dump(repo_index, f, ensure_ascii=False, indent=2)
-              f.write("\n")
+              f.write("\\n")
           PY
 
           git config user.name "github-actions[bot]"

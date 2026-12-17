@@ -1,0 +1,65 @@
+name: Build Epic+ TV webOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "EpicPlus-TV-webOS/**"
+      - ".github/workflows/build-epicplus-ipk.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: epicplus-tv-webos-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Sync latest main
+        run: git pull --rebase origin main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install webOS CLI
+        run: npm install --global @webos-tools/cli
+
+      - name: Build webOS IPK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ares-package --no-minify -o dist ./EpicPlus-TV-webOS
+          find dist -maxdepth 1 -type f -name '*.ipk' -print
+          test "$(find dist -maxdepth 1 -type f -name '*.ipk' | wc -l)" -gt 0
+
+      - name: Publish IPK to repository
+        run: |
+          set -euo pipefail
+          APP_ID="$(python3 -c 'import json; print(json.load(open("EpicPlus-TV-webOS/appinfo.json"))["id"])')"
+          VERSION="$(python3 -c 'import json; print(json.load(open("EpicPlus-TV-webOS/appinfo.json"))["version"])')"
+          BUILT_IPK="$(find dist -maxdepth 1 -type f -name '*.ipk' -print -quit)"
+          IPK_NAME="${APP_ID}_${VERSION}_all.ipk"
+          cp "$BUILT_IPK" "$IPK_NAME"
+          sha256sum "$IPK_NAME"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$IPK_NAME"
+          if ! git diff --cached --quiet; then
+            git commit -m "Build Epic+ TV webOS ${VERSION}"
+            git push
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: epicplus-tv-webos-ipk
+          path: "com.local.epicplus.tv_0.1.0_all.ipk"
+          if-no-files-found: error

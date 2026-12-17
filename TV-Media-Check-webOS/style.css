@@ -41,3 +41,12 @@ html { min-height: 100%; overflow-y: auto; }
 body { min-height: 100vh; height: auto; overflow-x: hidden; overflow-y: auto; }
 .shell { padding-bottom: 60px; }
 .panel, .intro { scroll-margin-top: 24px; }
+
+/* webOS TV: keep the playback controls near the top and allow full-page scrolling. */
+html, body { height: auto !important; min-height: 100%; overflow-y: auto !important; }
+body { overflow-x: hidden !important; }
+.shell { min-height: 100vh; padding-bottom: 120px; }
+.playback-panel { scroll-margin-top: 24px; }
+.playback-actions { margin: 18px 0 12px; }
+.playback-actions button { min-width: 220px; min-height: 64px; font-size: 19px; }
+#playback-start:focus, #playback-stop:focus { outline: 4px solid #fff; outline-offset: 4px; }

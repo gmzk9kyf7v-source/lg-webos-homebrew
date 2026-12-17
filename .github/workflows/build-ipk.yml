@@ -1,0 +1,120 @@
+name: Build and publish TV Media Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install webOS CLI
+        run: npm install --global @webos-tools/cli
+
+      - name: Build webOS IPK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ares-package --no-minify -o dist ./TV-Media-Check-webOS
+          find dist -maxdepth 1 -type f -name '*.ipk' -print
+
+      - name: Publish package and Homebrew catalog
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          APP_ID="$(python3 -c 'import json; print(json.load(open("TV-Media-Check-webOS/appinfo.json"))["id"])')"
+          VERSION="$(python3 -c 'import json; print(json.load(open("TV-Media-Check-webOS/appinfo.json"))["version"])')"
+          BUILT_IPK="$(find dist -maxdepth 1 -type f -name '*.ipk' -print -quit)"
+          test -n "$BUILT_IPK"
+          IPK_NAME="${APP_ID}_${VERSION}_all.ipk"
+          cp "$BUILT_IPK" "$IPK_NAME"
+          SHA256="$(sha256sum "$IPK_NAME" | awk '{print $1}')"
+          IPK_SIZE="$(stat -c '%s' "$IPK_NAME")"
+          export APP_ID VERSION IPK_NAME SHA256 IPK_SIZE
+
+          python3 - <<'PY'
+          import json, os
+          owner_repo = os.environ["GITHUB_REPOSITORY"]
+          app_id = os.environ["APP_ID"]
+          version = os.environ["VERSION"]
+          ipk_name = os.environ["IPK_NAME"]
+          sha256 = os.environ["SHA256"]
+          ipk_size = int(os.environ["IPK_SIZE"])
+          base = "https://raw.githubusercontent.com/" + owner_repo + "/main/"
+          with open("TV-Media-Check-webOS/appinfo.json", encoding="utf-8") as f:
+              app = json.load(f)
+          manifest = {
+              "id": app_id,
+              "version": version,
+              "type": "web",
+              "title": app.get("title", "TV Media Check"),
+              "appDescription": app.get("appDescription", "Diagnóstico multimedia para LG webOS."),
+              "shortDescription": "Diagnóstico de vídeo y navegador para LG webOS.",
+              "iconUri": base + "icon.png",
+              "sourceUrl": "https://github.com/" + owner_repo,
+              "rootRequired": False,
+              "ipkUrl": base + ipk_name,
+              "ipkHash": {"sha256": sha256},
+              "ipkSize": ipk_size
+          }
+          with open(app_id + ".manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+              f.write("\\n")
+          repo_index = {
+              "paging": {"page": 1, "count": 1, "maxPage": 1, "itemsTotal": 1},
+              "packages": [{
+                  "id": app_id,
+                  "title": app.get("title", "TV Media Check"),
+                  "iconUri": base + "icon.png",
+                  "manifestUrl": base + app_id + ".manifest.json",
+                  "shortDescription": "Diagnóstico de vídeo y navegador para LG webOS."
+              }]
+          }
+          with open("repo.json", "w", encoding="utf-8") as f:
+              json.dump(repo_index, f, ensure_ascii=False, indent=2)
+              f.write("\\n")
+          PY
+
+          cat > README.md <<EOF
+          # LG webOS Homebrew
+
+          Repositorio personal de aplicaciones para televisores LG webOS.
+
+          ## Instalar desde Homebrew Channel
+
+          En Homebrew Channel abre **Settings → Add repository** y añade:
+
+          `https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/repo.json`
+
+          ## Compilar / actualizar TV Media Check
+
+          Abre la pestaña **Actions**, selecciona **Build and publish TV Media Check** y pulsa **Run workflow**. GitHub Actions generará el IPK, calculará su SHA-256 y actualizará el catálogo.
+
+          Aplicación inicial: TV Media Check, herramienta de diagnóstico local. No accede a servicios de terceros ni descarga contenido protegido.
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$IPK_NAME" repo.json "${APP_ID}.manifest.json" README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Build TV Media Check ${VERSION} for Homebrew Channel"
+            git push
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tv-media-check-ipk
+          path: "*.ipk"
+          if-no-files-found: error

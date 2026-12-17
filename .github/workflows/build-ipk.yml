@@ -23,6 +23,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      # Sync the latest catalog before generating files, so an older queued run
+      # cannot rebase generated metadata over a newer manifest.
+      - name: Sync latest main
+        run: git pull --rebase origin main
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -101,7 +106,6 @@ jobs:
           git add "$IPK_NAME" repo.json "${APP_ID}.manifest.json"
           if ! git diff --cached --quiet; then
             git commit -m "Build TV Media Check ${VERSION} for Homebrew Channel"
-            git pull --rebase origin main
             git push
           fi
 

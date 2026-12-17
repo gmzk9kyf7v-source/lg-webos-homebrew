@@ -1,6 +1,11 @@
 name: Build and publish TV Media Check
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "TV-Media-Check-webOS/**"
+      - ".github/workflows/build-ipk.yml"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +21,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Install webOS CLI
         run: npm install --global @webos-tools/cli
@@ -70,7 +75,7 @@ jobs:
           }
           with open(app_id + ".manifest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
-              f.write("\\n")
+              f.write("\n")
           repo_index = {
               "paging": {"page": 1, "count": 1, "maxPage": 1, "itemsTotal": 1},
               "packages": [{
@@ -83,7 +88,7 @@ jobs:
           }
           with open("repo.json", "w", encoding="utf-8") as f:
               json.dump(repo_index, f, ensure_ascii=False, indent=2)
-              f.write("\\n")
+              f.write("\n")
           PY
 
           cat > README.md <<EOF
@@ -99,7 +104,7 @@ jobs:
 
           ## Compilar / actualizar TV Media Check
 
-          Abre la pestaña **Actions**, selecciona **Build and publish TV Media Check** y pulsa **Run workflow**. GitHub Actions generará el IPK, calculará su SHA-256 y actualizará el catálogo.
+          Los cambios en `TV-Media-Check-webOS/` activan GitHub Actions, que genera el IPK, calcula su SHA-256 y actualiza el catálogo.
 
           Aplicación inicial: TV Media Check, herramienta de diagnóstico local. No accede a servicios de terceros ni descarga contenido protegido.
           EOF

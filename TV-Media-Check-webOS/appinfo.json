@@ -1,6 +1,6 @@
 {
   "id": "com.local.tvmediacheck",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "vendor": "Local compatibility test",
   "type": "web",
   "main": "index.html",

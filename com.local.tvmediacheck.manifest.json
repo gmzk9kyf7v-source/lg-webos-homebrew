@@ -10,7 +10,7 @@
   "rootRequired": false,
   "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.tvmediacheck_0.2.0_all.ipk",
   "ipkHash": {
-    "sha256": "8e5c0444a0ed94d83253e7912ea6762ba73a174750c649d1acedd5248d2f6909"
+    "sha256": "320b8fcc24637571ecbe7503b8ffa4a38914f7f43693e3783a430fdc284c1f45"
   },
-  "ipkSize": 11200
+  "ipkSize": 11212
 }

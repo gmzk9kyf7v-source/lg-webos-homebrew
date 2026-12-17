@@ -11,9 +11,9 @@ on:
 permissions:
   contents: write
 
-# Only one build/publish job may update the catalog at a time.
+# Share the lock with Epic+ so catalog updates cannot overwrite each other.
 concurrency:
-  group: tv-media-check-homebrew-publish
+  group: homebrew-catalog-publish
   cancel-in-progress: false
 
 jobs:
@@ -23,8 +23,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      # Sync the latest catalog before generating files, so an older queued run
-      # cannot rebase generated metadata over a newer manifest.
       - name: Sync latest main
         run: git pull --rebase origin main
 
@@ -42,60 +40,88 @@ jobs:
           mkdir -p dist
           ares-package --no-minify -o dist ./TV-Media-Check-webOS
           find dist -maxdepth 1 -type f -name '*.ipk' -print
+          test "$(find dist -maxdepth 1 -type f -name '*.ipk' | wc -l)" -gt 0
 
-      - name: Publish package and Homebrew catalog
+      - name: Publish IPK, manifest and Homebrew catalog
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          APP_ID="$(python3 -c 'import json; print(json.load(open("TV-Media-Check-webOS/appinfo.json"))["id"])')"
-          VERSION="$(python3 -c 'import json; print(json.load(open("TV-Media-Check-webOS/appinfo.json"))["version"])')"
+          APP_DIR="TV-Media-Check-webOS"
+          APP_ID="$(python3 -c 'import json; print(json.load(open("'"$APP_DIR"'/appinfo.json"))["id"])')"
+          VERSION="$(python3 -c 'import json; print(json.load(open("'"$APP_DIR"'/appinfo.json"))["version"])')"
+          ICON_FILE="$(python3 -c 'import json; print(json.load(open("'"$APP_DIR"'/appinfo.json")).get("icon", "icon.png"))')"
           BUILT_IPK="$(find dist -maxdepth 1 -type f -name '*.ipk' -print -quit)"
           test -n "$BUILT_IPK"
           IPK_NAME="${APP_ID}_${VERSION}_all.ipk"
           cp "$BUILT_IPK" "$IPK_NAME"
           SHA256="$(sha256sum "$IPK_NAME" | awk '{print $1}')"
           IPK_SIZE="$(stat -c '%s' "$IPK_NAME")"
-          export APP_ID VERSION IPK_NAME SHA256 IPK_SIZE
+          export APP_DIR APP_ID VERSION ICON_FILE IPK_NAME SHA256 IPK_SIZE GITHUB_REPOSITORY
 
           python3 - <<'PY'
           import json, os
           owner_repo = os.environ["GITHUB_REPOSITORY"]
+          app_dir = os.environ["APP_DIR"]
           app_id = os.environ["APP_ID"]
           version = os.environ["VERSION"]
           ipk_name = os.environ["IPK_NAME"]
           sha256 = os.environ["SHA256"]
           ipk_size = int(os.environ["IPK_SIZE"])
+          icon_file = os.environ["ICON_FILE"]
           base = "https://raw.githubusercontent.com/" + owner_repo + "/main/"
-          with open("TV-Media-Check-webOS/appinfo.json", encoding="utf-8") as f:
+          with open(app_dir + "/appinfo.json", encoding="utf-8") as f:
               app = json.load(f)
+          title = app.get("title", app_id)
+          description = app.get("appDescription", title)
+          if app_id == "com.local.epicplus.tv":
+              short = "Interfaz de TV y reproductor HTML5 nativo para LG webOS."
+          else:
+              short = "Diagnóstico de vídeo y navegador para LG webOS."
+          icon_url = base + app_dir + "/" + icon_file
           manifest = {
               "id": app_id,
               "version": version,
               "type": "web",
-              "title": app.get("title", "TV Media Check"),
-              "appDescription": app.get("appDescription", "Diagnóstico multimedia para LG webOS."),
-              "shortDescription": "Diagnóstico de vídeo y navegador para LG webOS.",
-              "iconUri": base + "icon.png",
+              "title": title,
+              "appDescription": description,
+              "shortDescription": short,
+              "iconUri": icon_url,
               "sourceUrl": "https://github.com/" + owner_repo,
               "rootRequired": False,
               "ipkUrl": base + ipk_name,
               "ipkHash": {"sha256": sha256},
               "ipkSize": ipk_size
           }
-          with open(app_id + ".manifest.json", "w", encoding="utf-8") as f:
+          manifest_name = app_id + ".manifest.json"
+          with open(manifest_name, "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
               f.write(chr(10))
-          repo_index = {
-              "paging": {"page": 1, "count": 1, "maxPage": 1, "itemsTotal": 1},
-              "packages": [{
-                  "id": app_id,
-                  "title": app.get("title", "TV Media Check"),
-                  "iconUri": base + "icon.png",
-                  "manifestUrl": base + app_id + ".manifest.json",
-                  "shortDescription": "Diagnóstico de vídeo y navegador para LG webOS."
-              }]
+
+          try:
+              with open("repo.json", encoding="utf-8") as f:
+                  repo_index = json.load(f)
+          except (FileNotFoundError, json.JSONDecodeError):
+              repo_index = {}
+          packages = repo_index.get("packages", [])
+          entry = {
+              "id": app_id,
+              "title": title,
+              "iconUri": icon_url,
+              "manifestUrl": base + manifest_name,
+              "shortDescription": short
           }
+          packages = [p for p in packages if p.get("id") != app_id]
+          packages.append(entry)
+          packages.sort(key=lambda p: p.get("title", "").lower())
+          total = len(packages)
+          repo_index["paging"] = {
+              "page": 1,
+              "count": total,
+              "maxPage": 1,
+              "itemsTotal": total
+          }
+          repo_index["packages"] = packages
           with open("repo.json", "w", encoding="utf-8") as f:
               json.dump(repo_index, f, ensure_ascii=False, indent=2)
               f.write(chr(10))
@@ -103,9 +129,9 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$IPK_NAME" repo.json "${APP_ID}.manifest.json"
+          git add "$IPK_NAME" repo.json "$APP_ID.manifest.json"
           if ! git diff --cached --quiet; then
-            git commit -m "Build TV Media Check ${VERSION} for Homebrew Channel"
+            git commit -m "Publish ${APP_ID} ${VERSION} in Homebrew catalog"
             git push
           fi
 
@@ -113,5 +139,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tv-media-check-ipk
-          path: "*.ipk"
+          path: "com.local.tvmediacheck_0.2.1_all.ipk"
           if-no-files-found: error

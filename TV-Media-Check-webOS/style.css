@@ -12,9 +12,10 @@ h1 { margin: 0; font-size: clamp(30px,4vw,48px); }
 .intro { padding: 22px 26px; margin-bottom: 18px; }
 h2 { font-size: 21px; margin: 0; }
 .intro p { color: #b7c4d7; font-size: 17px; line-height: 1.5; margin: 10px 0 16px; }
-.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 button { min-height: 52px; border-radius: 12px; padding: 0 22px; border: 2px solid transparent; font-size: 17px; font-weight: bold; cursor: pointer; }
 button:focus, textarea:focus { outline: 3px solid #fff; outline-offset: 3px; }
+button:disabled { opacity: .55; }
 .primary { background: #268ddd; color: white; }
 .secondary { background: #202f45; color: #e8f1ff; border-color: #435c79; }
 .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
@@ -29,12 +30,13 @@ button:focus, textarea:focus { outline: 3px solid #fff; outline-offset: 3px; }
 .key { color: #94a9c2; font-size: 15px; }
 .value { color: #edf4ff; font-size: 16px; overflow-wrap: anywhere; }
 .ok { color: #75e0a6; }.no { color: #ffb08d; }.muted { color: #9dafc5; line-height: 1.5; font-size: 15px; }
+.playback-panel { margin-top: 16px; }
+#playback-video { display: block; width: min(100%, 480px); max-height: 270px; margin-top: 14px; background: #05080d; border: 1px solid #334a66; border-radius: 10px; }
+.playback-log { min-height: 120px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 10px; border: 1px solid #334a66; background: #080f1a; color: #dce8f8; padding: 14px; font: 14px/1.5 Consolas, monospace; }
 .report-panel { margin-top: 16px; }
 textarea { width: 100%; min-height: 185px; resize: vertical; border-radius: 10px; border: 1px solid #334a66; background: #080f1a; color: #dce8f8; padding: 14px; font: 14px/1.45 Consolas, monospace; }
 footer { color: #7e91aa; text-align: center; padding: 20px 0 0; font-size: 13px; }
 @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .wide { grid-column: auto; } .shell { width: 92vw; } .row { grid-template-columns: 1fr; gap: 4px; } .version { display: none; } }
-
-/* Ajustes para pantallas de TV: permitir desplazamiento vertical con el mando. */
 html { min-height: 100%; overflow-y: auto; }
 body { min-height: 100vh; height: auto; overflow-x: hidden; overflow-y: auto; }
 .shell { padding-bottom: 60px; }

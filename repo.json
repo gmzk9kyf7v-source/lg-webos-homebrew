@@ -8,10 +8,10 @@
   "packages": [
     {
       "id": "com.local.epicplus.tv",
-      "title": "Epic+ TV",
+      "title": "Epic+ TV (web)",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
       "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.manifest.json",
-      "shortDescription": "Interfaz de TV y reproductor HTML5 nativo para LG webOS."
+      "shortDescription": "Acceso al portal web. Reproducción VOD no verificada."
     },
     {
       "id": "com.local.tvmediacheck",

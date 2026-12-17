@@ -1,16 +1,16 @@
 {
   "id": "com.local.epicplus.tv",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "web",
-  "title": "Epic+ TV",
-  "appDescription": "Interfaz de televisión y reproductor HTML5 nativo para webOS. Requiere fuentes de vídeo autorizadas compatibles con el motor multimedia de webOS.",
-  "shortDescription": "Interfaz de TV y reproductor HTML5 nativo para LG webOS.",
+  "title": "Epic+ TV (web)",
+  "appDescription": "Acceso al portal web de Epic+ con el motor de LG webOS. Compatibilidad con el portal y reproducción VOD no verificadas.",
+  "shortDescription": "Acceso al portal web. Reproducción VOD no verificada.",
   "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
   "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew",
   "rootRequired": false,
-  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.1.0_all.ipk",
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.2.0_all.ipk",
   "ipkHash": {
-    "sha256": "5842f41ae21d4354a4b89e0449fd041cc8523b2400a03f3f175d4e6ef1d540aa"
+    "sha256": "a9d85947d0987778c155a3047ea8919a1ac97e80bb47cab811d6323e70d36f6e"
   },
-  "ipkSize": 8496
+  "ipkSize": 3150
 }

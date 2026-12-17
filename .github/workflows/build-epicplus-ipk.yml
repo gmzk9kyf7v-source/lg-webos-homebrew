@@ -74,7 +74,7 @@ jobs:
           title = app.get("title", app_id)
           description = app.get("appDescription", title)
           if app_id == "com.local.epicplus.tv":
-              short = "Acceso al portal web. Reproducción VOD no verificada."
+              short = "Portal web y comprobación de carga. VOD no verificado."
           else:
               short = "Diagnóstico de vídeo y navegador para LG webOS."
           icon_url = base + app_dir + "/" + icon_file

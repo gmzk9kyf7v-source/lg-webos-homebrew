@@ -11,7 +11,7 @@
       "title": "Epic+ TV (web)",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
       "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.manifest.json",
-      "shortDescription": "Acceso al portal web. Reproducción VOD no verificada."
+      "shortDescription": "Portal web y comprobación de carga. VOD no verificado."
     },
     {
       "id": "com.local.tvmediacheck",

@@ -1,4 +1,11 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Epic+ TV</title>
-<style>body{background:#12162c;color:white;font:28px sans-serif;text-align:center;padding:8vh}img{width:130px}a{display:inline-block;background:#3a5bff;color:white;padding:16px 30px;margin:12px;border-radius:8px}a:focus{outline:4px solid #c6ff41}</style></head>
-<body><img src="largeIcon.png" alt="Epic+ TV"><h1>Epic+ TV</h1><p>Abriendo el portal con el motor de webOS...</p><a id="portal" href="https://epictvparaiphone.top/iphone/">Abrir Epic+ TV</a><script>window.onload=function(){document.getElementById('portal').focus();window.location.replace('https://epictvparaiphone.top/iphone/');};</script></body></html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Epic+ TV 0.3.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111426;color:#f5f6ff;font:25px Arial,sans-serif;padding:32px 5vw}header{display:flex;align-items:center;margin-bottom:20px}header img{width:80px;height:80px;margin-right:22px}h1{font-size:38px;margin:0}small{color:#bac1db}p{margin:12px 0;line-height:1.35}.buttons{display:flex;flex-direction:column;gap:12px;max-width:900px}button{background:#242d56;border:2px solid #6674af;color:white;font:inherit;text-align:left;padding:15px 20px;border-radius:10px;cursor:pointer}button:focus{outline:4px solid #d6ff4b;background:#394a89}#portal{background:#334fce}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#090c17;border:1px solid #414a70;padding:16px;border-radius:8px;font:19px monospace;max-height:34vh;overflow:auto}footer{font-size:19px;color:#c1c5d5}
+</style></head>
+<body><header><img src="icon.png" alt=""><div><h1>Epic+ TV</h1><small>0.3.0 · LG webOS · versión experimental</small></div></header>
+<p>Selecciona una forma de abrir el portal. Si el catálogo queda negro, vuelve a iniciar esta app y compara el otro modo.</p>
+<div class="buttons"><button id="portal">1. Abrir Epic+ dentro de la aplicación</button><button id="browser">2. Abrir en el navegador de LG</button><button id="probe">3. Comprobar conexión y motor web</button></div>
+<pre id="log" role="status" aria-live="polite">Iniciando...</pre>
+<footer>El registro solo muestra comprobaciones locales, no los errores internos del portal remoto. No se modifican el identificador de navegador, los permisos de acceso ni DRM.</footer>
+<script src="app.js"></script></body></html>

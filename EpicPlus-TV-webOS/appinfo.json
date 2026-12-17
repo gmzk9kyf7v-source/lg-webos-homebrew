@@ -1,11 +1,14 @@
 {
   "id": "com.local.epicplus.tv",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "vendor": "Local webOS app",
   "type": "web",
   "main": "index.html",
   "title": "Epic+ TV (web)",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
-  "appDescription": "Acceso al portal web de Epic+ con el motor de LG webOS. Compatibilidad con el portal y reproducción VOD no verificadas."
+  "appDescription": "Versión experimental con acceso al portal, comprobación local de conexión y apertura alternativa en el navegador LG. No modifica las restricciones del servicio.",
+  "requiredACG": [
+    "application.launcher"
+  ]
 }

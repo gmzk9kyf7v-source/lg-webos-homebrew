@@ -5,12 +5,12 @@
   "title": "TV Media Check",
   "appDescription": "Pruebas locales de capacidades multimedia de webOS, incluida reproducción HTML5 sintética. No reproduce ni descarga contenido externo.",
   "shortDescription": "Diagnóstico de vídeo y navegador para LG webOS.",
-  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/icon.png",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/TV-Media-Check-webOS/icon.png",
   "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew",
   "rootRequired": false,
   "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.tvmediacheck_0.2.1_all.ipk",
   "ipkHash": {
-    "sha256": "0781822f26af3e9245f71aa078c1525b9b0c29993a8706e0bc3415a19244df2e"
+    "sha256": "4f52409a14d024ccbb3d075038b693e57a6476ead69cec2bcfb1d940a260be8f"
   },
-  "ipkSize": 11358
+  "ipkSize": 11350
 }

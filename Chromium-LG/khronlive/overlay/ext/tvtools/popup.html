@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>KhronLive</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="popup">
+  <div class="top">
+    <img src="icons/128.png" alt="">
+    <div>
+      <h1>KhronLive</h1>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+  <section class="card" id="sitecard" hidden>
+    <h2 id="host"></h2>
+    <div class="site">
+      <div class="sub" id="sitesub"></div>
+      <button id="sitebtn"></button>
+    </div>
+    <div class="site" id="uarow">
+      <div class="sub" id="uasub"></div>
+      <button id="uabtn"></button>
+    </div>
+  </section>
+  <section class="card"><h2>Diagnóstico</h2><button id="stats">Comprobar reproducción</button><div class="help" id="statsout" role="status">Consulta local, sin enviar datos.</div></section>
+  <div id="groups"></div>
+  <div class="links"><button id="more">Todos los ajustes</button></div>
+  <script src="settings.js"></script>
+  <script src="ui.js"></script>
+  <script src="popup.js"></script>
+  <script src="diagnostics.js"></script>
+</body>
+</html>

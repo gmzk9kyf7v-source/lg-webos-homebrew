@@ -1,0 +1,166 @@
+// TV Tools: the settings UI, shared by the popup and the options page. Big buttons, visible focus, remote friendly.
+"use strict";
+
+var TV_GROUPS = [
+  { id: "profile", title: "Perfil de reproducción", section: "browsing",
+    help: "Directo: hasta 8 Mbps y ahorro de memoria. Calidad: sin límite adicional de bitrate. Ahorro: 720p, 30 fps y preferencia H.264. Personalizado: ajustes manuales.",
+    options: [["live","Directo"],["quality","Calidad"],["economy","Ahorro"],["custom","Personalizado"]] },
+  { id: "maxBitrate", title: "Bitrate máximo preferido", section: "video",
+    help: "Solo listas HLS/DASH legibles por el reproductor web. Si ninguna variante encaja se conserva una alternativa; no es un límite de tráfico.",
+    options: [[0,"Auto"],[3,"3 Mbps"],[5,"5 Mbps"],[8,"8 Mbps"],[12,"12 Mbps"]] },
+  {
+    id: "lite", title: "Modo ligero", section: "browsing",
+    help: "Páginas más ligeras fuera del perfil Directo. " +
+      "JavaScript puede usar menos memoria y ser más lento. Auto se activa con menos de 200 MB libres al iniciar. " +
+      "Los cambios de JavaScript requieren reiniciar el navegador.",
+    options: [["auto", "Auto"], ["off", "No"], ["on", "Sí"]]
+  },
+  {
+    id: "uaMode", title: "Versión de las webs", section: "browsing",
+    help: "El modo TV solicita una interfaz para televisor. El modo Escritorio solicita la web habitual.",
+    options: [["tv", "TV"], ["desktop", "Escritorio"], ["custom", "Personalizado"]]
+  },
+  {
+    id: "maxRes", title: "Resolución máxima de vídeo", section: "video",
+    help: "Una resolución inferior consume menos memoria y datos. 4K puede causar tirones; " +
+      "si ocurre, vuelve a Auto o 1080p.",
+    options: [["auto", "Auto"], [2160, "4K"], [1080, "1080p"], [720, "720p"], [480, "480p"], [360, "360p"]]
+  },
+  {
+    id: "maxFps", title: "Fotogramas por segundo", section: "video",
+    options: [["auto", "Auto"], [60, "60 fps"], [30, "30 fps"]]
+  },
+  {
+    id: "codec", title: "Códec de vídeo", section: "video",
+    help: "H.264 suele ser la opción más compatible.",
+    options: [["auto", "Auto"], ["h264", "Solo H.264"]]
+  },
+  {
+    id: "screenSaver", title: "Salvapantallas", section: "video",
+    help: "Auto mantiene el salvapantallas habitual salvo durante la reproducción. Desactivado lo impide " +
+      "mientras el navegador está en primer plano. En OLED, una imagen fija " +
+      "puede provocar retenciones; conserva Auto.",
+    options: [["auto", "Auto"], ["off", "No"]]
+  },
+  {
+    id: "discardMinutes", title: "Descargar pestañas en segundo plano", section: "memory",
+    help: "Libera memoria. La pestaña vuelve a cargar al abrirla. Auto: 15 min en Directo, 30 en Calidad y 10 en modo ligero, " +
+      "o antes si falta memoria.",
+    options: [["auto", "Auto"], [0, "Nunca"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 hora"]]
+  },
+  {
+    id: "tabLimit", title: "Máximo de pestañas", section: "memory",
+    help: "Al superar el máximo, puede cerrar pestañas inactivas durante más de un minuto. Protege las activas, fijadas y con sonido.",
+    options: [[0, "Sin límite"], [3, "3"], [5, "5"], [8, "8"], [10, "10"]]
+  },
+  {
+    id: "pauseHidden", title: "Pausar vídeo en segundo plano", section: "memory",
+    options: [[false, "No"], [true, "Sí"]]
+  }
+];
+
+function tvAutoText(id, hw, h264hw, lowMem, freeMB, settings) {
+  h264hw = hw && h264hw === true;
+  if (id === "discardMinutes") {
+    return settings && tvLiteOn(settings, lowMem) ? "Auto: 10 min (modo ligero) o poca memoria"
+                                                  : "Auto: " + (settings && settings.profile === "live" ? 15 : 30) + " min o poca memoria";
+  }
+  if (id === "lite") {
+    var mb = typeof freeMB === "number" ? " (" + freeMB + " MB libres al inicio)" : "";
+    return (lowMem ? "Auto = Sí" : "Auto = No") + mb;
+  }
+  if (id === "screenSaver") return "Auto: no interrumpe vídeo o sonido";
+  if (id === "maxRes") return hw ? "Auto = 1080p" : "Auto = 720p";
+  if (id === "maxFps") return hw && !h264hw ? "Auto = 60 fps" : "Auto = 30 fps";
+  if (id === "codec") return hw && !h264hw ? "Auto: códecs compatibles" : "Auto = H.264";
+  return "";
+}
+
+function tvEl(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// Renders the setting groups into `root`. `opts.compact` hides help texts (popup).
+function tvRender(root, state, opts) {
+  opts = opts || {};
+  root.textContent = "";
+  var sections = { browsing: "Navegación", video: "Vídeo", memory: "Memoria" };
+  Object.keys(sections).forEach(function (sec) {
+    var card = tvEl("section", "card");
+    card.appendChild(tvEl("h2", "", sections[sec]));
+    TV_GROUPS.filter(function (g) { return g.section === sec; }).forEach(function (g) {
+      var row = tvEl("div", "group");
+      var label = tvEl("div", "label", g.title);
+      row.appendChild(label);
+      var seg = tvEl("div", "seg");
+      seg.setAttribute("role", "radiogroup");
+      seg.setAttribute("aria-label", g.title);
+      g.options.forEach(function (o) {
+        var b = tvEl("button", "opt", o[1]);
+        var selected = String(state.settings[g.id]) === String(o[0]);
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", selected ? "true" : "false");
+        if (selected) b.classList.add("on");
+        b.addEventListener("click", function () {
+          if (g.id === "profile") tvApplyProfile(state.settings, o[0]);
+          else {
+            state.settings[g.id] = o[0];
+            if (Object.prototype.hasOwnProperty.call(TV_PROFILES.live,g.id)) state.settings.profile="custom";
+          }
+          tvSave(state.settings).then(function () { tvRender(root, state, opts); refocus(g.id, o[0]); });
+        });
+        b.dataset.group = g.id;
+        b.dataset.value = String(o[0]);
+        seg.appendChild(b);
+      });
+      row.appendChild(seg);
+      var note = tvAutoText(g.id, state.hardware, state.hwH264, state.lowMem, state.freeMB, state.settings);
+      if (note && String(state.settings[g.id]) === "auto") row.appendChild(tvEl("div", "hint", note));
+      if (g.id === "screenSaver" && state.settings.screenSaver === "off")
+        row.appendChild(tvEl("div", "hint", "Salvapantallas desactivado; riesgo de retención en OLED."));
+      if (g.id === "maxRes" && String(state.settings.maxRes) === "2160")
+        row.appendChild(tvEl("div", "hint", "4K puede producir tirones al iniciar."));
+      if (g.id === "uaMode" && state.settings.uaMode === "custom") row.appendChild(tvCustomUA(state, opts));
+      if (!opts.compact && g.help) row.appendChild(tvEl("div", "help", g.help));
+      card.appendChild(row);
+    });
+    root.appendChild(card);
+  });
+
+  function refocus(group, value) {
+    var b = root.querySelector('button[data-group="' + group + '"][data-value="' + String(value) + '"]');
+    if (b) b.focus();
+  }
+}
+
+function tvStatusText(hw, h264hw) {
+  if (hw && h264hw === true) return "Decodificación por hardware habilitada (H.264)";
+  return hw ? "Decodificación por hardware habilitada" : "Decodificación por software";
+}
+
+// Custom user agent: a text field and Save (OK on the field opens the TV's keyboard).
+function tvCustomUA(state, opts) {
+  var box = tvEl("div", "custom");
+  if (opts.compact) {
+    box.appendChild(tvEl("div", "hint", state.settings.customUA ? "Personalizado: " + state.settings.customUA
+                                                                : "Configura el agente en Todos los ajustes"));
+    return box;
+  }
+  var input = tvEl("input");
+  input.type = "text";
+  input.value = state.settings.customUA || "";
+  input.placeholder = "Mozilla/5.0 (...)";
+  input.setAttribute("aria-label", "Agente de usuario personalizado");
+  var save = tvEl("button", "", "Guardar");
+  save.onclick = function () {
+    state.settings.customUA = input.value.trim();
+    tvSave(state.settings);
+  };
+  box.appendChild(input);
+  box.appendChild(save);
+  if (!input.value) box.appendChild(tvEl("div", "hint", "Sin un valor guardado se usa la versión de escritorio. Recarga la página tras cambiarlo."));
+  return box;
+}

@@ -1,6 +1,6 @@
 {
   "id": "com.local.epicplus.tv",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "vendor": "Local webOS app",
   "type": "web",
   "main": "index.html",

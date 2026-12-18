@@ -10,8 +10,8 @@
       "id": "com.local.epicplus.tv",
       "title": "Epic+ TV (web)",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.5.3.manifest.json",
-      "shortDescription": "Inicio manual, instrucciones simplificadas y reactivación del teclado en Favoritos."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.5.4.manifest.json",
+      "shortDescription": "Favoritos con editor independiente y borrador, confirmación al quitar y consulta del catálogo."
     },
     {
       "id": "com.local.tvmediacheck",

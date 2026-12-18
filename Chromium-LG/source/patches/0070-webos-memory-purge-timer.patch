@@ -1,0 +1,105 @@
+# why: Caches were trimmed only at memory pressure (patch 0064: moderate below 50 MB, critical below 20 MB in run.sh),
+# and Blink's own purge runs only in renderers that went to the background, so while the browser was in front its
+# caches grew until webOS's memory manager closed the app at ~60-75 MB available. Low-memory Chromium builds trim on a
+# timer instead (microbrowser: every 45 s). With no pressure but less than CN_MEM_PURGE_MB available (default 200), the
+# webOS evaluator now sends one moderate notification at most every CN_MEM_PURGE_S seconds (default 180), so the
+# memory pressure listeners trim their caches, never while a video plays (patch 0049's play state). The next check
+# goes back to "none". Logged as "cn-mem: purge". CN_MEM_PURGE_MB=1 (media.opts mempressure=off) turns it off.
+# Issue #48 (1.1.26): 0064's hysteresis took the purge's vote as real pressure, so a purge at 50-70 MB available (run.sh
+# thresholds, normal on a 1.25 GB TV) stayed at moderate, re-sent every 30 s, also during video. It now starts from
+# "none" after a purge.
+diff --git a/src/components/memory_pressure/system_memory_pressure_evaluator.cc b/src/components/memory_pressure/system_memory_pressure_evaluator.cc
+index 2f626a0..e58c2e2 100644
+--- a/src/components/memory_pressure/system_memory_pressure_evaluator.cc
++++ b/src/components/memory_pressure/system_memory_pressure_evaluator.cc
+@@ -48,7 +48,9 @@ class SystemMemoryPressureEvaluatorWebos
+       std::unique_ptr<MemoryPressureVoter> voter)
+       : SystemMemoryPressureEvaluator(std::move(voter)),
+         moderate_kb_(EnvMb("CN_MEM_MODERATE_MB", 160) * 1024),
+-        critical_kb_(EnvMb("CN_MEM_CRITICAL_MB", 100) * 1024) {
++        critical_kb_(EnvMb("CN_MEM_CRITICAL_MB", 100) * 1024),
++        purge_kb_(EnvMb("CN_MEM_PURGE_MB", 200) * 1024),
++        purge_every_(base::Seconds(EnvMb("CN_MEM_PURGE_S", 180))) {
+     LOG(WARNING) << "cn-mem: memory pressure from MemAvailable, moderate < "
+                  << moderate_kb_ / 1024 << " MB, critical < "
+                  << critical_kb_ / 1024 << " MB";
+@@ -82,20 +84,42 @@ class SystemMemoryPressureEvaluatorWebos
+     return kb;
+   }
+ 
++  // chromium-native (patch 0070): playing media sessions, from the file patch
++  // 0049 keeps up to date (run.sh: CN_PLAYSTATE_FILE). No purge while
++  // something plays: a purge's garbage collection can make video stutter.
++  static bool MediaPlaying() {
++    const char* path = getenv("CN_PLAYSTATE_FILE");
++    FILE* f = path ? fopen(path, "re") : nullptr;
++    if (!f) {
++      return false;
++    }
++    int n = 0;
++    const bool ok = fscanf(f, "%d", &n) == 1;
++    fclose(f);
++    return ok && n > 0;
++  }
++
+   void Check() {
+     const long kb = AvailableKb();
+     if (kb < 0) {
+       return;
+     }
+     const base::MemoryPressureLevel old = current_vote();
++    // chromium-native (patch 0070, issue #48): the purge's moderate vote is
++    // not real pressure, so the hysteresis below starts from "none" after it.
++    // Otherwise a purge at CN_MEM_MODERATE_MB..+20 MB kept the vote at
++    // moderate, re-sent every 30 s, also while a video played.
++    const base::MemoryPressureLevel held =
++        purge_voted_ ? base::MEMORY_PRESSURE_LEVEL_NONE : old;
++    purge_voted_ = false;
+     const long slack = 20 * 1024;
+     base::MemoryPressureLevel level = base::MEMORY_PRESSURE_LEVEL_NONE;
+     if (kb < critical_kb_ ||
+-        (old == base::MEMORY_PRESSURE_LEVEL_CRITICAL &&
++        (held == base::MEMORY_PRESSURE_LEVEL_CRITICAL &&
+          kb < critical_kb_ + slack)) {
+       level = base::MEMORY_PRESSURE_LEVEL_CRITICAL;
+     } else if (kb < moderate_kb_ ||
+-               (old != base::MEMORY_PRESSURE_LEVEL_NONE &&
++               (held != base::MEMORY_PRESSURE_LEVEL_NONE &&
+                 kb < moderate_kb_ + slack)) {
+       level = base::MEMORY_PRESSURE_LEVEL_MODERATE;
+     }
+@@ -111,6 +135,22 @@ class SystemMemoryPressureEvaluatorWebos
+     } else if (level == base::MEMORY_PRESSURE_LEVEL_MODERATE) {
+       notify = now - last_notify_ >= base::Seconds(30);
+     }
++    // chromium-native (patch 0070): with no pressure but less than
++    // CN_MEM_PURGE_MB available (default 200), one moderate notification at
++    // most every CN_MEM_PURGE_S seconds (default 180), so caches are trimmed
++    // while the browser is in front, before memory gets critical (Blink purges
++    // only renderers that went to the background). CN_MEM_PURGE_MB=1 turns it
++    // off. The next check sends "none" again.
++    if (level == base::MEMORY_PRESSURE_LEVEL_NONE && kb < purge_kb_ &&
++        now - last_purge_ >= purge_every_ && !MediaPlaying()) {
++      last_purge_ = now;
++      LOG(WARNING) << "cn-mem: purge, MemAvailable " << kb / 1024 << " MB";
++      SetCurrentVote(base::MEMORY_PRESSURE_LEVEL_MODERATE);
++      SendCurrentVote(true);
++      last_notify_ = now;
++      purge_voted_ = true;
++      return;
++    }
+     SetCurrentVote(level);
+     SendCurrentVote(notify);
+     if (notify) {
+@@ -120,7 +160,11 @@ class SystemMemoryPressureEvaluatorWebos
+ 
+   const long moderate_kb_;
+   const long critical_kb_;
++  const long purge_kb_;
++  const base::TimeDelta purge_every_;
+   base::TimeTicks last_notify_;
++  base::TimeTicks last_purge_;
++  bool purge_voted_ = false;
+   base::RepeatingTimer timer_;
+ };
+ 

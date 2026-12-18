@@ -1,16 +1,16 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const src=fs.readFileSync(__dirname+'/app.js','utf8'),html=fs.readFileSync(__dirname+'/index.html','utf8');
 const storage=new Map();
-function boot(){
+function boot(hidden=false){
  const events={},els={},calls=[],timers=new Map();let now=50000,num=0;
- const doc={addEventListener:(k,f)=>events[k]=f,getElementById:id=>els[id],createElement:tag=>new Element(tag)};
+ const doc={hidden,addEventListener:(k,f)=>events[k]=f,getElementById:id=>els[id],createElement:tag=>new Element(tag)};
  class Element{
   constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.firstChild={textContent:tag};}
   set textContent(s){this.txt=s;this.children=[]}get textContent(){return this.txt}
   appendChild(n){this.children.push(n)}
   setAttribute(){}
   querySelectorAll(){return this.children.filter(n=>['BUTTON','INPUT'].includes(n.tagName))}
-  querySelector(){return this.querySelectorAll()[0]}
+  querySelector(tag){return this.querySelectorAll().find(n=>n.tagName===tag.toUpperCase())}
   focus(){doc.activeElement=this}
   canPlayType(){return 'maybe'}
  }
@@ -21,7 +21,7 @@ function boot(){
  function tick(d){let end=now+d;for(;;){let item=[...timers].find(([,e])=>e.at<=end);if(!item)break;timers.delete(item[0]);now=item[1].at;item[1].f()}now=end}
  return {els,events,calls,doc,tick,key:k=>events.keydown({keyCode:k,target:doc.activeElement,preventDefault(){}}),btn:i=>els.panel.querySelectorAll()[i].onclick()};
 }
-let h=boot();h.tick(60000);assert.equal(h.calls.length,0);h.key(40);h.key(37);assert.equal(h.doc.activeElement,h.els.prefs);
+let h=boot();h.tick(60000);assert.equal(h.calls.length,0);h.key(40);h.key(40);assert.equal(h.doc.activeElement,h.els.prefs);
 h.els.prefs.onclick();h.btn(0);
 for(let delay of [5,10,15]){
  h=boot();h.tick(delay*1000-1);assert.equal(h.calls.length,0);h.key(39);h.tick(30000);assert.equal(h.calls.length,0);
@@ -31,5 +31,25 @@ for(let delay of [5,10,15]){
 h.btn(0);h=boot();h.tick(2000);assert.equal(h.calls.length,1);
 h=boot();h.key(406);h.btn(0);h=boot();h.tick(30000);assert.equal(h.calls.length,0);
 for(let id of ['info','diag','net','update','fav','prefs']){h.els[id].onclick();assert.equal(h.els.panel.hidden,false);h.key(403)}
-h.els.open.onclick();h.els.resume.onclick();assert.equal(h.calls.length,1);h.tick(10000);h.els.resume.onclick();assert.deepEqual(h.calls[1].body.params,{});h.calls[0].reply('{"returnValue":true}');h.calls[1].reply('{"returnValue":false}');h.els.browser.onclick();assert.equal(h.calls[2].body.params.fullscreen,false);
-console.log('PASS manual, timer, interruption, saved settings, rapid, remote keys, panels, retry, duplicate, stale callback and requests')
+assert.equal(h.els.resume,undefined);
+h.els.open.onclick();h.els.browser.onclick();assert.equal(h.calls.length,1);h.tick(10000);h.els.browser.onclick();assert.equal(h.calls[1].body.params.fullscreen,false);
+h.calls[0].reply('{"returnValue":true}');h.calls[1].reply('{"returnValue":false}');h.els.open.onclick();assert.equal(h.calls.length,3);
+function visible(h,v){h.doc.hidden=!v;h.events.visibilitychange()}
+for(const delay of [0,2,5,10,15]){
+ storage.set('start51',JSON.stringify({mode:delay===0?0:delay===2?2:1,delay:delay<5?5:delay,full:true}));
+ for(const order of ['hidden','relaunch','both','late','visibility']){
+  h=boot(order==='hidden');
+  if(order!=='hidden')h.key(39);
+  if(order!=='relaunch')visible(h,false);
+  if(order==='both'||order==='relaunch')h.events.webOSRelaunch();
+  if(order!=='relaunch'){h.tick(22000);assert.equal(h.calls.length,0);visible(h,true)}
+  if(order==='late')h.events.webOSRelaunch();
+  h.events.webOSLaunch();h.tick(delay?delay*1000-1:20000);assert.equal(h.calls.length,0);
+  h.tick(2);assert.equal(h.calls.length,delay?1:0);
+  if(delay){visible(h,false);visible(h,true);h.tick(22000);assert.equal(h.calls.length,1)}
+ }
+}
+h=boot();h.els.fav.onclick();assert.equal(h.doc.activeElement.tagName,'INPUT');
+h.doc.activeElement.value='https://example.org/';h.btn(1);assert.deepEqual(JSON.parse(storage.get('favorites51')),['https://example.org/']);
+h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/Comprobación 1/);h.btn(1);assert.match(h.els.panel.children[1].textContent,/Comprobación 2/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');
+console.log('PASS manual, rapid, 5/10/15, visibility, relaunch, duplicate protection, retry, focus, URL storage and network controls');

@@ -10,8 +10,8 @@
       "id": "com.local.epicplus.tv",
       "title": "Epic+ TV (web)",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.5.1.manifest.json",
-      "shortDescription": "Inicio manual, temporizador opcional, favoritos y diagnóstico."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.5.2.manifest.json",
+      "shortDescription": "Inicio configurable al reabrir, entrada de favoritos y pruebas de red."
     },
     {
       "id": "com.local.tvmediacheck",

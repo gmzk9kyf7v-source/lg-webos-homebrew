@@ -1,0 +1,16 @@
+{
+  "id": "com.local.epicplus.tv",
+  "version": "0.5.2",
+  "type": "web",
+  "title": "Epic+ TV (web)",
+  "appDescription": "Lanzador de Chromium para televisión en directo con inicio manual, temporizador, favoritos y diagnóstico. Requiere Chromium Browser instalado.",
+  "shortDescription": "Inicio configurable al reabrir, entrada de favoritos y pruebas de red.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.5.2_all.ipk",
+  "ipkHash": {
+    "sha256": "702be20928ef89a827647aac18324e9ea55eff1cd3ad8782b7d473bd95cbb8b3"
+  },
+  "ipkSize": 8660
+}

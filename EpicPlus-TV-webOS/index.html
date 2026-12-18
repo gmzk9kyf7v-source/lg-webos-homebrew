@@ -2,10 +2,10 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#152f51,transparent 58%),#08121f;color:#f5f9ff;font:2.5vh Arial,sans-serif}
 main{width:84%;max-width:160vh;margin:6vh auto}header,.row{display:flex;align-items:center;justify-content:space-between}header img{height:8vh;border-radius:1.6vh;margin-right:2vh}h1,h2,p{margin:0}h1{font-size:4.7vh;flex:1}time{color:#c3d6e8}h2{font-size:3.8vh;margin-bottom:3vh}
-#status{margin:4vh 0 3vh;color:#83e5d6;min-height:3.2vh}#menu{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:2vh}
+#status{margin:4vh 0 3vh;color:#83e5d6;min-height:3.2vh}#menu{display:grid;grid-template-columns:repeat(2,1fr);grid-gap:2vh}
 button,input{font:inherit;border:2px solid #334964;border-radius:1.6vh;background:#14253b;color:white;padding:1.6vh 2vh;text-align:left;cursor:pointer}
 button:focus,input:focus{outline:0;box-shadow:0 0 0 .45vh #82f2da;background:#21405b}
-#menu button{height:15.5vh;font-size:3vh;padding:2.7vh;font-weight:bold}
+#menu button{height:12vh;font-size:3vh;padding:1.6vh 2.7vh;font-weight:bold}
 #menu button:first-child{background:#2152b2}small{display:block;color:#c0d3eb;font-size:2.1vh;margin-top:1.1vh;font-weight:normal}
 #panel{background:#101f32;border-radius:2vh;padding:3.5vh;max-height:61vh;overflow:auto}#panel p{line-height:1.5;margin:1vh 0 2vh}#panel button,#panel input{margin:1vh .9vh 1vh .5vh}input{width:65%}
 footer{color:#b4c8dd;margin-top:4vh;font-size:2.1vh}i{display:inline-block;width:1.5vh;height:1.5vh;border-radius:50%;margin:0 .7vh 0 2vh}
@@ -15,14 +15,13 @@ footer{color:#b4c8dd;margin-top:4vh;font-size:2.1vh}i{display:inline-block;width
 <p id="status" role="status"></p>
 <div id="menu">
 <button id="open">Abrir Epic+<small id="view">Pantalla completa</small></button>
-<button id="resume">Continuar sesión<small>Volver a Chromium</small></button>
 <button id="fav">Favoritos<small>Mis páginas guardadas</small></button>
 <button id="browser">Modo navegador<small>Abrir el portal con barra</small></button>
-<button id="net">Conexión<small>Red y velocidad</small></button>
+<button id="net">Conexión<small>Estado de red y Fast.com</small></button>
 <button id="prefs">Configuración<small id="profile">Inicio manual</small></button>
 <button id="diag">Diagnóstico<small>Último intento de apertura</small></button>
 <button id="update">Actualizaciones<small>Consultar el catálogo</small></button>
 <button id="info">Información<small>Televisor y ayuda</small></button>
 </div><section id="panel" hidden></section>
-<footer class="row"><span>0.5.1</span><span><i style="background:#ff7166"></i>Menú <i style="background:#68e295"></i>Abrir <i style="background:#fada72"></i>Favoritos <i style="background:#509aff"></i>Ajustes</span></footer>
+<footer class="row"><span>0.5.2</span><span><i style="background:#ff7166"></i>Menú <i style="background:#68e295"></i>Abrir <i style="background:#fada72"></i>Favoritos <i style="background:#509aff"></i>Ajustes</span></footer>
 </main><script src="app.js"></script></body></html>

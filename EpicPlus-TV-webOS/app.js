@@ -2,11 +2,11 @@
 'use strict';
 const $=id=>document.getElementById(id), menu=$('menu'),panel=$('panel');
 const portal='https://epictvparaiphone.top/iphone/', browser='io.github.sarahahzub.chromium';
-const version='0.5.1',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
+const version='0.5.2',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
 const defaults={mode:0,delay:5,full:true}, modes=['Manual','Cuenta atrás','Rápido'];
-let saved=true,active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0;
+let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}
-function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){saved=false;return false;}}
+function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){return false;}}
 let prefs=read('start51',defaults), favorites=read('favorites51',[]);
 if(![0,1,2].includes(prefs.mode)||![5,10,15].includes(prefs.delay)||typeof prefs.full!=='boolean')prefs=defaults;
 function clean(value){
@@ -80,13 +80,16 @@ function show(id){
   function paint(){
    mode.textContent='Inicio · '+modes[prefs.mode];delay.textContent='Espera · '+prefs.delay+' s';delay.hidden=prefs.mode!==1;
    view.textContent=prefs.full?'Pantalla completa':'Modo navegador';
-   hint.textContent=['El menú espera hasta que elijas una opción.','Una flecha o el movimiento del puntero cancela la cuenta atrás.','El inicio rápido deja 2 s para pulsar una flecha y acceder al menú.'][prefs.mode];
+   hint.textContent=['El menú espera hasta que elijas una opción.','Pulsa una flecha o selecciona una opción para cancelar la cuenta atrás.','El inicio rápido deja 2 s para pulsar una flecha y acceder al menú.'][prefs.mode];
   }
   paint();action('Restablecer ajustes',()=>{save(defaults);paint();mode.focus();});
  }else if(id==='fav'){
-  node('p','Guarda hasta 12 páginas HTTPS. Evita enlaces privados o temporales.');
-  const input=node('input','');input.placeholder='https://…';input.setAttribute('aria-label','Dirección de la página');input.maxLength=1024;
-  action('Añadir',()=>{
+  node('p','Selecciona el campo para escribir o pegar desde LG ThinQ si ofrece teclado. Solo enlaces HTTPS.');
+  const input=node('input','');
+  input.type='text';input.autocomplete='off';input.spellcheck=false;input.setAttribute('autocapitalize','none');
+  input.onkeydown=e=>{if(e.keyCode===13&&!e.isComposing){e.preventDefault();e.stopPropagation();add.focus();}};
+  input.placeholder='https://…';input.setAttribute('aria-label','Dirección de la página');input.maxLength=1024;
+  const add=action('Añadir',()=>{
    const u=clean(input.value.trim());if(!u||favorites.includes(u)||favorites.length>=12){say('Comprueba la dirección, los duplicados y el límite de 12.');return;}
    favorites.push(u);const ok=write('favorites51',favorites);show(id);say(ok?'Página guardada.':'Solo se conservará durante esta sesión.');
   });
@@ -95,9 +98,18 @@ function show(id){
    row.appendChild(action('Quitar',()=>{favorites.splice(i,1);const ok=write('favorites51',favorites);show(id);if(!ok)say('Cambio temporal.');}));
   });
  }else if(id==='net'){
-  const out=node('p','');const check=()=>query('repo.json',out,r=>{if(!Array.isArray(r.packages))throw Error();out.textContent='Conexión con el catálogo de GitHub confirmada.';});
-  action('Comprobar conexión',check);action('Abrir Fast.com',()=>launch('https://fast.com/es/',false));
-  node('p','La prueba de velocidad se abre en Chromium y consume datos.');check();
+  const out=node('p','');out.setAttribute('role','status');
+  node('p','La prueba de velocidad se abre en Chromium y consume datos.');
+  action('Medir velocidad en Fast.com',()=>launch('https://fast.com/es/',false));
+  let checks=0;
+  function check(){
+   const n=++checks;
+   query('repo.json',out,r=>{
+    if(!Array.isArray(r.packages))throw Error();
+    out.textContent='Comprobación '+n+' · Conexión con el catálogo confirmada a las '+new Date().toTimeString().slice(0,8);
+   });
+  }
+  action('Repetir comprobación del catálogo',check);check();
  }else if(id==='update'){
   const out=node('p','');const check=()=>query('com.local.epicplus.tv.manifest.json',out,r=>{
    if(r.id!=='com.local.epicplus.tv'||!/^\d+\.\d+\.\d+$/.test(r.version))throw Error();
@@ -112,25 +124,43 @@ function show(id){
  }else{
   node('p','Epic+ TV (web) '+version+' · '+innerWidth+' × '+innerHeight+' píxeles de interfaz · '+navigator.language);
   const v=document.createElement('video');node('p','Motor del lanzador · MSE '+(window.MediaSource?'disponible':'no detectado')+' · MP4 H.264 '+(v.canPlayType('video/mp4; codecs="avc1.42E01E"')?'compatible según el navegador':'sin confirmar'));
-  node('p','Continuar sesión abre Chromium sin enviar una URL. La restauración y la barra de navegación dependen del estado del navegador.');
+  node('p','La barra de navegación depende del estado de Chromium. Usa el botón azul para abrir Configuración.');
  }
- action('Volver',home);panel.querySelector('button').focus();
+ action('Volver',home);panel.querySelector(id==='fav'?'input':'button').focus();
 }
-$('open').onclick=()=>launch(portal,prefs.full);$('browser').onclick=()=>launch(portal,false);$('resume').onclick=()=>launch();
+$('open').onclick=()=>launch(portal,prefs.full);$('browser').onclick=()=>launch(portal,false);
 ['fav','prefs','diag','update','info','net'].forEach(id=>$(id).onclick=()=>show(id));
 ['mousedown','pointerdown','touchstart','wheel','click'].forEach(k=>document.addEventListener(k,stop,true));
-document.addEventListener('mousemove',e=>{if(e.movementX||e.movementY)stop();});
+
 document.addEventListener('keydown',e=>{
- stop();const k=e.keyCode;
+ const k=e.keyCode;
+ if([13,27,37,38,39,40,403,404,405,406,461].includes(k))stop();
  if(k===403||((k===461||k===27)&&active)){e.preventDefault();home();return;}
  if(k===404||k===405||k===406){e.preventDefault();if(k===404)launch(portal,prefs.full);else show(k===405?'fav':'prefs');return;}
  if(![37,38,39,40].includes(k))return;
  if(e.target.tagName==='INPUT'&&(k===37||k===39))return;
  e.preventDefault();const controls=Array.from((active?panel:menu).querySelectorAll('button,input')).filter(n=>!n.hidden);
- const i=controls.indexOf(document.activeElement),step=k===37?-1:k===39?1:(k===38?-1:1)*(active?1:3);
- const next=(!active&&Math.abs(step)===1)?i-i%3+(i%3+step+3)%3:(i+step+controls.length)%controls.length; controls[next].focus();
+ const i=controls.indexOf(document.activeElement),step=k===37?-1:k===39?1:(k===38?-1:1)*(active?1:2);
+ const next=(!active&&Math.abs(step)===1)?i-i%2+(i%2+step+2)%2:(i+step+controls.length)%controls.length; controls[next].focus();
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();cancelNetwork();}else clock();});
-document.addEventListener('webOSRelaunch',home);
-start();
+// webOS may deliver relaunch before the launcher becomes visible.
+let needsStart=true, returning=false, leftForBrowser=false;
+function foreground(){
+ if(document.hidden)return;
+ clock();
+ if(needsStart){needsStart=false;returning=false;start();}
+ else if(returning){returning=false;home();}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  stop();cancelNetwork();returning=true;
+  leftForBrowser=pending||Date.now()-lastOK<1500;
+  if(!leftForBrowser)needsStart=true;
+  // A return from Chromium alone must not trigger an automatic reopening loop.
+  if(pending){seq++;pending=false;bridge=null;last='El lanzador pasó a segundo plano';}
+ }else foreground();
+});
+document.addEventListener('webOSRelaunch',()=>{needsStart=true;foreground();});
+document.addEventListener('webOSLaunch',foreground);
+foreground();
 }());

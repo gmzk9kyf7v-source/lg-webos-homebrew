@@ -1,28 +1,11 @@
-# Epic+ TV (web) 0.5.0 — lanzador de directos
+# Epic+ TV (web) 0.5.1
 
-Abre Chromium Browser (io.github.sarahahzub.chromium) con los parámetros target y fullscreen ya utilizados en 0.4.0. No incluye motor propio ni modifica la web, identificación, cookies, DRM o controles de acceso del proveedor.
+Inicio manual por defecto. Elige Abrir Epic+ y pulsa OK. Configuración permite alternar entre Manual, Cuenta atrás (5, 10 o 15 segundos) y Rápido (2 segundos de margen). Una flecha cancela la espera. Los ajustes se guardan automáticamente en almacenamiento local si está disponible. Restablecer ajustes recupera el modo manual sin borrar favoritos. Al reactivar el lanzador desde segundo plano se muestra el menú.
 
-## Uso
+Rojo vuelve al menú, verde abre el portal, amarillo muestra favoritos y azul abre configuración si webOS entrega las teclas. Los favoritos guardan URL HTTPS locales, no uses enlaces privados. Continuar sesión pide abrir Chromium sin URL y depende de la sesión existente. El modo navegador pide abrir el portal sin forzar pantalla completa.
 
-- Al lanzar la aplicación, solicita abrir el portal a pantalla completa. Elige En vivo en el portal.
-- Abrir portal: vuelve a solicitar la dirección y pantalla completa.
-- Volver a Chromium: solicita la aplicación sin URL nueva; el navegador decide si conserva o restaura pestañas. Si estaba cerrado puede abrir su página de inicio.
-- Diagnóstico: muestra disponibilidad de la interfaz webOS, resultado y duración de la última solicitud, número de intentos y recomendaciones de TV Tools. La aceptación de la solicitud no implica que la web se cargue o reproduzca vídeo.
-- Los botones admiten puntero, OK y flechas. No se repiten solicitudes mientras haya otra pendiente; se ofrece recuperación manual ante error o timeout.
+La prueba de red consulta el catálogo GitHub. La velocidad se prueba en Fast.com al elegirlo. Actualizaciones consulta el manifiesto y muestra si hay una versión posterior. La instalación se realiza en Homebrew Channel. Diagnóstico informa de solicitudes al sistema, no del estado de canales.
 
-El launcher no cambia los ajustes de Chromium ni la calidad real de los canales. No corrige la reproducción de películas o series bajo demanda. La navegación y los directos de la 0.4.0 fueron comprobados por el usuario; la 0.5.0 requiere una prueba en el televisor.
+Requiere Chromium Browser instalado. Mantiene el destino y el motor de 0.5.0. No modifica los controles de acceso, la web ni la reproducción bajo demanda.
 
-## Pruebas y compilación local
-
-Desde este directorio:
-
-```sh
-node launcher.test.js
-python3 build.py
-```
-
-El paquete mantiene el formato e identificador de 0.4.0; build.py incluye solamente los cinco archivos necesarios de la app. Las pruebas simulan la interfaz PalmServiceBridge. No sustituyen una instalación y prueba de reproducción real.
-
-## Respaldo
-
-Se conserva com.local.epicplus.tv_0.4.0_all.ipk y su manifiesto versionado en el repositorio. La entrada del catálogo apunta a 0.5.0.
+Ejecutar desde este directorio: node launcher.test.js para pruebas simuladas y python3 build.py para empaquetar. Pendiente de prueba física en LG.

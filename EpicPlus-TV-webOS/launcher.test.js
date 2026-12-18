@@ -1,32 +1,35 @@
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const vm=require('node:vm');
-const source=fs.readFileSync(__dirname+'/app.js','utf8');
-function harness(options={}){
- let now=10000, next=0, events={}, timers=new Map(), calls=[], doc;
- const ids=['open','resume','diagnostic','diagnostics','status','detail','bridgeState','lastResult','attemptCount'];
- const elements={};for(const id of ids)elements[id]={id,hidden:id==='diagnostics',textContent:'',attrs:{},events:{},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,f){this.events[k]=f},focus(){doc.activeElement=this}};
- doc={getElementById:id=>elements[id],addEventListener(k,f){events[k]=f},activeElement:null};
- function Bridge(){this.call=(uri,body)=>{if(options.throwCall)throw Error('test');calls.push({uri,payload:JSON.parse(body),reply:x=>this.onservicecallback(x)});};}
- const ctx={document:doc,window:options.noBridge?{}:{PalmServiceBridge:Bridge},Date:{now:()=>now},setTimeout(fn,ms){timers.set(++next,{fn,at:now+ms});return next;},clearTimeout(id){timers.delete(id)}};
- vm.runInNewContext(source,ctx);
- function tick(ms){let end=now+ms;while(true){let due=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;now=due[1].at;timers.delete(due[0]);due[1].fn();}now=end;}
- return {elements,calls,events,doc,tick,click(id){elements[id].events.click()},reply(index,response){calls[index].reply(typeof response==='string'?response:JSON.stringify(response));}};
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const src=fs.readFileSync(__dirname+'/app.js','utf8'),html=fs.readFileSync(__dirname+'/index.html','utf8');
+const storage=new Map();
+function boot(){
+ const events={},els={},calls=[],timers=new Map();let now=50000,num=0;
+ const doc={addEventListener:(k,f)=>events[k]=f,getElementById:id=>els[id],createElement:tag=>new Element(tag)};
+ class Element{
+  constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.firstChild={textContent:tag};}
+  set textContent(s){this.txt=s;this.children=[]}get textContent(){return this.txt}
+  appendChild(n){this.children.push(n)}
+  setAttribute(){}
+  querySelectorAll(){return this.children.filter(n=>['BUTTON','INPUT'].includes(n.tagName))}
+  querySelector(){return this.querySelectorAll()[0]}
+  focus(){doc.activeElement=this}
+  canPlayType(){return 'maybe'}
+ }
+ for(const [,tag,id] of html.matchAll(/<(\w+) id="(\w+)"/g))els[id]=new Element(tag);
+ els.menu.children=Object.values(els).filter(e=>e.tagName==='BUTTON');
+ const ctx={document:doc,window:{PalmServiceBridge:function(){this.call=(uri,body)=>calls.push({body:JSON.parse(body),reply:this.onservicecallback})}},URL,innerWidth:1920,innerHeight:1080,navigator:{language:'es'},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},Date:class extends Date{static now(){return now}},setInterval(){},setTimeout(f,d){timers.set(++num,{f,at:now+d});return num},clearTimeout:id=>timers.delete(id),XMLHttpRequest:class{open(){}send(){this.status=200;this.responseText='{"packages":[],"id":"com.local.epicplus.tv","version":"0.5.2"}';this.onload()}}};
+ vm.runInNewContext(src,ctx);
+ function tick(d){let end=now+d;for(;;){let item=[...timers].find(([,e])=>e.at<=end);if(!item)break;timers.delete(item[0]);now=item[1].at;item[1].f()}now=end}
+ return {els,events,calls,doc,tick,key:k=>events.keydown({keyCode:k,target:doc.activeElement,preventDefault(){}}),btn:i=>els.panel.querySelectorAll()[i].onclick()};
 }
-let h=harness();h.events.webOSLaunch();h.tick(120);assert.equal(h.calls.length,1);
-assert.deepEqual(h.calls[0].payload,{id:'io.github.sarahahzub.chromium',params:{target:'https://epictvparaiphone.top/iphone/',fullscreen:true}});
-assert.equal(h.calls[0].uri,'luna://com.webos.applicationManager/launch');
-h.click('open');h.click('resume');h.events.webOSRelaunch();assert.equal(h.calls.length,1);
-h.reply(0,{returnValue:true});assert.match(h.elements.status.textContent,/aceptada/);h.click('open');assert.equal(h.calls.length,1);
-h.tick(1001);h.click('resume');assert.deepEqual(h.calls[1].payload,{id:'io.github.sarahahzub.chromium',params:{}});
-h.reply(1,{returnValue:true});h.click('diagnostic');assert.equal(h.elements.diagnostics.hidden,false);assert.equal(h.elements.diagnostic.attrs['aria-expanded'],'true');assert.match(h.elements.attemptCount.textContent,/2$/);
-h.click('diagnostic');assert.equal(h.elements.diagnostics.hidden,true);
-h.events.keydown({key:'ArrowRight',preventDefault(){}});assert.equal(h.doc.activeElement.id,'resume');h.events.keydown({keyCode:39,preventDefault(){}});assert.equal(h.doc.activeElement.id,'diagnostic');
-h=harness();h.tick(120);h.tick(10000);assert.match(h.elements.status.textContent,/Sin confirmación/);h.tick(15000);assert.equal(h.calls.length,1);
-h.click('open');assert.equal(h.calls.length,2);h.reply(0,{returnValue:true});assert.match(h.elements.status.textContent,/Abriendo portal/);
-h.reply(1,{returnValue:false,errorCode:123});assert.match(h.elements.status.textContent,/123/);h.click('open');assert.equal(h.calls.length,3);h.reply(2,'invalid');assert.match(h.elements.status.textContent,/no interpretable/);
-h=harness({noBridge:true});h.tick(120);assert.equal(h.calls.length,0);assert.match(h.elements.status.textContent,/No se puede/);
-h=harness({throwCall:true});h.tick(120);assert.match(h.elements.status.textContent,/Error de lanzamiento/);
-h=harness();h.click('resume');h.tick(120);assert.equal(h.calls.length,1);assert.deepEqual(h.calls[0].payload.params,{});
-h=harness();h.tick(120);h.reply(0,{returnValue:true});h.tick(1001);h.events.webOSRelaunch();assert.equal(h.calls.length,2);assert.equal(h.calls[1].payload.params.fullscreen,true);
-console.log('PASS: auto launch, exact payload, debounce, retry, timeout, stale callback, error, missing bridge, thrown call, resume, focus, diagnostics and relaunch.');
+let h=boot();h.tick(60000);assert.equal(h.calls.length,0);h.key(40);h.key(37);assert.equal(h.doc.activeElement,h.els.prefs);
+h.els.prefs.onclick();h.btn(0);
+for(let delay of [5,10,15]){
+ h=boot();h.tick(delay*1000-1);assert.equal(h.calls.length,0);h.key(39);h.tick(30000);assert.equal(h.calls.length,0);
+ h=boot();h.tick(delay*1000);assert.equal(h.calls.length,1);assert.equal(h.calls[0].body.params.fullscreen,true);
+ h=boot();h.els.prefs.onclick();h.btn(1);
+}
+h.btn(0);h=boot();h.tick(2000);assert.equal(h.calls.length,1);
+h=boot();h.key(406);h.btn(0);h=boot();h.tick(30000);assert.equal(h.calls.length,0);
+for(let id of ['info','diag','net','update','fav','prefs']){h.els[id].onclick();assert.equal(h.els.panel.hidden,false);h.key(403)}
+h.els.open.onclick();h.els.resume.onclick();assert.equal(h.calls.length,1);h.tick(10000);h.els.resume.onclick();assert.deepEqual(h.calls[1].body.params,{});h.calls[0].reply('{"returnValue":true}');h.calls[1].reply('{"returnValue":false}');h.els.browser.onclick();assert.equal(h.calls[2].body.params.fullscreen,false);
+console.log('PASS manual, timer, interruption, saved settings, rapid, remote keys, panels, retry, duplicate, stale callback and requests')

@@ -1,30 +1,28 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Epic+ TV · Directos</title>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Epic+ TV</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b111c;color:#f5f7fb;font:25px Arial,sans-serif}body{padding:42px 6vw}
-main{width:100%;max-width:1050px;margin:0 auto}header{display:flex;align-items:center;margin-bottom:32px}header img{width:96px;height:96px;margin-right:24px}h1{font-size:44px;margin:0 0 5px}header p{font-size:22px;color:#aab8cc;margin:0}
-section{padding:32px;background:#141e2c;border:1px solid #29394f;border-radius:20px}#status{margin:0 0 14px;font-size:30px;font-weight:bold;line-height:1.35;min-height:1.4em}#detail{color:#c3d0e0;margin:0 0 25px;line-height:1.5;font-size:23px}
-.actions{display:flex;flex-wrap:wrap;margin:-6px}button{margin:6px;border:2px solid #566b87;border-radius:12px;padding:18px 24px;font:inherit;color:#f4f7fc;background:#233249;min-height:65px;cursor:pointer}button.primary{background:#e8f1ff;color:#12233b;border-color:#e8f1ff;font-weight:bold}button:focus{outline:4px solid #f3bb62;outline-offset:3px}button[aria-disabled="true"]{opacity:.55;cursor:default}
-#diagnostics{margin-top:24px;padding-top:20px;border-top:1px solid #34465c;color:#bdcbe0;font-size:21px;line-height:1.5}#diagnostics h2{color:#f5f7fb;font-size:24px;margin:0 0 10px}#diagnostics p{margin:6px 0}.recommendations{margin:13px 0 8px;padding-left:28px}footer{margin-top:22px;color:#acb9cc;font-size:19px;line-height:1.5}
-[hidden]{display:none!important}@media(max-height:650px){body{padding:24px 4vw}header{margin-bottom:20px}section{padding:22px}}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#152f51,transparent 58%),#08121f;color:#f5f9ff;font:2.5vh Arial,sans-serif}
+main{width:84%;max-width:160vh;margin:6vh auto}header,.row{display:flex;align-items:center;justify-content:space-between}header img{height:8vh;border-radius:1.6vh;margin-right:2vh}h1,h2,p{margin:0}h1{font-size:4.7vh;flex:1}time{color:#c3d6e8}h2{font-size:3.8vh;margin-bottom:3vh}
+#status{margin:4vh 0 3vh;color:#83e5d6;min-height:3.2vh}#menu{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:2vh}
+button,input{font:inherit;border:2px solid #334964;border-radius:1.6vh;background:#14253b;color:white;padding:1.6vh 2vh;text-align:left;cursor:pointer}
+button:focus,input:focus{outline:0;box-shadow:0 0 0 .45vh #82f2da;background:#21405b}
+#menu button{height:15.5vh;font-size:3vh;padding:2.7vh;font-weight:bold}
+#menu button:first-child{background:#2152b2}small{display:block;color:#c0d3eb;font-size:2.1vh;margin-top:1.1vh;font-weight:normal}
+#panel{background:#101f32;border-radius:2vh;padding:3.5vh;max-height:61vh;overflow:auto}#panel p{line-height:1.5;margin:1vh 0 2vh}#panel button,#panel input{margin:1vh .9vh 1vh .5vh}input{width:65%}
+footer{color:#b4c8dd;margin-top:4vh;font-size:2.1vh}i{display:inline-block;width:1.5vh;height:1.5vh;border-radius:50%;margin:0 .7vh 0 2vh}
+[hidden]{display:none!important}
 </style></head>
-<body><main>
-<header><img src="largeIcon.png" alt=""><div><h1>Epic+ TV</h1><p>Televisión en directo · 0.5.0</p></div></header>
-<section aria-label="Abrir el navegador">
-<p id="status" role="status" aria-live="polite">Preparando Chromium…</p>
-<p id="detail">Se abrirá el portal a pantalla completa. Elige En vivo en el portal.</p>
-<div class="actions">
-<button class="primary" id="open" type="button">Abrir portal</button>
-<button id="resume" type="button">Volver a Chromium</button>
-<button id="diagnostic" type="button" aria-expanded="false" aria-controls="diagnostics">Diagnóstico</button>
-</div>
-<div id="diagnostics" hidden>
-<h2>Estado del lanzador</h2>
-<p id="bridgeState"></p><p id="lastResult"></p><p id="attemptCount"></p>
-<p>El resultado confirma la solicitud de apertura, no la carga ni reproducción del portal.</p>
-<h2>Ajustes de Chromium para directos</h2>
-<ul class="recommendations"><li>Resolución: 1080p o Auto; 720p si hay cortes.</li><li>Máximo de pestañas: 3; liberar pestañas en segundo plano: Auto.</li><li>Modo Lite, códec y salvapantallas: Auto.</li></ul>
-<p>Estos ajustes se realizan en TV Tools de Chromium; el lanzador no los cambia.</p>
-</div></section>
-<footer>Requiere Chromium Browser instalado. Volver a Chromium no solicita una URL nueva; el navegador decide si conserva o restaura su sesión. El acceso y la reproducción dependen del servicio.</footer>
+<body><main><header><img src="largeIcon.png" alt=""><h1>Epic+ TV</h1><time id="clock"></time></header>
+<p id="status" role="status"></p>
+<div id="menu">
+<button id="open">Abrir Epic+<small id="view">Pantalla completa</small></button>
+<button id="resume">Continuar sesión<small>Volver a Chromium</small></button>
+<button id="fav">Favoritos<small>Mis páginas guardadas</small></button>
+<button id="browser">Modo navegador<small>Abrir el portal con barra</small></button>
+<button id="net">Conexión<small>Red y velocidad</small></button>
+<button id="prefs">Configuración<small id="profile">Inicio manual</small></button>
+<button id="diag">Diagnóstico<small>Último intento de apertura</small></button>
+<button id="update">Actualizaciones<small>Consultar el catálogo</small></button>
+<button id="info">Información<small>Televisor y ayuda</small></button>
+</div><section id="panel" hidden></section>
+<footer class="row"><span>0.5.1</span><span><i style="background:#ff7166"></i>Menú <i style="background:#68e295"></i>Abrir <i style="background:#fada72"></i>Favoritos <i style="background:#509aff"></i>Ajustes</span></footer>
 </main><script src="app.js"></script></body></html>

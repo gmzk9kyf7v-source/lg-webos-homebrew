@@ -1,93 +1,136 @@
 (function(){
 'use strict';
-var open=document.getElementById('open'), resume=document.getElementById('resume'),
-    diagnostic=document.getElementById('diagnostic'), panel=document.getElementById('diagnostics'),
-    status=document.getElementById('status'), detail=document.getElementById('detail'),
-    bridgeState=document.getElementById('bridgeState'), lastResult=document.getElementById('lastResult'),
-    count=document.getElementById('attemptCount');
-var browserId='io.github.sarahahzub.chromium', target='https://epictvparaiphone.top/iphone/';
-var seq=0, pending=false, timer=null, autoTimer=null, bridge=null, startedAt=0,
-    last='Sin intentos', attempts=0, lastEnd=0, lastOK=false, initialized=false;
-var WAIT_MS=10000, COOLDOWN_MS=1000;
-function hasBridge(){return typeof window.PalmServiceBridge==='function';}
-function message(title,description){status.textContent=title;detail.textContent=description;}
-function refresh(){
-  bridgeState.textContent='Interfaz de webOS: '+(hasBridge()?'disponible':'no disponible');
-  lastResult.textContent='Último resultado: '+last;
-  count.textContent='Solicitudes en esta sesión del lanzador: '+attempts;
+const $=id=>document.getElementById(id), menu=$('menu'),panel=$('panel');
+const portal='https://epictvparaiphone.top/iphone/', browser='io.github.sarahahzub.chromium';
+const version='0.5.1',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
+const defaults={mode:0,delay:5,full:true}, modes=['Manual','Cuenta atrás','Rápido'];
+let saved=true,active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0;
+function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}
+function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){saved=false;return false;}}
+let prefs=read('start51',defaults), favorites=read('favorites51',[]);
+if(![0,1,2].includes(prefs.mode)||![5,10,15].includes(prefs.delay)||typeof prefs.full!=='boolean')prefs=defaults;
+function clean(value){
+ try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=1024)return u.href;}catch(e){}
+ return '';
 }
-function busy(value){
-  pending=value;
-  open.setAttribute('aria-disabled',value?'true':'false');
-  resume.setAttribute('aria-disabled',value?'true':'false');
+if(!Array.isArray(favorites))favorites=[];
+favorites=favorites.filter(x=>typeof x==='string'&&clean(x)).slice(0,12);
+function say(s){$('status').textContent=s;}
+function clock(){const d=new Date();$('clock').textContent=d.toLocaleDateString('es-ES')+'   ·   '+d.toTimeString().slice(0,5);}
+clock();setInterval(clock,30000);
+function labels(){$('profile').textContent='Inicio · '+modes[prefs.mode];$('view').textContent=prefs.full?'Pantalla completa':'Modo navegador';}
+function stop(){if(timer!==null){clearTimeout(timer);timer=null;say('Inicio automático cancelado. Elige una opción.');}}
+function cancelNetwork(){if(request){const old=request;request=null;old.abort();}}
+function home(){
+ stop();cancelNetwork();const previous=active;active='';panel.hidden=true;panel.textContent='';menu.hidden=false;labels();
+ say('Elige una opción con las flechas y pulsa OK.');$(previous||'open').focus();
 }
-function finish(id,ok,result,description){
+function launch(url,full){
+ stop();if(pending||Date.now()-lastOK<1000)return;
+ if(typeof window.PalmServiceBridge!=='function'){last='Interfaz de webOS no disponible';say(last);return;}
+ const id=++seq,t=Date.now();pending=true;attempts++;say('Abriendo Chromium…');
+ function finish(s,ok){
   if(id!==seq||!pending)return;
-  clearTimeout(timer);timer=null;bridge=null;
-  lastEnd=Date.now();lastOK=ok;busy(false);
-  last=result+' ('+Math.max(0,lastEnd-startedAt)+' ms)';
-  message(result,description);refresh();
+  clearTimeout(wait);pending=false;bridge=null;if(ok)lastOK=Date.now();
+  last=s+' · '+(Date.now()-t)+' ms';say(last);
+ }
+ const wait=setTimeout(()=>finish('Sin respuesta de webOS. Pulsa de nuevo para reintentar.'),10000);
+ try{
+  bridge=new window.PalmServiceBridge();
+  bridge.onservicecallback=raw=>{
+   try{const r=JSON.parse(raw);if(r.returnValue===true)finish('webOS aceptó la apertura',true);
+   else finish('Comprueba la instalación de Chromium. Código '+String(r.errorCode||'desconocido').slice(0,40));}
+   catch(e){finish('Respuesta de webOS no válida. Vuelve a intentarlo.');}
+  };
+  bridge.call('luna://com.webos.applicationManager/launch',JSON.stringify({id:browser,params:url?{target:url,fullscreen:full}:{}}));
+ }catch(e){finish('Error al abrir Chromium. Vuelve a intentarlo.');}
 }
-function launch(mode){
-  if(autoTimer!==null){clearTimeout(autoTimer);autoTimer=null;}
-  if(pending||(lastOK&&Date.now()-lastEnd<COOLDOWN_MS))return false;
-  if(!hasBridge()){
-    last='Interfaz de lanzamiento no disponible';
-    message('No se puede iniciar Chromium', 'Abre Chromium Browser manualmente desde Homebrew Channel.');
-    refresh();return false;
+function start(){
+ home();if(!prefs.mode||document.hidden)return;
+ const end=Date.now()+(prefs.mode===1?prefs.delay:2)*1000;
+ function step(){
+  timer=null;if(document.hidden||active)return;
+  const left=Math.ceil((end-Date.now())/1000);
+  if(left<=0){launch(portal,prefs.full);return;}
+  say('Apertura en '+left+' s · Pulsa una flecha para quedarte en el menú.');
+  timer=setTimeout(step,250);
+ }
+ step();
+}
+function node(tag,text){const n=document.createElement(tag);n.textContent=text;panel.appendChild(n);return n;}
+function action(title,fn){const n=node('button',title);n.onclick=fn;return n;}
+function save(p){prefs=p;labels();say(write('start51',prefs)?'Guardado para el próximo inicio.':'Sin almacenamiento. Cambio temporal.');}
+function query(path,out,done){
+ cancelNetwork();const x=request=new XMLHttpRequest();out.textContent='Comprobando…';
+ function fail(){if(request!==x)return;request=null;out.textContent='No se pudo consultar GitHub. Comprueba la red o inténtalo más tarde.';}
+ x.onerror=x.ontimeout=fail;
+ x.onload=()=>{if(request!==x)return;if(x.status!==200)return fail();
+  try{done(JSON.parse(x.responseText));request=null;}catch(e){fail();}
+ };
+ try{x.open('GET',root+path+'?t='+Date.now());x.timeout=8000;x.send();}catch(e){fail();}
+}
+function show(id){
+ stop();cancelNetwork();active=id;menu.hidden=true;panel.hidden=false;panel.textContent='';panel.scrollTop=0;say('Pulsa Volver o el botón rojo para regresar al menú.');
+ node('h2',$(id).firstChild.textContent);
+ if(id==='prefs'){
+  const mode=action('',()=>{save({...prefs,mode:(prefs.mode+1)%3});paint();});
+  const delay=action('',()=>{save({...prefs,delay:prefs.delay===15?5:prefs.delay+5});paint();});
+  const view=action('',()=>{save({...prefs,full:!prefs.full});paint();});
+  const hint=node('p','');
+  function paint(){
+   mode.textContent='Inicio · '+modes[prefs.mode];delay.textContent='Espera · '+prefs.delay+' s';delay.hidden=prefs.mode!==1;
+   view.textContent=prefs.full?'Pantalla completa':'Modo navegador';
+   hint.textContent=['El menú espera hasta que elijas una opción.','Una flecha o el movimiento del puntero cancela la cuenta atrás.','El inicio rápido deja 2 s para pulsar una flecha y acceder al menú.'][prefs.mode];
   }
-  var id=++seq, payload={id:browserId,params:mode==='resume'?{}:{target:target,fullscreen:true}};
-  attempts++;startedAt=Date.now();last='Solicitud en curso';busy(true);refresh();
-  message(mode==='resume'?'Volviendo a Chromium…':'Abriendo portal a pantalla completa…',
-    'Esperando confirmación de webOS.');
-  try{
-    bridge=new window.PalmServiceBridge();
-    bridge.onservicecallback=function(raw){
-      if(id!==seq||!pending)return;
-      var result;
-      try{result=JSON.parse(raw);}catch(e){
-        finish(id,false,'Respuesta no interpretable','Vuelve a pulsar Abrir portal para reintentar.');return;
-      }
-      if(result&&result.returnValue===true){
-        finish(id,true,'Solicitud de apertura aceptada',
-          'Si vuelves aquí, usa Volver a Chromium para intentar mantener la sesión o Abrir portal para solicitar la página a pantalla completa.');
-      }else{
-        var code=result&&result.errorCode!=null?' (código '+String(result.errorCode).slice(0,40)+')':'';
-        finish(id,false,'No se pudo abrir Chromium'+code,'Comprueba que Chromium Browser esté instalado y actualizado; después reintenta.');
-      }
-    };
-    timer=setTimeout(function(){
-      finish(id,false,'Sin confirmación de webOS','Si Chromium no se abrió, vuelve a pulsar Abrir portal. No se realizará un reintento automático.');
-    },WAIT_MS);
-    bridge.call('luna://com.webos.applicationManager/launch',JSON.stringify(payload));
-  }catch(e){finish(id,false,'Error de lanzamiento','Comprueba Chromium Browser y vuelve a intentarlo.');}
-  return true;
+  paint();action('Restablecer ajustes',()=>{save(defaults);paint();mode.focus();});
+ }else if(id==='fav'){
+  node('p','Guarda hasta 12 páginas HTTPS. Evita enlaces privados o temporales.');
+  const input=node('input','');input.placeholder='https://…';input.setAttribute('aria-label','Dirección de la página');input.maxLength=1024;
+  action('Añadir',()=>{
+   const u=clean(input.value.trim());if(!u||favorites.includes(u)||favorites.length>=12){say('Comprueba la dirección, los duplicados y el límite de 12.');return;}
+   favorites.push(u);const ok=write('favorites51',favorites);show(id);say(ok?'Página guardada.':'Solo se conservará durante esta sesión.');
+  });
+  favorites.forEach((url,i)=>{
+   const row=node('div','');row.appendChild(action((i+1)+' · '+url.slice(8,50),()=>launch(url,prefs.full)));
+   row.appendChild(action('Quitar',()=>{favorites.splice(i,1);const ok=write('favorites51',favorites);show(id);if(!ok)say('Cambio temporal.');}));
+  });
+ }else if(id==='net'){
+  const out=node('p','');const check=()=>query('repo.json',out,r=>{if(!Array.isArray(r.packages))throw Error();out.textContent='Conexión con el catálogo de GitHub confirmada.';});
+  action('Comprobar conexión',check);action('Abrir Fast.com',()=>launch('https://fast.com/es/',false));
+  node('p','La prueba de velocidad se abre en Chromium y consume datos.');check();
+ }else if(id==='update'){
+  const out=node('p','');const check=()=>query('com.local.epicplus.tv.manifest.json',out,r=>{
+   if(r.id!=='com.local.epicplus.tv'||!/^\d+\.\d+\.\d+$/.test(r.version))throw Error();
+   const parts=r.version.split('.').map(Number),here=version.split('.').map(Number),i=parts.findIndex((v,j)=>v!==here[j]);
+   out.textContent='Instalada '+version+' · Catálogo '+r.version+'. '+(i>=0&&parts[i]>here[i]?'Actualiza desde Homebrew Channel.':'No se detectan versiones posteriores.');
+  });action('Volver a consultar',check);check();
+ }else if(id==='diag'){
+  node('p','Interfaz de webOS · '+(typeof window.PalmServiceBridge==='function'?'Disponible':'No disponible'));
+  node('p','Aperturas solicitadas · '+attempts+' — '+last);
+  node('p','El resultado indica si webOS aceptó la solicitud. La reproducción depende del portal.');
+  node('p','TV Tools · Resolución Auto o 1080p, máximo 3 pestañas y modo Lite en Auto.');
+ }else{
+  node('p','Epic+ TV (web) '+version+' · '+innerWidth+' × '+innerHeight+' píxeles de interfaz · '+navigator.language);
+  const v=document.createElement('video');node('p','Motor del lanzador · MSE '+(window.MediaSource?'disponible':'no detectado')+' · MP4 H.264 '+(v.canPlayType('video/mp4; codecs="avc1.42E01E"')?'compatible según el navegador':'sin confirmar'));
+  node('p','Continuar sesión abre Chromium sin enviar una URL. La restauración y la barra de navegación dependen del estado del navegador.');
+ }
+ action('Volver',home);panel.querySelector('button').focus();
 }
-open.addEventListener('click',function(){launch('portal');});
-resume.addEventListener('click',function(){launch('resume');});
-diagnostic.addEventListener('click',function(){
-  panel.hidden=!panel.hidden;
-  diagnostic.setAttribute('aria-expanded',panel.hidden?'false':'true');
-  if(!panel.hidden)refresh();
+$('open').onclick=()=>launch(portal,prefs.full);$('browser').onclick=()=>launch(portal,false);$('resume').onclick=()=>launch();
+['fav','prefs','diag','update','info','net'].forEach(id=>$(id).onclick=()=>show(id));
+['mousedown','pointerdown','touchstart','wheel','click'].forEach(k=>document.addEventListener(k,stop,true));
+document.addEventListener('mousemove',e=>{if(e.movementX||e.movementY)stop();});
+document.addEventListener('keydown',e=>{
+ stop();const k=e.keyCode;
+ if(k===403||((k===461||k===27)&&active)){e.preventDefault();home();return;}
+ if(k===404||k===405||k===406){e.preventDefault();if(k===404)launch(portal,prefs.full);else show(k===405?'fav':'prefs');return;}
+ if(![37,38,39,40].includes(k))return;
+ if(e.target.tagName==='INPUT'&&(k===37||k===39))return;
+ e.preventDefault();const controls=Array.from((active?panel:menu).querySelectorAll('button,input')).filter(n=>!n.hidden);
+ const i=controls.indexOf(document.activeElement),step=k===37?-1:k===39?1:(k===38?-1:1)*(active?1:3);
+ const next=(!active&&Math.abs(step)===1)?i-i%3+(i%3+step+3)%3:(i+step+controls.length)%controls.length; controls[next].focus();
 });
-var buttons=[open,resume,diagnostic];
-document.addEventListener('keydown',function(e){
-  var key=e.key||e.keyCode, i=buttons.indexOf(document.activeElement);
-  if(i<0)return;
-  var next=(key==='ArrowLeft'||key==='ArrowUp'||key===37||key===38)?i-1:
-    (key==='ArrowRight'||key==='ArrowDown'||key===39||key===40)?i+1:null;
-  if(next!==null){e.preventDefault();buttons[(next+buttons.length)%buttons.length].focus();}
-});
-// Only a fresh launch or explicit webOS relaunch may open the portal automatically.
-// A visibility change alone never opens another tab or sends another request.
-function initial(){
-  if(initialized)return;initialized=true;
-  autoTimer=setTimeout(function(){autoTimer=null;launch('portal');},120);
-}
-document.addEventListener('webOSLaunch',initial);
-document.addEventListener('webOSRelaunch',function(){
-  if(!initialized){initial();return;}
-  launch('portal');
-});
-open.focus();refresh();initial();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();cancelNetwork();}else clock();});
+document.addEventListener('webOSRelaunch',home);
+start();
 }());

@@ -1,6 +1,30 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Epic+ TV</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Epic+ TV · Directos</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#050710;color:#f5f6ff;font:25px Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}main{max-width:900px}img{width:130px;height:130px}h1{font-size:44px;margin:18px 0 8px}p{line-height:1.4;margin:16px 0;color:#d2d7e8}small{color:#a7afc8}button{background:#3a5bff;color:white;border:2px solid #8797ff;font:inherit;padding:15px 28px;border-radius:12px;cursor:pointer}button:focus{outline:4px solid #c6ff41}#status{min-height:3em}footer{margin-top:24px;color:#a7afc8;font-size:18px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b111c;color:#f5f7fb;font:25px Arial,sans-serif}body{padding:42px 6vw}
+main{width:100%;max-width:1050px;margin:0 auto}header{display:flex;align-items:center;margin-bottom:32px}header img{width:96px;height:96px;margin-right:24px}h1{font-size:44px;margin:0 0 5px}header p{font-size:22px;color:#aab8cc;margin:0}
+section{padding:32px;background:#141e2c;border:1px solid #29394f;border-radius:20px}#status{margin:0 0 14px;font-size:30px;font-weight:bold;line-height:1.35;min-height:1.4em}#detail{color:#c3d0e0;margin:0 0 25px;line-height:1.5;font-size:23px}
+.actions{display:flex;flex-wrap:wrap;margin:-6px}button{margin:6px;border:2px solid #566b87;border-radius:12px;padding:18px 24px;font:inherit;color:#f4f7fc;background:#233249;min-height:65px;cursor:pointer}button.primary{background:#e8f1ff;color:#12233b;border-color:#e8f1ff;font-weight:bold}button:focus{outline:4px solid #f3bb62;outline-offset:3px}button[aria-disabled="true"]{opacity:.55;cursor:default}
+#diagnostics{margin-top:24px;padding-top:20px;border-top:1px solid #34465c;color:#bdcbe0;font-size:21px;line-height:1.5}#diagnostics h2{color:#f5f7fb;font-size:24px;margin:0 0 10px}#diagnostics p{margin:6px 0}.recommendations{margin:13px 0 8px;padding-left:28px}footer{margin-top:22px;color:#acb9cc;font-size:19px;line-height:1.5}
+[hidden]{display:none!important}@media(max-height:650px){body{padding:24px 4vw}header{margin-bottom:20px}section{padding:22px}}
 </style></head>
-<body><main><img src="largeIcon.png" alt=""><h1>Epic+ TV</h1><small>0.4.0 · Lanzador Chromium</small><p id="status" role="status" aria-live="polite">Abriendo el portal a pantalla completa...</p><button id="open" type="button">Abrir en Chromium</button><footer>Requiere Chromium Browser instalado desde Homebrew Channel. El acceso y la reproducción dependen del servicio.</footer></main><script src="app.js"></script></body></html>
+<body><main>
+<header><img src="largeIcon.png" alt=""><div><h1>Epic+ TV</h1><p>Televisión en directo · 0.5.0</p></div></header>
+<section aria-label="Abrir el navegador">
+<p id="status" role="status" aria-live="polite">Preparando Chromium…</p>
+<p id="detail">Se abrirá el portal a pantalla completa. Elige En vivo en el portal.</p>
+<div class="actions">
+<button class="primary" id="open" type="button">Abrir portal</button>
+<button id="resume" type="button">Volver a Chromium</button>
+<button id="diagnostic" type="button" aria-expanded="false" aria-controls="diagnostics">Diagnóstico</button>
+</div>
+<div id="diagnostics" hidden>
+<h2>Estado del lanzador</h2>
+<p id="bridgeState"></p><p id="lastResult"></p><p id="attemptCount"></p>
+<p>El resultado confirma la solicitud de apertura, no la carga ni reproducción del portal.</p>
+<h2>Ajustes de Chromium para directos</h2>
+<ul class="recommendations"><li>Resolución: 1080p o Auto; 720p si hay cortes.</li><li>Máximo de pestañas: 3; liberar pestañas en segundo plano: Auto.</li><li>Modo Lite, códec y salvapantallas: Auto.</li></ul>
+<p>Estos ajustes se realizan en TV Tools de Chromium; el lanzador no los cambia.</p>
+</div></section>
+<footer>Requiere Chromium Browser instalado. Volver a Chromium no solicita una URL nueva; el navegador decide si conserva o restaura su sesión. El acceso y la reproducción dependen del servicio.</footer>
+</main><script src="app.js"></script></body></html>

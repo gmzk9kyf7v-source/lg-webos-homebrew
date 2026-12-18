@@ -1,11 +1,10 @@
-Repositorio externo de Homebrew Channel para aplicaciones LG webOS.
+Repositorio externo personal para Homebrew Channel (LG webOS).
 
-URL del catálogo que debes añadir en Homebrew Channel > Settings > Add Repository:
+URL del catálogo para Settings > Add Repository:
 https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
 
 Aplicaciones incluidas:
-- Epic+ TV 0.3.0: aplicación web experimental para LG webOS.
+- Epic+ TV 0.5.0: lanzador de Chromium Browser a pantalla completa, orientado a TV en directo, con recuperación de apertura y diagnóstico local. Requiere Chromium Browser instalado. No incorpora un reproductor propio ni corrige VOD.
 - TV Media Check: diagnóstico local de navegador y reproducción multimedia.
 
-La versión 0.3.0 todavía no reproduce correctamente el catálogo de Epic+.
-La versión 0.4.0 está pendiente de desarrollo.
+La versión 0.4.0 del launcher se conserva como respaldo. La nueva versión mantiene el mismo identificador para actualizarla desde el catálogo. Validada mediante pruebas locales de lanzamiento simulado; pendiente de prueba en una LG.

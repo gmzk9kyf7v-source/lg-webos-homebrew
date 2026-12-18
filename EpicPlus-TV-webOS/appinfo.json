@@ -1,14 +1,12 @@
 {
   "id": "com.local.epicplus.tv",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "vendor": "Local webOS app",
   "type": "web",
   "main": "index.html",
   "title": "Epic+ TV (web)",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
-  "appDescription": "Lanzador del portal Epic+ mediante Chromium Browser instalado en webOS, a pantalla completa. No incorpora un navegador propio ni modifica la identificación o los controles de acceso. Reproducción no verificada.",
-  "requiredACG": [
-    "application.launcher"
-  ]
+  "appDescription": "Lanzador de Chromium a pantalla completa con prioridad en TV en directo. Recuperación del lanzamiento y diagnóstico local. Sin navegador propio ni cambios en el acceso al servicio.",
+  "requiredACG": ["application.launcher"]
 }

@@ -10,8 +10,8 @@
       "id": "com.local.epicplus.tv",
       "title": "Epic+ TV (web)",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.4.0.manifest.json",
-      "shortDescription": "Lanzador experimental de Chromium a pantalla completa."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.5.0.manifest.json",
+      "shortDescription": "Lanzador de TV en directo: inicio, recuperación y diagnóstico."
     },
     {
       "id": "com.local.tvmediacheck",

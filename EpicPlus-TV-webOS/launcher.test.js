@@ -11,7 +11,9 @@ function boot(hidden=false){
   setAttribute(){}
   querySelectorAll(){return this.children.filter(n=>['BUTTON','INPUT'].includes(n.tagName))}
   querySelector(tag){return this.querySelectorAll().find(n=>n.tagName===tag.toUpperCase())}
-  focus(){doc.activeElement=this}
+  blur(){doc.activeElement=null}
+  setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
+  focus(){doc.activeElement=this;this.focusCount=(this.focusCount||0)+1}
   canPlayType(){return 'maybe'}
  }
  for(const [,tag,id] of html.matchAll(/<(\w+) id="(\w+)"/g))els[id]=new Element(tag);
@@ -50,6 +52,13 @@ for(const delay of [0,2,5,10,15]){
  }
 }
 h=boot();h.els.fav.onclick();assert.equal(h.doc.activeElement.tagName,'INPUT');
-h.doc.activeElement.value='https://example.org/';h.btn(1);assert.deepEqual(JSON.parse(storage.get('favorites51')),['https://example.org/']);
+const field=h.doc.activeElement;
+field.onkeydown({keyCode:13,preventDefault(){},stopPropagation(){}});
+assert.equal(field.focusCount,2);
+field.value='https://example.org/';field.selectionStart=2;field.selectionEnd=6;
+h.els.panel.querySelectorAll()[2].focus();h.btn(2);
+assert.equal(h.doc.activeElement,field);assert.equal(field.focusCount,3);
+assert.equal(field.value,'https://example.org/');assert.equal(field.selectionEnd,6);
+assert(!/flecha/i.test(src+html));h.btn(1);assert.deepEqual(JSON.parse(storage.get('favorites51')),['https://example.org/']);
 h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/Comprobación 1/);h.btn(1);assert.match(h.els.panel.children[1].textContent,/Comprobación 2/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');
 console.log('PASS manual, rapid, 5/10/15, visibility, relaunch, duplicate protection, retry, focus, URL storage and network controls');

@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id), menu=$('menu'),panel=$('panel');
 const portal='https://epictvparaiphone.top/iphone/', browser='io.github.sarahahzub.chromium';
-const version='0.5.2',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
+const version='0.5.3',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
 const defaults={mode:0,delay:5,full:true}, modes=['Manual','Cuenta atrás','Rápido'];
 let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}
@@ -23,7 +23,7 @@ function stop(){if(timer!==null){clearTimeout(timer);timer=null;say('Inicio auto
 function cancelNetwork(){if(request){const old=request;request=null;old.abort();}}
 function home(){
  stop();cancelNetwork();const previous=active;active='';panel.hidden=true;panel.textContent='';menu.hidden=false;labels();
- say('Elige una opción con las flechas y pulsa OK.');$(previous||'open').focus();
+ say('Elige una opción y pulsa OK.');$(previous||'open').focus();
 }
 function launch(url,full){
  stop();if(pending||Date.now()-lastOK<1000)return;
@@ -52,7 +52,7 @@ function start(){
   timer=null;if(document.hidden||active)return;
   const left=Math.ceil((end-Date.now())/1000);
   if(left<=0){launch(portal,prefs.full);return;}
-  say('Apertura en '+left+' s · Pulsa una flecha para quedarte en el menú.');
+  say('Apertura en '+left+' s · Pulsa el botón rojo para quedarte en el menú.');
   timer=setTimeout(step,250);
  }
  step();
@@ -70,7 +70,7 @@ function query(path,out,done){
  try{x.open('GET',root+path+'?t='+Date.now());x.timeout=8000;x.send();}catch(e){fail();}
 }
 function show(id){
- stop();cancelNetwork();active=id;menu.hidden=true;panel.hidden=false;panel.textContent='';panel.scrollTop=0;say('Pulsa Volver o el botón rojo para regresar al menú.');
+ stop();cancelNetwork();active=id;menu.hidden=true;panel.hidden=false;panel.textContent='';panel.scrollTop=0;say('Pulsa Volver para regresar al menú.');
  node('h2',$(id).firstChild.textContent);
  if(id==='prefs'){
   const mode=action('',()=>{save({...prefs,mode:(prefs.mode+1)%3});paint();});
@@ -80,19 +80,33 @@ function show(id){
   function paint(){
    mode.textContent='Inicio · '+modes[prefs.mode];delay.textContent='Espera · '+prefs.delay+' s';delay.hidden=prefs.mode!==1;
    view.textContent=prefs.full?'Pantalla completa':'Modo navegador';
-   hint.textContent=['El menú espera hasta que elijas una opción.','Pulsa una flecha o selecciona una opción para cancelar la cuenta atrás.','El inicio rápido deja 2 s para pulsar una flecha y acceder al menú.'][prefs.mode];
+   hint.textContent=['El menú espera hasta que elijas una opción.','El botón rojo cancela la cuenta atrás.','Tienes 2 segundos para cancelar con el botón rojo.'][prefs.mode];
   }
   paint();action('Restablecer ajustes',()=>{save(defaults);paint();mode.focus();});
  }else if(id==='fav'){
-  node('p','Selecciona el campo para escribir o pegar desde LG ThinQ si ofrece teclado. Solo enlaces HTTPS.');
+  node('p','Pega un enlace HTTPS y pulsa Añadir. Si ThinQ ya está abierto, prueba Reactivar teclado.');
   const input=node('input','');
   input.type='text';input.autocomplete='off';input.spellcheck=false;input.setAttribute('autocapitalize','none');
-  input.onkeydown=e=>{if(e.keyCode===13&&!e.isComposing){e.preventDefault();e.stopPropagation();add.focus();}};
+  // A new native focus event can let the system IME reconnect to a mobile remote.
+  function reactivate(){
+   const value=input.value||'';
+   const from=input.selectionStart,to=input.selectionEnd;
+   if(document.activeElement===input)input.blur();
+   input.focus();
+   if(value && from!=null && to!=null)input.setSelectionRange(from,to);
+   say('Campo activo. Comprueba el teclado en LG ThinQ.');
+  }
+  input.onkeydown=e=>{
+   if(e.keyCode!==13||e.isComposing)return;
+   e.preventDefault();e.stopPropagation();
+   if((input.value||'').trim())add.focus();else reactivate();
+  };
   input.placeholder='https://…';input.setAttribute('aria-label','Dirección de la página');input.maxLength=1024;
   const add=action('Añadir',()=>{
    const u=clean(input.value.trim());if(!u||favorites.includes(u)||favorites.length>=12){say('Comprueba la dirección, los duplicados y el límite de 12.');return;}
    favorites.push(u);const ok=write('favorites51',favorites);show(id);say(ok?'Página guardada.':'Solo se conservará durante esta sesión.');
   });
+  action('Reactivar teclado',reactivate);
   favorites.forEach((url,i)=>{
    const row=node('div','');row.appendChild(action((i+1)+' · '+url.slice(8,50),()=>launch(url,prefs.full)));
    row.appendChild(action('Quitar',()=>{favorites.splice(i,1);const ok=write('favorites51',favorites);show(id);if(!ok)say('Cambio temporal.');}));

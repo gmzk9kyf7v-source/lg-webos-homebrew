@@ -1,0 +1,16 @@
+{
+  "id": "com.local.epicplus.tv",
+  "version": "0.4.0",
+  "type": "web",
+  "title": "Epic+ TV (web)",
+  "appDescription": "Lanzador del portal Epic+ mediante Chromium Browser instalado en webOS, a pantalla completa. No incorpora un navegador propio ni modifica la identificación o los controles de acceso. Reproducción no verificada.",
+  "shortDescription": "Lanzador experimental de Chromium a pantalla completa.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.4.0_all.ipk",
+  "ipkHash": {
+    "sha256": "8340e3f2a08685f5059dfe02139b0615258e47992fd0ef6c78aa45107d440f33"
+  },
+  "ipkSize": 16624
+}

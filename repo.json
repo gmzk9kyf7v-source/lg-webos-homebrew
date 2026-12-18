@@ -1,9 +1,9 @@
 {
   "paging": {
     "page": 1,
-    "count": 2,
+    "count": 3,
     "maxPage": 1,
-    "itemsTotal": 2
+    "itemsTotal": 3
   },
   "packages": [
     {
@@ -19,6 +19,13 @@
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/TV-Media-Check-webOS/icon.png",
       "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.tvmediacheck.manifest.json",
       "shortDescription": "Diagnóstico de vídeo y navegador para LG webOS."
+    },
+    {
+      "id": "com.local.khronlive",
+      "title": "KhronLive",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.1.0.manifest.json",
+      "shortDescription": "Chromium nativo independiente, optimizado para TV en directo. Perfiles de vídeo, memoria y diagnóstico."
     }
   ]
 }

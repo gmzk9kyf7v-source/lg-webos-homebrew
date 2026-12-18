@@ -1,0 +1,16 @@
+{
+  "id": "com.local.khronlive",
+  "version": "0.1.0",
+  "type": "native",
+  "title": "KhronLive",
+  "appDescription": "Navegador nativo webOS ARM basado en WebOS-Chromium 1.1.26. Perfiles Directo, Calidad y Ahorro, controles de calidad y diagnóstico local. Primera versión de prueba; perfiles y datos separados de Chromium.",
+  "shortDescription": "Chromium nativo independiente, optimizado para TV en directo. Perfiles de vídeo, memoria y diagnóstico.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/chromium-lg/Chromium-LG/khronlive",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v0.1.0/com.local.khronlive_0.1.0_arm.ipk",
+  "ipkHash": {
+    "sha256": "502a1cacfda2b49cd3ad17d48983dfe737bde927c0ea63c622c14f46fb89749f"
+  },
+  "ipkSize": 118428302
+}

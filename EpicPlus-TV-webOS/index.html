@@ -1,11 +1,6 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Epic+ TV 0.3.0</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Epic+ TV</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111426;color:#f5f6ff;font:25px Arial,sans-serif;padding:32px 5vw}header{display:flex;align-items:center;margin-bottom:20px}header img{width:80px;height:80px;margin-right:22px}h1{font-size:38px;margin:0}small{color:#bac1db}p{margin:12px 0;line-height:1.35}.buttons{display:flex;flex-direction:column;gap:12px;max-width:900px}button{background:#242d56;border:2px solid #6674af;color:white;font:inherit;text-align:left;padding:15px 20px;border-radius:10px;cursor:pointer}button:focus{outline:4px solid #d6ff4b;background:#394a89}#portal{background:#334fce}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#090c17;border:1px solid #414a70;padding:16px;border-radius:8px;font:19px monospace;max-height:34vh;overflow:auto}footer{font-size:19px;color:#c1c5d5}
+*{box-sizing:border-box}body{margin:0;background:#050710;color:#f5f6ff;font:25px Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}main{max-width:900px}img{width:130px;height:130px}h1{font-size:44px;margin:18px 0 8px}p{line-height:1.4;margin:16px 0;color:#d2d7e8}small{color:#a7afc8}button{background:#3a5bff;color:white;border:2px solid #8797ff;font:inherit;padding:15px 28px;border-radius:12px;cursor:pointer}button:focus{outline:4px solid #c6ff41}#status{min-height:3em}footer{margin-top:24px;color:#a7afc8;font-size:18px}
 </style></head>
-<body><header><img src="icon.png" alt=""><div><h1>Epic+ TV</h1><small>0.3.0 · LG webOS · versión experimental</small></div></header>
-<p>Selecciona una forma de abrir el portal. Si el catálogo queda negro, vuelve a iniciar esta app y compara el otro modo.</p>
-<div class="buttons"><button id="portal">1. Abrir Epic+ dentro de la aplicación</button><button id="browser">2. Abrir en el navegador de LG</button><button id="probe">3. Comprobar conexión y motor web</button></div>
-<pre id="log" role="status" aria-live="polite">Iniciando...</pre>
-<footer>El registro solo muestra comprobaciones locales, no los errores internos del portal remoto. No se modifican el identificador de navegador, los permisos de acceso ni DRM.</footer>
-<script src="app.js"></script></body></html>
+<body><main><img src="largeIcon.png" alt=""><h1>Epic+ TV</h1><small>0.4.0 · Lanzador Chromium</small><p id="status" role="status" aria-live="polite">Abriendo el portal a pantalla completa...</p><button id="open" type="button">Abrir en Chromium</button><footer>Requiere Chromium Browser instalado desde Homebrew Channel. El acceso y la reproducción dependen del servicio.</footer></main><script src="app.js"></script></body></html>

@@ -1,16 +1,16 @@
 {
   "id": "com.local.epicplus.tv",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "web",
   "title": "Epic+ TV (web)",
-  "appDescription": "Versión experimental con acceso al portal, comprobación local de conexión y apertura alternativa en el navegador LG. No modifica las restricciones del servicio.",
-  "shortDescription": "Portal web y comprobación de carga. VOD no verificado.",
+  "appDescription": "Lanzador del portal Epic+ mediante Chromium Browser instalado en webOS, a pantalla completa. No incorpora un navegador propio ni modifica la identificación o los controles de acceso. Reproducción no verificada.",
+  "shortDescription": "Lanzador experimental de Chromium a pantalla completa.",
   "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
   "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew",
   "rootRequired": false,
-  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.3.0_all.ipk",
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.4.0_all.ipk",
   "ipkHash": {
-    "sha256": "6bd8b52282362d54726846b95d98fe3306b37adbccd4e1aa8c69eb770aec300a"
+    "sha256": "8340e3f2a08685f5059dfe02139b0615258e47992fd0ef6c78aa45107d440f33"
   },
-  "ipkSize": 18672
+  "ipkSize": 16624
 }

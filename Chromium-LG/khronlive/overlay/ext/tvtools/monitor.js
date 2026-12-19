@@ -1,7 +1,8 @@
 "use strict";
 (function(){
   var toggle=document.getElementById("monitorToggle"),refresh=document.getElementById("monitorRefresh"),out=document.getElementById("monitorOut"),running=false;
-  async function ask(type){
+  async function ask(type,button){
+    var hadFocus=button&&document.activeElement===button;
     toggle.disabled=true;refresh.disabled=true;
     try{
       var m=await chrome.runtime.sendMessage({type:type});
@@ -10,6 +11,7 @@
       var end=m.running?Date.now():m.ended||Date.now(),s=klSummary(m,m.eventBuckets,end),last=m.last,p=m.playback;
       document.getElementById("summaryOut").textContent=klSummaryText(s);
       document.getElementById("trendOut").textContent=klMemoryTrendText(klMemoryTrend(m,end));
+      document.getElementById("qualityOut").textContent=klQualityText(m.qualitySummary,p);
       if(!last){out.textContent=running?"Monitor activo. Primera muestra en hasta 30 segundos.":"Monitor inactivo. Datos únicamente en RAM.";return;}
       var elapsed=Math.max(0,Math.floor((end-m.started)/60000));
       var state={normal:"Normal",watch:"Vigilancia",low:"Baja",critical:"Crítica",unknown:"Sin dato"}[last.pressure]||"Sin dato";
@@ -33,9 +35,26 @@
         if(kind)out.textContent+=" Último evento: "+kind+" ("+new Date(lastEvent.at).toLocaleTimeString("es-ES")+").";
       }
     }catch(e){out.textContent="Monitor no disponible. Puedes seguir utilizando el navegador.";}
-    finally{toggle.disabled=false;refresh.disabled=false;}
+    finally{toggle.disabled=false;refresh.disabled=false;klRestoreFocus(document,button,hadFocus);}
   }
-  toggle.onclick=()=>ask(running?"live-monitor-stop":"live-monitor-start");
-  refresh.onclick=()=>ask("live-monitor-get");
+  toggle.onclick=()=>ask(running?"live-monitor-stop":"live-monitor-start",toggle);
+  refresh.onclick=()=>ask("live-monitor-get",refresh);
+  var exportBtn=document.getElementById("exportReport"),reportStatus=document.getElementById("reportStatus"),reportText=document.getElementById("reportText");
+  exportBtn.onclick=async function(){
+    var hadFocus=document.activeElement===exportBtn;
+    exportBtn.disabled=true;reportStatus.textContent="Preparando informe local…";
+    try{
+      var m=await chrome.runtime.sendMessage({type:"live-monitor-get"});if(!m)throw Error();
+      var data=klBuildReport(m,Date.now());
+      reportText.value=data;reportText.hidden=false;
+      try{
+        var url=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=document.createElement("a");
+        a.href=url;a.download="khronlive-informe-0.6.0.json";document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        reportStatus.textContent="Descarga solicitada. También puedes copiar el informe de abajo.";
+      }catch(e){reportStatus.textContent="Puedes copiar el informe de abajo.";}
+    }catch(e){reportStatus.textContent="No se pudo preparar el informe.";}
+    finally{exportBtn.disabled=false;klRestoreFocus(document,exportBtn,hadFocus);}
+  };
   ask("live-monitor-get");
 })();

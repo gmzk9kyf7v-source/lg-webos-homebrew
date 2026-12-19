@@ -59,5 +59,18 @@ assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).reco
 assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).recover,false);
 current.set(1,{id:1,active:false,windowId:1});
 assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).recover,false);
+// Read new quality stats through the actual message listener. Recovery logic remains unchanged.
+current.set(1,{id:1,active:true,windowId:1});
+queried=[current.get(1)];
+await monitor("live-monitor-start");
+let playing={status:"playing",live:true,online:true,area:600000,playedMs:60000,attempts:0,reason:"none",buffer:5,ready:3};
+await request({type:"kl-live-sample",sample:playing,recover:false});
+fakeNow+=60000;
+await request({type:"kl-live-sample",sample:{...playing,quality:{total:3000,dropped:30,ms:60000,n:6,level:"normal"},timing:{kind:"source-change",ms:2100}},recover:false});
+m=await monitor("live-monitor-get");assert.equal(m.qualitySummary.total,3000);assert.equal(m.qualitySummary.dropPercent,1);assert.equal(m.qualitySummary.changes,1);
+await monitor("live-monitor-stop");fakeNow+=60000;
+await request({type:"kl-live-sample",sample:{...playing,quality:{total:3000,dropped:0,ms:60000,n:6,level:"normal"}},recover:false});
+m=await monitor("live-monitor-get");assert.equal(m.qualitySummary.total,3000);
+await monitor("live-monitor-start");m=await monitor("live-monitor-get");assert.equal(m.qualitySummary.total,0);
 console.log("PASS: rollback preferences, memory hysteresis, discard cooldown, active/pinned/audible/playing protection, monitoring start/stop, bounded RAM history");
 })().catch(err=>{console.error(err);process.exit(1)});

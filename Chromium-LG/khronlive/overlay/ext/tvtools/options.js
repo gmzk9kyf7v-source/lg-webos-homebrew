@@ -29,11 +29,16 @@
   }
 
   function render() {
+    var focused=document.activeElement,group=focused&&focused.dataset&&focused.dataset.group,value=focused&&focused.dataset&&focused.dataset.value;
     var st = document.getElementById("status");
     st.textContent = tvStatusText(state.hardware, state.hwH264);
     st.classList.toggle("on", state.hardware);
     tvRender(document.getElementById("groups"), state, {});
     renderSites();
+    if(group&&value!==undefined&&(!document.activeElement||document.activeElement===document.body||document.activeElement===document.documentElement)){
+      var buttons=document.querySelectorAll("button[data-group]");
+      for(var b of buttons)if(b.dataset.group===group&&b.dataset.value===value){b.focus();break;}
+    }
   }
 
   tvLoad().then(function (r) {

@@ -1,7 +1,7 @@
 "use strict";
 document.getElementById("stats").addEventListener("click", async function () {
   var out = document.getElementById("statsout");
-  var btn = this;
+  var btn = this, hadFocus=document.activeElement===btn;
   btn.disabled = true;
   out.textContent = "Comprobando…";
   try {
@@ -25,5 +25,5 @@ document.getElementById("stats").addEventListener("click", async function () {
       (v.width+" × "+v.height+" · "+state+
       " · Búfer: "+v.buffer+" s"+(v.total===null?"":" · Fotogramas perdidos: "+v.dropped+" / "+v.total)));
   } catch(e) { out.textContent = "Diagnóstico no disponible en esta página."; }
-  finally { btn.disabled=false; }
+  finally { btn.disabled=false; klRestoreFocus(document,btn,hadFocus); }
 });

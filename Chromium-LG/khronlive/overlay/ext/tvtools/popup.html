@@ -31,6 +31,10 @@
     <div id="monitorOut" class="help" role="status">Monitor automático, solo datos locales de la sesión.</div>
     <div id="summaryOut" class="help" role="status">Resumen de las últimas 24 horas.</div>
     <div id="trendOut" class="help" role="status">Tendencia RAM/swap.</div>
+    <div id="qualityOut" class="help" role="status">Esperando datos de fluidez.</div>
+    <button id="exportReport" type="button">Exportar informe</button>
+    <div id="reportStatus" class="help" role="status"></div>
+    <textarea id="reportText" aria-label="Informe de estabilidad JSON" readonly hidden rows="4"></textarea>
   </section>
   <div id="groups"></div>
   <div class="links"><button id="more">Todos los ajustes</button></div>
@@ -39,6 +43,7 @@
   <script src="popup.js"></script>
   <script src="memory.js"></script><script src="diagnostics.js"></script>
   <script src="summary.js"></script>
+  <script src="report.js"></script>
   <script src="monitor.js"></script>
 </body>
 </html>

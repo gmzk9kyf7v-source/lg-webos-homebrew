@@ -4,7 +4,7 @@ const v={tagName:"VIDEO",isConnected:true,paused:false,ended:false,error:null,se
 const doc={visibilityState:"visible",fullscreenElement:null,documentElement:{classList:{toggle(n,on){if(on)classes.add(n);else classes.delete(n)}}},querySelectorAll:()=>[v],addEventListener(n,f){(events[n]??=[]).push(f)}};
 const win={innerWidth:1920,innerHeight:1000,addEventListener(n,f){(events[n]??=[]).push(f)}};win.top=win;
 const ctx=vm.createContext({document:doc,window:win,screen:{width:1920,height:1080},navigator:{onLine:true},getComputedStyle:()=>({visibility:"visible"}),chrome:{runtime:{sendMessage:async(msg)=>{recorded.push({msg,at:now});return {fullscreen:full}}}},IntersectionObserver:class{constructor(f){this.f=f}observe(){this.f([{isIntersecting:true,intersectionRatio:1}])}disconnect(){}},Date:class extends Date{static now(){return now}},setTimeout(f,d){timers.set(++seq,{f,at:now+d});return seq},clearTimeout(i){timers.delete(i)}});
-for(const n of ["live-policy.js","live-view.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,"../overlay/ext/tvtools",n),"utf8"),ctx);
+for(const n of ["live-policy.js","quality.js","live-view.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,"../overlay/ext/tvtools",n),"utf8"),ctx);
 function event(n,target=v){for(const f of events[n]||[])f({type:n,target,isTrusted:true})}
 async function advance(n){let end=now+n;for(;;){let x=[...timers].sort((a,b)=>a[1].at-b[1].at).find(([,e])=>e.at<=end);if(!x)break;timers.delete(x[0]);if(simulateProgress&&!v.paused)v.currentTime+=(x[1].at-now)/1000;now=x[1].at;x[1].f();await Promise.resolve();await Promise.resolve()}if(simulateProgress&&!v.paused)v.currentTime+=(end-now)/1000;now=end}
 (async()=>{
@@ -23,9 +23,14 @@ async function advance(n){let end=now+n;for(;;){let x=[...timers].sort((a,b)=>a[
   assert.equal(samples().at(-1).msg.sample.status,"playing");
   const count=samples().length;
   await advance(59000);assert.equal(samples().length,count);
-  await advance(1000);assert.equal(samples().length,count+1);
+  await advance(1000);assert.equal(samples().length,count+1);assert(samples().at(-1).msg.sample.quality.total>0);assert.equal(samples().at(-1).msg.sample.quality.dropped,0);
   ctx.navigator.onLine=false;await advance(10000);assert.equal(samples().at(-1).msg.sample.reason,"offline");
   ctx.navigator.onLine=true;await advance(10000);assert.equal(samples().at(-1).msg.sample.reason,"none");
+  v.currentSrc="blob:next";v.currentTime=0;simulateProgress=false;event("loadstart");await advance(2000);simulateProgress=true;event("playing");
+  await advance(30000);
+  const timings=samples().filter(x=>x.msg.sample.timing);
+  assert.equal(timings.length,1);assert.equal(timings[0].msg.sample.timing.kind,"source-change");assert.equal(timings[0].msg.sample.timing.ms,2000);
+  assert(!JSON.stringify(timings[0]).includes("blob:next"));
   v.paused=true;event("pause");assert.equal(recorded.at(-1).msg.type,"kl-live-end");
   console.log("PASS fullscreen pointer hide, immediate restore, pause and exit; adaptive playback reports and immediate network transition");
 })().catch(err=>{console.error(err);process.exit(1)});

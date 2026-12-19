@@ -1,7 +1,7 @@
 "use strict";
 var KLView=(function(){
   var cfg=null,resizeTimer=null,windowFull=false,activeVideo=null,clock=null,policy=null;
-  var pointerTimer=null,lastPointer=0,pointerHidden=false,lastReport=0,lastStatus=null;
+  var pointerTimer=null,lastPointer=0,pointerHidden=false,lastReport=0,lastStatus=null,lastReason=null;
   var ids=new WeakMap(),nextId=0,lastInput=0,generation=0,source=null,io=null,intersecting=false;
   function fullscreenLocal(){
     if(document.fullscreenElement)return true;
@@ -54,8 +54,9 @@ var KLView=(function(){
     return vids.sort((a,b)=>{var x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return y.width*y.height-x.width*x.height})[0]||null;
   }
   function clear(){
+    if(activeVideo&&lastReport)chrome.runtime.sendMessage({type:"kl-live-end"}).catch(()=>{});
     clearTimeout(clock);clock=null;generation++;policy=null;activeVideo=null;source=null;
-    if(io){io.disconnect();io=null;}intersecting=false;lastReport=0;lastStatus=null;clearTimeout(pointerTimer);pointerTimer=null;showPointer();
+    if(io){io.disconnect();io=null;}intersecting=false;lastReport=0;lastStatus=null;lastReason=null;clearTimeout(pointerTimer);pointerTimer=null;showPointer();
   }
   function arm(v){
     if(!cfg||(!cfg.autoRecovery&&!cfg.autoMonitor&&!cfg.autoHidePointer)||!candidate(v))return;
@@ -88,20 +89,20 @@ var KLView=(function(){
     if(!cfg||!v||!candidate(v)||(v.currentSrc||v.src||"")!==source){clear();arm(choose());return;}
     var s=snapshot(v),now=Date.now();
     policy=klAdvance(policy,s,now,cfg.autoRecovery&&s.online);
-    var sent=policy;
+    var sent=policy,reason=klObservation(s,sent.status);
     schedulePointer();
-    // Stable playback reports at most every 30 s; a status change or recovery request is immediate.
+    // Stable playback reports at most every 60 s; state/reason change or recovery request is immediate.
     // The local stall detector still runs at the proven 10-second cadence.
-    if(s.visible&&(sent.request||(cfg.autoMonitor&&(sent.status!==lastStatus||now-lastReport>=30000)))){
-      lastReport=now;lastStatus=sent.status;
+    if(s.visible&&(sent.request||(cfg.autoMonitor&&(sent.status!==lastStatus||reason!==lastReason||now-lastReport>=(sent.status==="playing"&&reason==="none"?60000:30000))))){
+      lastReport=now;lastStatus=sent.status;lastReason=reason;
       chrome.runtime.sendMessage({type:"kl-live-sample",sample:{
         status:sent.status,live:sent.live,playedMs:sent.playedMs,interruptions:sent.interruptions,attempts:sent.attempts,
         frames:s.frames,dropped:s.dropped,buffer:Math.round(s.buffer*10)/10,width:s.width,height:s.height,area:s.area,
-        online:s.online,rtt:s.rtt,downlink:s.downlink
+        online:s.online,rtt:s.rtt,downlink:s.downlink,reason:reason,ready:s.ready
       },recover:sent.request}).then(function(reply){
         if(!sent.request||!reply||!reply.recover||!cfg||!cfg.autoRecovery||gen!==generation||activeVideo!==v||policy!==sent)return;
         var newest=snapshot(v);
-        if((v.currentSrc||v.src||"")!==source||!newest.visible||newest.paused||newest.seeking||newest.error||newest.ended||newest.recent||!newest.online||Math.abs(newest.position-s.position)>.25)return;
+        if((v.currentSrc||v.src||"")!==source||!newest.visible||newest.paused||newest.seeking||newest.error||newest.ended||newest.recent||!klBuffered(newest)||Math.abs(newest.position-s.position)>.25)return;
         try{
           if(klSafeNudge(newest))v.currentTime=newest.position+.25;
           var result=v.play();if(result&&result.catch)result.catch(()=>{});

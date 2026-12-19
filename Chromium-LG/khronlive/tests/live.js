@@ -3,7 +3,7 @@ const ctx=vm.createContext({});vm.runInContext(fs.readFileSync(path.join(__dirna
 function scenario(modify,enabled=true){
  let state=null,requests=0;
  for(let i=0;i<24;i++){
-   let s={id:1,position:i<5?i*10:40,frames:i<5?i*300:1200,infinite:true,start:0,visible:true,paused:false,seeking:false,ended:false,error:false,recent:false,buffer:3,ready:3,seekRoom:20};
+   let s={id:1,position:i<5?i*10:40,frames:i<5?i*300:1200,infinite:true,start:0,visible:true,paused:false,seeking:false,ended:false,error:false,recent:false,buffer:3,ready:3,seekRoom:20,online:true};
    s=modify(s,i)||s;
    state=ctx.klAdvance(state,s,100000+i*10000,enabled);if(state.request)requests++;
  }

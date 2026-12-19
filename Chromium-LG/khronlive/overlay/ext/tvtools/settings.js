@@ -134,3 +134,11 @@ function tvApplyProfile(s, profile) {
   if (Object.prototype.hasOwnProperty.call(TV_PROFILES, profile)) Object.assign(s, TV_PROFILES[profile]);
   s.profile = profile;
 }
+
+// Restore only the recommended playback/automation values, preserving unrelated preferences.
+function tvRestoreRecommended(s){
+  var next={...s};
+  tvApplyProfile(next,"live");
+  Object.assign(next,{autoRecovery:true,autoMonitor:true,immersive:true,autoHidePointer:true});
+  return next;
+}

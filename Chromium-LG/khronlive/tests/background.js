@@ -1,6 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const base=path.join(__dirname,'../overlay/ext/tvtools');
 const read=f=>fs.readFileSync(path.join(base,f),'utf8');
+let fakeNow=Date.now();
 let discarded=[],settingsData={},queried=[],current=new Map(),session={},mb=200,video=null,alarms=[],msgs=[];
 const event={addListener(){}};
 const chrome={
@@ -8,7 +9,7 @@ const chrome={
  tabs:{query:async()=>queried,get:async id=>current.get(id),sendMessage:async()=>video,discard:async id=>discarded.push(id),onCreated:event},
  windows:{onFocusChanged:event,get:async()=>({focused:true,state:"fullscreen"})},alarms:{create(){},onAlarm:{addListener:f=>alarms.push(f)}},declarativeNetRequest:{updateDynamicRules:async()=>{}}
 };
-const ctx=vm.createContext({chrome,console,fetch:async(url)=>({json:async()=>url.endsWith('mem.json')?{availMB:mb,totalMB:1837,swapTotalMB:600,swapFreeMB:113}:{}}),importScripts(...files){for(const f of files)vm.runInContext(read(f),ctx)},Date,URL,setTimeout,clearTimeout});
+const ctx=vm.createContext({chrome,console,fetch:async(url)=>({json:async()=>url.endsWith('mem.json')?{availMB:mb,totalMB:1837,swapTotalMB:600,swapFreeMB:113}:{}}),importScripts(...files){for(const f of files)vm.runInContext(read(f),ctx)},Date:class extends Date{static now(){return fakeNow}},URL,setTimeout,clearTimeout});
 vm.runInContext(read('bg.js'),ctx);
 (async()=>{
 settingsData={settings:{settingsVersion:3,uaMode:"tv"}};
@@ -37,13 +38,13 @@ await alarms[0]({name:"tvtools-discard"});assert.deepEqual(discarded,[4]);
 assert.equal(session.liveMemoryState.state,'low');assert(session.liveMonitor.running&&session.liveMonitor.auto);
 let last=discarded.length;await alarms[0]({name:"tvtools-discard"});assert.equal(discarded.length,last);
 function monitor(type){return new Promise(resolve=>msgs.at(-2)({type},{url:"chrome-extension://test/popup.html"},resolve))}
-mb=200;let m=await monitor("live-monitor-start");assert(m.running&&m.samples.length===1);assert.equal(m.samples[0].swapUsed,487);assert.equal(m.samples[0].swapTotal,600);assert.equal(ctx.readLiveMemory(null).swapUsedMB,null);assert.equal(ctx.readLiveMemory({swapTotalMB:20,swapFreeMB:22}).swapUsedMB,null);
-await alarms[0]({name:"tvtools-discard"});m=await monitor("live-monitor-get");assert.equal(m.samples.length,2);
+mb=200;let m=await monitor("live-monitor-start");assert(m.running&&m.buckets.length===1&&m.last);assert.equal(m.last.swapUsed,487);assert.equal(m.last.swapTotal,600);assert.equal(ctx.readLiveMemory(null).swapUsedMB,null);assert.equal(ctx.readLiveMemory({swapTotalMB:20,swapFreeMB:22}).swapUsedMB,null);
+fakeNow+=30000;await alarms[0]({name:"tvtools-discard"});m=await monitor("live-monitor-get");assert.equal(m.buckets.reduce((n,b)=>n+b.n,0),2);
 m=await monitor("live-monitor-stop");assert(!m.running);
-await alarms[0]({name:"tvtools-discard"});assert.equal((await monitor("live-monitor-get")).samples.length,2);
-let ring={running:true,started:0,samples:[]};
-for(let i=0;i<1030;i++)ring=ctx.liveMonitorSample(ring,150,i*30000,1,"normal",0);
-assert.equal(ring.samples.length,1024);assert(!JSON.stringify(ring).includes("url"));
+await alarms[0]({name:"tvtools-discard"});assert.equal((await monitor("live-monitor-get")).buckets.reduce((n,b)=>n+b.n,0),2);
+let ring=ctx.klMonitorNew(0,true);
+for(let i=0;i<3000;i++)ring=ctx.liveMonitorSample(ring,150,i*30000,1,"normal",0);
+assert.equal(ring.buckets.length,289);assert(!JSON.stringify(ring).includes("url"));
 // New monitor starts automatically, preserves profile and limits automatic recoveries globally.
 settingsData={settings:{settingsVersion:5,uaMode:"custom",customUA:"my-UA",disabledSites:["example.org"],autoMonitor:true}};
 let migrated=(await ctx.tvLoad()).settings;assert.equal(migrated.settingsVersion,7);assert.equal(migrated.customUA,"my-UA");assert.equal(migrated.disabledSites[0],"example.org");assert.equal(migrated.autoRecovery,true);assert.equal(migrated.immersive,true);
@@ -51,7 +52,9 @@ current.set(1,{id:1,active:true,windowId:1});
 let sender={tab:{id:1},frameId:0};
 function request(msg){return new Promise(resolve=>msgs.at(-1)(msg,sender,resolve))}
 assert.equal((await request({type:"kl-fullscreen"})).fullscreen,true);
-let s={status:"stalled",live:true,online:true,area:600000,playedMs:60000,attempts:1};
+let s={status:"stalled",live:true,online:true,area:600000,playedMs:60000,attempts:1,reason:"buffered-stall",buffer:2,ready:3};
+assert.equal((await request({type:"kl-live-sample",sample:{...s,online:false},recover:true})).recover,false);
+assert.equal((await request({type:"kl-live-sample",sample:{...s,reason:"buffer-starved",buffer:0},recover:true})).recover,false);
 assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).recover,true);
 assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).recover,false);
 current.set(1,{id:1,active:false,windowId:1});

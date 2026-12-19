@@ -41,3 +41,11 @@ function klMemoryTrendText(t){
   var label={watch:"Descenso de RAM y aumento de swap", "ram-down":"Descenso de RAM disponible", "swap-up":"Aumento de swap ocupada",normal:"Sin tendencia importante detectada"}[t.state];
   return "Tendencia RAM/swap: "+label+". RAM "+(t.ramDrop>0?"−":"+")+Math.abs(t.ramDrop)+" MiB; swap "+(t.swapRise===null?"sin dato":(t.swapRise>=0?"+":"−")+Math.abs(t.swapRise)+" MiB")+". Orientativo; no implica una fuga ni activa reinicios.";
 }
+function klCoverageText(c){
+  if(!c||c.lastSampleAgeMs===null)return "Cobertura: esperando muestras.";
+  var out="Cobertura: última muestra hace "+Math.round(c.lastSampleAgeMs/1000)+" s respecto al final de la consulta. ";
+  out+=c.gapCount?c.gapCount+" intervalos de más de 3 min entre muestras; mayor intervalo "+Math.round(c.gapMaxMs/60000*10)/10+" min. ":"No se observaron intervalos de más de 3 min entre muestras. ";
+  if(c.partial)out+="El diagnóstico de huecos cubre solo el período posterior a la actualización del monitor. ";
+  if(c.clockBack)out+="Se detectó un cambio hacia atrás del reloj. ";
+  return out+"Los períodos sin datos no demuestran un corte de vídeo.";
+}

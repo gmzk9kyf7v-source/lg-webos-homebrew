@@ -8,10 +8,11 @@
       var m=await chrome.runtime.sendMessage({type:type});
       if(!m)throw Error();
       running=!!m.running;toggle.textContent=running?"Detener monitor":"Iniciar monitor";
-      var end=m.running?Date.now():m.ended||Date.now(),s=klSummary(m,m.eventBuckets,end),last=m.last,p=m.playback;
+      var end=m.running?Date.now():m.ended||Date.now(),s=m.summary||{samples:0},last=m.last,p=m.playback;
       document.getElementById("summaryOut").textContent=klSummaryText(s);
-      document.getElementById("trendOut").textContent=klMemoryTrendText(klMemoryTrend(m,end));
+      document.getElementById("trendOut").textContent=klMemoryTrendText(m.trend||{state:"unknown"});
       document.getElementById("qualityOut").textContent=klQualityText(m.qualitySummary,p);
+      document.getElementById("coverageOut").textContent=klCoverageText(m.coverage);
       if(!last){out.textContent=running?"Monitor activo. Primera muestra en hasta 30 segundos.":"Monitor inactivo. Datos únicamente en RAM.";return;}
       var elapsed=Math.max(0,Math.floor((end-m.started)/60000));
       var state={normal:"Normal",watch:"Vigilancia",low:"Baja",critical:"Crítica",unknown:"Sin dato"}[last.pressure]||"Sin dato";
@@ -29,9 +30,9 @@
         out.textContent+=p.online?" Red disponible según el navegador (no confirma acceso al servidor).":" Sin conexión detectada.";
         if(p.rtt!==null||p.downlink!==null)out.textContent+=" Estimación del navegador: "+(p.rtt!==null?p.rtt+" ms ":"")+(p.downlink!==null?p.downlink+" Mbps":"")+".";
       }
-      var ev=m.events||[];
-      if(ev.length){
-        var lastEvent=ev[ev.length-1],kind={interruption:"Interrupción",frames:"Posible congelación de imagen",resumed:"Avance recuperado",recovery:"Recuperación autorizada",offline:"Desconexión detectada",online:"Red de nuevo disponible"}[lastEvent.kind];
+      var lastEvent=m.lastEvent;
+      if(lastEvent){
+        var kind={interruption:"Interrupción",frames:"Posible congelación de imagen",resumed:"Avance recuperado",recovery:"Recuperación autorizada",offline:"Desconexión detectada",online:"Red de nuevo disponible"}[lastEvent.kind];
         if(kind)out.textContent+=" Último evento: "+kind+" ("+new Date(lastEvent.at).toLocaleTimeString("es-ES")+").";
       }
     }catch(e){out.textContent="Monitor no disponible. Puedes seguir utilizando el navegador.";}
@@ -49,7 +50,7 @@
       reportText.value=data;reportText.hidden=false;
       try{
         var url=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=document.createElement("a");
-        a.href=url;a.download="khronlive-informe-0.6.0.json";document.body.appendChild(a);a.click();a.remove();
+        a.href=url;a.download="khronlive-informe-0.7.0.json";document.body.appendChild(a);a.click();a.remove();
         setTimeout(()=>URL.revokeObjectURL(url),1000);
         reportStatus.textContent="Descarga solicitada. También puedes copiar el informe de abajo.";
       }catch(e){reportStatus.textContent="Puedes copiar el informe de abajo.";}

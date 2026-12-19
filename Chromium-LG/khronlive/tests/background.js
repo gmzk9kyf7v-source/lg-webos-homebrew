@@ -2,10 +2,11 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const base=path.join(__dirname,'../overlay/ext/tvtools');
 const read=f=>fs.readFileSync(path.join(base,f),'utf8');
 let fakeNow=Date.now();
+let storageReads=[],storageWrites=[];
 let discarded=[],settingsData={},queried=[],current=new Map(),session={},mb=200,video=null,alarms=[],msgs=[];
 const event={addListener(){}};
 const chrome={
- runtime:{getURL:n=>'chrome-extension://test/'+n,onMessage:{addListener:f=>msgs.push(f)},onStartup:event},storage:{local:{get:async()=>settingsData,set:async()=>{}},session:{get:async k=>({[k]:session[k]}),set:async data=>Object.assign(session,data)},onChanged:event},
+ runtime:{getURL:n=>'chrome-extension://test/'+n,onMessage:{addListener:f=>msgs.push(f)},onStartup:event},storage:{local:{get:async()=>settingsData,set:async()=>{}},session:{get:async k=>{const keys=Array.isArray(k)?k:[k];storageReads.push([...keys]);return Object.fromEntries(keys.map(x=>[x,session[x]]));},set:async data=>{storageWrites.push(Object.keys(data));Object.assign(session,data)}},onChanged:event},
  tabs:{query:async()=>queried,get:async id=>current.get(id),sendMessage:async()=>video,discard:async id=>discarded.push(id),onCreated:event},
  windows:{onFocusChanged:event,get:async()=>({focused:true,state:"fullscreen"})},alarms:{create(){},onAlarm:{addListener:f=>alarms.push(f)}},declarativeNetRequest:{updateDynamicRules:async()=>{}}
 };
@@ -38,10 +39,10 @@ await alarms[0]({name:"tvtools-discard"});assert.deepEqual(discarded,[4]);
 assert.equal(session.liveMemoryState.state,'low');assert(session.liveMonitor.running&&session.liveMonitor.auto);
 let last=discarded.length;await alarms[0]({name:"tvtools-discard"});assert.equal(discarded.length,last);
 function monitor(type){return new Promise(resolve=>msgs.at(-2)({type},{url:"chrome-extension://test/popup.html"},resolve))}
-mb=200;let m=await monitor("live-monitor-start");assert(m.running&&m.buckets.length===1&&m.last);assert.equal(m.last.swapUsed,487);assert.equal(m.last.swapTotal,600);assert.equal(ctx.readLiveMemory(null).swapUsedMB,null);assert.equal(ctx.readLiveMemory({swapTotalMB:20,swapFreeMB:22}).swapUsedMB,null);
-fakeNow+=30000;await alarms[0]({name:"tvtools-discard"});m=await monitor("live-monitor-get");assert.equal(m.buckets.reduce((n,b)=>n+b.n,0),2);
+mb=200;let m=await monitor("live-monitor-start");assert(m.running&&m.summary.samples===1&&m.last);assert.equal(m.last.swapUsed,487);assert.equal(m.last.swapTotal,600);assert.equal(ctx.readLiveMemory(null).swapUsedMB,null);assert.equal(ctx.readLiveMemory({swapTotalMB:20,swapFreeMB:22}).swapUsedMB,null);
+fakeNow+=30000;await alarms[0]({name:"tvtools-discard"});m=await monitor("live-monitor-get");assert.equal(m.summary.samples,2);
 m=await monitor("live-monitor-stop");assert(!m.running);
-await alarms[0]({name:"tvtools-discard"});assert.equal((await monitor("live-monitor-get")).buckets.reduce((n,b)=>n+b.n,0),2);
+await alarms[0]({name:"tvtools-discard"});assert.equal((await monitor("live-monitor-get")).summary.samples,2);
 let ring=ctx.klMonitorNew(0,true);
 for(let i=0;i<3000;i++)ring=ctx.liveMonitorSample(ring,150,i*30000,1,"normal",0);
 assert.equal(ring.buckets.length,289);assert(!JSON.stringify(ring).includes("url"));
@@ -72,5 +73,23 @@ await monitor("live-monitor-stop");fakeNow+=60000;
 await request({type:"kl-live-sample",sample:{...playing,quality:{total:3000,dropped:0,ms:60000,n:6,level:"normal"}},recover:false});
 m=await monitor("live-monitor-get");assert.equal(m.qualitySummary.total,3000);
 await monitor("live-monitor-start");m=await monitor("live-monitor-get");assert.equal(m.qualitySummary.total,0);
+assert(!("buckets" in m));assert(!("events" in m));assert(!("eventBuckets" in m));assert(m.coverage);
+assert.equal(session.liveMonitor.schema,3);assert(!("buckets" in session.liveMonitor));
+// A 30-second alarm in the same interval reads no sealed monitor history.
+storageReads=[];await alarms[0]({name:"tvtools-discard"});assert(!storageReads.some(keys=>keys.includes("klMonitorArchive")));
+let oldSession=ctx.klMonitorNew(fakeNow-600000,true);
+oldSession=ctx.liveMonitorSample(oldSession,180,fakeNow-600000,1,"normal",0);
+oldSession=ctx.liveMonitorSample(oldSession,200,fakeNow-300000,1,"normal",0);
+oldSession.running=false;oldSession.ended=fakeNow-200000;oldSession.stoppedBySetting=false;
+session.liveMonitor=oldSession;session.klEvents=[{kind:"offline",at:fakeNow-300000}];session.klEventBuckets=ctx.klAddEventBucket([],"offline",fakeNow-300000);
+m=await monitor("live-monitor-get");assert(!m.running);assert.equal(m.summary.samples,2);assert.equal(m.summary.ramMin,180);assert.equal(m.summary.offline,1);assert.equal(m.lastEvent.kind,"offline");assert.equal(session.liveMonitor.schema,3);assert.equal(session.klMonitorArchive.length,1);
+assert(!("buckets" in m));assert(!("klMonitorArchive" in m));
+// A failed session operation uses the same RAM-only fallback without touching local preferences.
+const getSession=chrome.storage.session.get,setSession=chrome.storage.session.set;
+chrome.storage.session.get=async()=>{throw Error("unavailable")};
+chrome.storage.session.set=async()=>{throw Error("unavailable")};
+await ctx.sessionWriteMany({fallbackA:1,fallbackB:2});let fallback=await ctx.sessionReadMany(["fallbackA","fallbackB"]);
+assert.equal(fallback.fallbackA,1);assert.equal(fallback.fallbackB,2);
+chrome.storage.session.get=getSession;chrome.storage.session.set=setSession;
 console.log("PASS: rollback preferences, memory hysteresis, discard cooldown, active/pinned/audible/playing protection, monitoring start/stop, bounded RAM history");
 })().catch(err=>{console.error(err);process.exit(1)});

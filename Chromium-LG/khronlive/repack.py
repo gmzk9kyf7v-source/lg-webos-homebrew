@@ -4,7 +4,7 @@ import argparse, copy, gzip, hashlib, io, json, pathlib, re, subprocess, tarfile
 ROOT=pathlib.Path(__file__).resolve().parent
 OLD='io.github.sarahahzub.chromium'
 NEW='com.local.khronlive'
-VERSION='0.2.0'
+VERSION='0.2.1'
 SHA='613dced7405d2719acff841bb31634a1786f222d021b51f77d2fb085089b66a7'
 APP=f'usr/palm/applications/{NEW}/'
 PKG=f'usr/palm/packages/{NEW}/'
@@ -41,7 +41,7 @@ def main():
         if m.issym() or m.islnk():m.linkname=m.linkname.replace(OLD,NEW)
         if b is not None:
             if m.name==APP+'appinfo.json':
-                j=json.loads(b);j.update(id=NEW,version=VERSION,title='KhronLive',vendor='KhronLive',iconColor='#D51E2B');b=jsonbytes(j)
+                j=json.loads(b);j.update(id=NEW,version=VERSION,title='KhronLive',vendor='KhronLive',iconColor='#111419');b=jsonbytes(j)
             elif m.name==PKG+'packageinfo.json':
                 j=json.loads(b);j.update(id=NEW,version=VERSION,app=NEW);b=jsonbytes(j)
             elif m.name.startswith(APP) and m.name[len(APP):] in overlay:

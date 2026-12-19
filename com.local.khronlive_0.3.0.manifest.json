@@ -1,0 +1,16 @@
+{
+  "id": "com.local.khronlive",
+  "version": "0.3.0",
+  "type": "native",
+  "title": "KhronLive",
+  "appDescription": "Navegador independiente basado en WebOS-Chromium 1.1.26: directo estable, pantalla completa inmersiva, recuperación automática limitada, diagnóstico de RAM/swap, CPU y reproducción. Actualiza sin desinstalar. Sin bloqueador preinstalado; conserva el perfil y las extensiones del usuario.",
+  "shortDescription": "Directo automático: pantalla inmersiva, recuperación limitada, memoria y monitor local.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon-0.2.1.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/chromium-lg/Chromium-LG/khronlive",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v0.3.0/com.local.khronlive_0.3.0_arm.ipk",
+  "ipkHash": {
+    "sha256": "6e89018b65e76d77b0a708d715a086c604c61053f99a122f5a6a7cea21e86c5d"
+  },
+  "ipkSize": 118389360
+}

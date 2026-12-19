@@ -17,8 +17,8 @@
       "id": "com.local.khronlive",
       "title": "KhronLive",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon-0.2.1.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.2.1.manifest.json",
-      "shortDescription": "Directo estable: gestión gradual de memoria, monitor RAM/swap, sin uBlock ni tema forzado."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.3.0.manifest.json",
+      "shortDescription": "Directo automático: pantalla inmersiva, recuperación limitada, memoria y monitor local."
     },
     {
       "id": "com.local.epicplus.khronlive",

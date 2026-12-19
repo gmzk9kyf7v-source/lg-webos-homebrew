@@ -18,6 +18,6 @@ La versión 0.5.3 del lanzador sigue disponible como respaldo. La versión 0.5.4
 Inicio manual por defecto. En Configuración puedes activar la cuenta atrás de 5, 10 o 15 segundos o el modo rápido de 2 segundos.
 
 ## KhronLive y su lanzador independiente
-- [KhronLive 0.2.1](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v0.2.1/com.local.khronlive_0.2.1_arm.ipk): navegador independiente sin uBlock Origin Lite ni modo oscuro forzado. Gestión gradual de pestañas y monitor RAM/swap. Nuevo emblema Play verde sin cambios en el motor. [Notas de versión](KhronLive/README.md).
+- [KhronLive 0.3.0](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v0.3.0/com.local.khronlive_0.3.0_arm.ipk): directo automático, pantalla inmersiva, recuperación limitada y diagnóstico local. Actualizar sin desinstalar. [Notas de versión](KhronLive/README.md).
 - [Epic+ TV (KhronLive) 0.5.5](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.khronlive_0.5.5_all.ipk): lanzador independiente con emblema plus verde, requiere KhronLive. El lanzador azul de Chromium se conserva.
 - [Catálogo de instalación](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json).

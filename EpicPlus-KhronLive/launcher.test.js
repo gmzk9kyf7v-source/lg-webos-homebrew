@@ -66,7 +66,7 @@ h.btn(2);assert.equal(JSON.parse(storage.get('favorites51')).length,1);h.btn(2);
 assert(!/flecha|Reactivar teclado/i.test(src+html));
 h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/Comprobación 1/);h.btn(1);assert.match(h.els.panel.children[1].textContent,/Comprobación 2/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.5\.4/);
+h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.5\.5/);
 h=boot(false,true);for(const id of ['net','update']){h.els[id].onclick();assert.match(h.els.panel.children[1].textContent,/No se pudo/)}
 h=boot();delete h.ctx.window.PalmServiceBridge;h.key(404);assert.match(h.els.status.textContent,/no disponible/);
 h=boot();h.key(404);h.calls[0].reply('oops');assert.match(h.els.status.textContent,/no válida/);

@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id), menu=$('menu'),panel=$('panel');
 const portal='https://epictvparaiphone.top/iphone/', browser='com.local.khronlive';
-const version='0.5.4',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
+const version='0.5.5',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
 const defaults={mode:0,delay:5,full:true}, modes=['Manual','Cuenta atrás','Rápido'];
 let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}

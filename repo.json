@@ -16,16 +16,16 @@
     {
       "id": "com.local.khronlive",
       "title": "KhronLive",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.2.0.manifest.json",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon-0.2.1.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.2.1.manifest.json",
       "shortDescription": "Directo estable: gestión gradual de memoria, monitor RAM/swap, sin uBlock ni tema forzado."
     },
     {
       "id": "com.local.epicplus.khronlive",
       "title": "Epic+ TV (KhronLive)",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-KhronLive/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.khronlive_0.5.4.manifest.json",
-      "shortDescription": "Lanzador rojo independiente: abre KhronLive, con favoritos e inicio manual o temporizador."
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-KhronLive/icon-0.5.5.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.khronlive_0.5.5.manifest.json",
+      "shortDescription": "Lanzador independiente: abre KhronLive, con favoritos e inicio manual o temporizador."
     }
   ]
 }

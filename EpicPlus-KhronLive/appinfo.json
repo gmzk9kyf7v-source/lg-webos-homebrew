@@ -1,6 +1,6 @@
 {
   "id": "com.local.epicplus.khronlive",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "vendor": "Local webOS app",
   "type": "web",
   "main": "index.html",

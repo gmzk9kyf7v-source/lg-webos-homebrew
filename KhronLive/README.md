@@ -1,4 +1,6 @@
-# KhronLive 0.2.0 — webOS ARM
+# KhronLive 0.2.1 — webOS ARM
+Actualización únicamente visual sobre 0.2.0: nuevo icono oscuro con tres líneas blancas y símbolo Play verde fosforito, aplicado al lanzador de webOS, pantalla de arranque y TV Tools. Sin cambios en el motor, la reproducción ni la configuración.
+
 Versión de pruebas centrada en emisión en directo y sesiones largas. Base nativa WebOS-Chromium 1.1.26, sin recompilar ni cambiar sus ejecutables.
 - Retirados uBlock Origin Lite y modo oscuro forzado del arranque; se conserva el modo de identificación iPhone, TV, Escritorio y Personalizado, y los perfiles Directo, Calidad y Ahorro. Se conservan las preferencias del usuario.
 - Gestión gradual de pestañas secundarias: descarga de una pestaña por intervalo, sin cerrarlas. Se evita la activa, las fijadas, las audibles, las recientes y aquellas donde se detecta vídeo en reproducción. La presión de RAM se confirma en dos muestras por debajo de 100 MiB, salvo situación crítica (menos de 50 MiB); vuelve a normal a partir de 120 MiB. No se reinicia ni recarga automáticamente el reproductor.

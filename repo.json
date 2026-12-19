@@ -17,8 +17,8 @@
       "id": "com.local.khronlive",
       "title": "KhronLive",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon-0.2.1.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.5.0.manifest.json",
-      "shortDescription": "Directo estable: monitor adaptativo de 24 h, tendencia RAM/swap y recuperación prudente."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.6.0.manifest.json",
+      "shortDescription": "Directo estable: diagnóstico de fluidez, fotogramas, cambios de fuente e informe local de 24 h."
     },
     {
       "id": "com.local.epicplus.khronlive",

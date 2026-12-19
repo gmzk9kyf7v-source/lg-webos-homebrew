@@ -24,11 +24,11 @@ function readLiveMemory(j) {
   j=j||{};
   var n=(v,min)=>Number.isFinite(v)&&v>=min?Math.round(v):null;
   var total=n(j.swapTotalMB,0),free=n(j.swapFreeMB,0);
-  return {mb:n(j.availMB,1),totalMB:n(j.totalMB,1),swapTotalMB:total,swapUsedMB:total!==null&&free!==null&&free<=total?total-free:null};
+  return {mb:n(j.availMB,1),totalMB:n(j.totalMB,1),swapTotalMB:total,swapUsedMB:total!==null&&free!==null&&free<=total?total-free:null,cpu:Number.isFinite(j.cpuPercent)&&j.cpuPercent>=0&&j.cpuPercent<=100?Math.round(j.cpuPercent):null,gpu:["off","enabled"].includes(j.gpu)?j.gpu:"unknown"};
 }
 function liveMonitorSample(mon,mb,now,loaded,pressure,unloads,mem) {
   if(!mon || !mon.running)return mon;
-  var s={at:now,mb:Number.isFinite(mb)&&mb>0?Math.round(mb):null,loaded:Math.max(0,loaded),pressure:pressure,unloads:unloads||0,swapUsed:mem?mem.swapUsedMB:null,swapTotal:mem?mem.swapTotalMB:null};
+  var s={at:now,mb:Number.isFinite(mb)&&mb>0?Math.round(mb):null,loaded:Math.max(0,loaded),pressure:pressure,unloads:unloads||0,swapUsed:mem?mem.swapUsedMB:null,swapTotal:mem?mem.swapTotalMB:null,cpu:mem?mem.cpu:null,gpu:mem?mem.gpu:"unknown"};
   var samples=(Array.isArray(mon.samples)?mon.samples:[]).slice(-(MONITOR_MAX-1));samples.push(s);
-  return {running:true,started:mon.started,samples:samples};
+  return {...mon,running:true,started:mon.started,samples:samples};
 }

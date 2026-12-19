@@ -1,4 +1,4 @@
-name: Build KhronLive 0.2.1
+name: Build KhronLive 0.3.0
 on:
   push:
     branches: [chromium-lg]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: khronlive-0.2.1
+  group: khronlive-0.3.0
   cancel-in-progress: false
 jobs:
   build:
@@ -26,6 +26,9 @@ jobs:
           for f in overlay/ext/tvtools/*.js; do node --check "$f"; done
           node tests/test.js
           node tests/background.js
+          node tests/live.js
+          node tests/view.js
+          python3 tests/upgrade.py
           sh -n overlay/bin/run.sh
       - name: Verify upstream and package
         run: |
@@ -37,4 +40,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create khronlive-v0.2.1 --target "$GITHUB_SHA" --prerelease --title "KhronLive 0.2.1" --notes-file README_ES.md dist/com.local.khronlive_0.2.1_arm.ipk dist/build-info.json
+          gh release create khronlive-v0.3.0 --target "$GITHUB_SHA" --prerelease --title "KhronLive 0.3.0" --notes-file README_ES.md dist/com.local.khronlive_0.3.0_arm.ipk dist/build-info.json

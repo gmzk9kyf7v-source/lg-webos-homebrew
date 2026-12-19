@@ -1,0 +1,8 @@
+/* Injected as extension CSS (not inline style). Never disables scrolling or alters video aspect ratio. */
+html.kl-immersive-030, html.kl-immersive-030 * { scrollbar-width: none !important; }
+html.kl-immersive-030::-webkit-scrollbar, html.kl-immersive-030 *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+html.kl-dark-030 { color-scheme: dark !important; }

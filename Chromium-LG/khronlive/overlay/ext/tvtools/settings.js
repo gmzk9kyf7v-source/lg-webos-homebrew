@@ -27,7 +27,11 @@ var TV_DEFAULTS = {
   pauseHidden: false,   // pause videos when their tab goes to the background
   screenSaver: "auto",  // "auto" | "off" (2.6.0): "off" keeps the TV's screen saver away while the browser is in front;
                         // "auto" = the TV's own screen saver, except while a video or sound plays (the launcher)
-  settingsVersion: 5    // 2 (2.5.0): discardMinutes may be "auto"
+  immersive: true,        // hide only web scrollbars while fullscreen
+  autoRecovery: true,     // conservative recovery for confirmed, previously playing live video
+  autoMonitor: true,      // RAM-only session diagnostics
+  pageDark: false,        // optional color-scheme, no forced browser startup flag
+  settingsVersion: 6    // 2 (2.5.0): discardMinutes may be "auto"
 };
 
 // Tab unloading for "auto": minutes (Lite mode on / off), and below how many MB available the oldest background tab
@@ -74,7 +78,11 @@ function tvEffective(s, hardware, host, hwH264, lowMem) {
     h264Only: s.codec === "h264" || (s.codec === "auto" && (!hw || h264hw)),
     ua: tvHostIn(host, s.desktopSites) || (s.googleDesktop !== false && tvIsGoogle(host)) ? null : tvUserAgent(s),
     lite: tvLiteSetting(s.lite) === "on" || (tvLiteSetting(s.lite) === "auto" && lowMem === true),
-    pauseHidden: !!s.pauseHidden
+    pauseHidden: !!s.pauseHidden,
+    immersive: s.immersive !== false,
+    autoRecovery: s.autoRecovery !== false && s.profile === "live" && !tvHostIn(host,s.disabledSites),
+    autoMonitor: s.autoMonitor !== false,
+    pageDark: s.pageDark === true
   };
 }
 
@@ -87,7 +95,7 @@ function tvLiteOn(s, lowMem) {
 // Minutes after which background tabs are unloaded (0 = never), and whether low memory unloads one at once.
 function tvDiscard(s, lowMem) {
   if (s.discardMinutes === "auto") {
-    return { minutes: tvLiteOn(s, lowMem) ? TV_LITE_DISCARD_MINUTES : (s.profile === "live" ? 15 : TV_DISCARD_MINUTES), onLowMemory: true };
+    return { minutes: tvLiteOn(s, lowMem) ? TV_LITE_DISCARD_MINUTES : (s.profile === "live" ? 15 : s.profile === "performance" ? 10 : TV_DISCARD_MINUTES), onLowMemory: true };
   }
   return { minutes: Number(s.discardMinutes) || 0, onLowMemory: false };
 }
@@ -98,7 +106,7 @@ function tvLoad() {
     s.lite = tvLiteSetting(s.lite);
     // Migrate the former default, but preserve existing explicit custom/desktop agent.
     if (r.settings && !(r.settings.settingsVersion >= 4) && r.settings.uaMode === "tv") s.uaMode = "iphone";
-    s.settingsVersion = 5;
+    s.settingsVersion = 6;
     delete s.darkMode; delete s.blockAds;
     // Settings saved before 2.5.0 hold discardMinutes 0, the old default "Never": they move to Auto once.
     if (r.settings && !(r.settings.settingsVersion >= 2) && Number(r.settings.discardMinutes) === 0) {
@@ -115,6 +123,7 @@ function tvSave(settings) {
 
 var TV_PROFILES = {
   live: {maxRes:"auto",maxFps:"auto",maxBitrate:8,codec:"auto",lite:"auto",discardMinutes:"auto",tabLimit:3,pauseHidden:false},
+  performance: {maxRes:720,maxFps:30,maxBitrate:5,codec:"auto",lite:"auto",discardMinutes:"auto",tabLimit:2,pauseHidden:false},
   quality: {maxRes:"auto",maxFps:"auto",maxBitrate:0,codec:"auto",lite:"off",discardMinutes:"auto",tabLimit:5,pauseHidden:false},
   economy: {maxRes:720,maxFps:30,maxBitrate:3,codec:"h264",lite:"on",discardMinutes:"auto",tabLimit:3,pauseHidden:true}
 };

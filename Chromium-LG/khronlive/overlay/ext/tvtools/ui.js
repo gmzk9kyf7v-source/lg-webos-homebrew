@@ -3,8 +3,12 @@
 
 var TV_GROUPS = [
   { id: "profile", title: "Perfil de reproducción", section: "browsing",
-    help: "Directo: hasta 8 Mbps y ahorro de memoria. Calidad: sin límite adicional de bitrate. Ahorro: 720p, 30 fps y preferencia H.264. Personalizado: ajustes manuales.",
-    options: [["live","Directo"],["quality","Calidad"],["economy","Ahorro"],["custom","Personalizado"]] },
+    help: "Directo estable: hasta 8 Mbps y recuperación automática. Rendimiento: 720p, 30 fps y dos pestañas cargadas. Calidad: sin límite adicional de bitrate. Ahorro: 720p, 30 fps y preferencia H.264. Personalizado: ajustes manuales.",
+    options: [["live","Directo estable"],["performance","Rendimiento"],["quality","Calidad"],["economy","Ahorro"],["custom","Personalizado"]] },
+  {id:"immersive",title:"Pantalla completa inmersiva",section:"browsing",help:"Oculta las barras de desplazamiento de las webs en pantalla completa. El desplazamiento sigue disponible; al salir, las barras vuelven.",options:[[true,"Sí"],[false,"No"]]},
+  {id:"pageDark",title:"Modo oscuro compatible",section:"browsing",help:"Solicita colores oscuros a controles y fondos compatibles; no fuerza el motor ni cambia todas las páginas.",options:[[false,"No"],[true,"Sí"]]},
+  {id:"autoRecovery",title:"Recuperación automática en Directo estable",section:"automation",help:"Solo tras confirmar avance previo y una interrupción de vídeo en vivo. No recarga páginas ni cambia de canal. Máximo dos intentos cada diez minutos.",options:[[true,"Sí"],[false,"No"]]},
+  {id:"autoMonitor",title:"Monitor automático de sesión",section:"automation",help:"Muestras locales de RAM, swap y CPU durante la sesión. No guarda historial en flash ni transmite datos.",options:[[true,"Sí"],[false,"No"]]},
   { id: "maxBitrate", title: "Bitrate máximo preferido", section: "video",
     help: "Solo listas HLS/DASH legibles por el reproductor web. Si ninguna variante encaja se conserva una alternativa; no es un límite de tráfico.",
     options: [[0,"Auto"],[3,"3 Mbps"],[5,"5 Mbps"],[8,"8 Mbps"],[12,"12 Mbps"]] },
@@ -44,7 +48,7 @@ var TV_GROUPS = [
   },
   {
     id: "discardMinutes", title: "Descargar pestañas en segundo plano", section: "memory",
-    help: "Libera memoria. La pestaña vuelve a cargar al abrirla. Auto: 15 min en Directo, 30 en Calidad y 10 en modo ligero, " +
+    help: "Libera memoria. La pestaña vuelve a cargar al abrirla. Auto: 15 min en Directo, 30 en Calidad y 10 en Rendimiento o modo ligero, " +
       "o antes si falta memoria de forma sostenida.",
     options: [["auto", "Auto"], [0, "Nunca"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 hora"]]
   },
@@ -63,7 +67,7 @@ function tvAutoText(id, hw, h264hw, lowMem, freeMB, settings) {
   h264hw = hw && h264hw === true;
   if (id === "discardMinutes") {
     return settings && tvLiteOn(settings, lowMem) ? "Auto: 10 min (modo ligero) o poca memoria"
-                                                  : "Auto: " + (settings && settings.profile === "live" ? 15 : 30) + " min o poca memoria";
+                                                  : "Auto: " + (settings && settings.profile === "live" ? 15 : settings && settings.profile === "performance" ? 10 : 30) + " min o poca memoria";
   }
   if (id === "lite") {
     var mb = typeof freeMB === "number" ? " (" + freeMB + " MB libres al inicio)" : "";
@@ -87,7 +91,7 @@ function tvEl(tag, cls, text) {
 function tvRender(root, state, opts) {
   opts = opts || {};
   root.textContent = "";
-  var sections = { browsing: "Navegación", video: "Vídeo", memory: "Memoria" };
+  var sections = { browsing: "Navegación", automation: "Automatización", video: "Vídeo", memory: "Memoria" };
   Object.keys(sections).forEach(function (sec) {
     var card = tvEl("section", "card");
     card.appendChild(tvEl("h2", "", sections[sec]));

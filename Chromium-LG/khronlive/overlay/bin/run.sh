@@ -264,35 +264,37 @@ if [ -x "$B/chrome" ]; then
 	# extension reads hw.json: its "Auto" video limit is any codec up to 1080p60 with hardware decoding, H.264 up to
 	# 720p30 without. The installed ext/ is read-only, so TV Tools runs from a copy in the data folder (refreshed when the
 	# app version changes); the manifest "key" keeps its extension id.
-	# KhronLive 0.2.0: retire ONLY the copy created by 0.1.1. Nothing else in the user profile is deleted.
-	# Launch exactly the existing TV Tools extension; no forced-dark flag and no secondary extension.
-	for former in "$S/ubol" "$S/ubol.new"; do
-		if [ -d "$former" ] && [ ! -L "$former" ] &&
-		   [ "$(cat "$former/.khron-version" 2>/dev/null)" = "2026.1218.1630" ]; then
-			rm -rf "$former"
-		fi
-	done
+	# KhronLive 0.3.0: update only the packaged TV Tools directory. The new worker URL
+	# registers its own code; never erase the shared Service Worker store or user extensions.
 	EXT=$S/ext/tvtools
-	# refreshed when the app version changes or the shipped extension differs from the copy (e.g. a patched ext/)
 	V=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$D/appinfo.json")
-	X=$(ls -lnR "$D/ext/tvtools" 2>/dev/null | tr -s ' ' | tr '\n' ';')   # sizes and times (no md5sum in the jail)
+	X=$(ls -lnR "$D/ext/tvtools" 2>/dev/null | tr -s ' ' | tr '\n' ';')
 	if [ "$(cat "$S/ext/.version" 2>/dev/null)" != "$V $X" ] || [ ! -f "$EXT/manifest.json" ]; then
-		# A new TV Tools version needs a new service worker registration. Chrome keeps the worker it registered
-		# first (registering the same script URL again returns the old registration), so a changed bg.js never ran.
-		# Without a registration Chrome registers the shipped bg.js. Sites' service workers register again on their
-		# next visit.
-		TVO=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$EXT/manifest.json" 2>/dev/null)
-		TVN=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$D/ext/tvtools/manifest.json" 2>/dev/null)
-		[ "$TVO" != "$TVN" ] && rm -rf "$S/profile/Default/Service Worker"
-		rm -rf "$S/ext" && mkdir -p "$S/ext" && cp -r "$D/ext/tvtools" "$EXT" && echo "$V $X" > "$S/ext/.version" ||
-			EXT=$D/ext/tvtools
+		mkdir -p "$S/ext"
+		NEWEXT=$S/ext/.tvtools-new
+		OLDEXT=$S/ext/.tvtools-old
+		# Only our reserved staging paths; restore an interrupted swap before trying again.
+		if [ ! -d "$EXT" ] && [ -d "$OLDEXT" ]; then mv "$OLDEXT" "$EXT"; fi
+		rm -rf "$NEWEXT"
+		if cp -r "$D/ext/tvtools" "$NEWEXT" && [ -f "$NEWEXT/manifest.json" ]; then
+			rm -rf "$OLDEXT"
+			if [ ! -e "$EXT" ] || mv "$EXT" "$OLDEXT"; then
+				if mv "$NEWEXT" "$EXT"; then
+					echo "$V $X" > "$S/ext/.version"
+					rm -rf "$OLDEXT"
+				else
+					[ ! -d "$OLDEXT" ] || mv "$OLDEXT" "$EXT"
+				fi
+			fi
+		fi
+		[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools
 	fi
 	# Free memory for TV Tools (2.5.0): its "Unload background tabs" Auto unloads the least recently used background tab
 	# below 100 MB available. Chrome's extension API (system.memory) reports MemFree + Cached on Linux, about 1 GB on a
 	# 1.2 GB TV that has 150 MB available, so this loop writes MemAvailable, MemTotal and swap capacity/free every 5 s to $T/mem.json (RAM, written to a
 	# temporary file and renamed), and $EXT/mem.json links to it.
 	ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null
-	( while sleep 5; do
+	( prevTotal=; prevIdle=; while sleep 5; do
 		kill -0 $$ 2>/dev/null || exit 0
 		a=null; mt=null; st=null; sf=null
 	while read -r k v _; do
@@ -305,7 +307,20 @@ if [ -x "$B/chrome" ]; then
 			SwapFree:) sf=$((v / 1024)) ;;
 		esac
 	done < /proc/meminfo
-	echo "{\"availMB\": $a, \"totalMB\": $mt, \"swapTotalMB\": $st, \"swapFreeMB\": $sf}" > "$T/mem.json.tmp" && mv -f "$T/mem.json.tmp" "$T/mem.json"
+	cpu=null
+	read -r k u n sy id iw irq sirq steal _ < /proc/stat
+	if [ "$k" = cpu ]; then
+		total=$((u + n + sy + id + ${iw:-0} + ${irq:-0} + ${sirq:-0} + ${steal:-0}))
+		idle=$((id + ${iw:-0}))
+		if [ -n "$prevTotal" ] && [ "$total" -gt "$prevTotal" ] && [ "$idle" -ge "$prevIdle" ]; then
+			dt=$((total - prevTotal)); di=$((idle - prevIdle))
+			[ "$di" -le "$dt" ] && cpu=$(((dt - di) * 100 / dt))
+		fi
+		prevTotal=$total; prevIdle=$idle
+	fi
+	gpu=unknown; [ "$CN_GPU" = off ] && gpu=off
+	[ -n "$CN_GPU" ] && [ "$CN_GPU" != off ] && gpu=enabled
+	echo "{\"availMB\": $a, \"totalMB\": $mt, \"swapTotalMB\": $st, \"swapFreeMB\": $sf, \"cpuPercent\": $cpu, \"gpu\": \"$gpu\"}" > "$T/mem.json.tmp" && mv -f "$T/mem.json.tmp" "$T/mem.json"
 	  done ) </dev/null >/dev/null 2>&1 &
 	# GPU check: the launcher sets CN_GPU=off on TVs where its GPU check fails; Chrome then draws in software.
 	GPU_OFF=; [ "$CN_GPU" = off ] && GPU_OFF=--disable-gpu

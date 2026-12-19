@@ -12,6 +12,7 @@
     try { if (localStorage.getItem(KEY) !== json) localStorage.setItem(KEY, json); } catch (e) { /* sandboxed frames, storage off */ }
     document.dispatchEvent(new CustomEvent("tvtools-config", { detail: json }));
     applyLite(cfg.lite);
+    if(typeof KLView!=="undefined")KLView.configure(cfg);
   }
 
   function refresh() {

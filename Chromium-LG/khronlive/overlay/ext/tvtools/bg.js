@@ -212,6 +212,8 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
     syncScreenSaver(r.settings);
     var d=tvDiscard(r.settings,r.lowMem);
     var mon=await sessionRead("liveMonitor");
+    if(!mon&&r.settings.autoMonitor!==false){mon={running:true,auto:true,started:Date.now(),samples:[]};await sessionWrite("liveMonitor",mon);}
+    if(mon&&mon.running&&mon.auto&&r.settings.autoMonitor===false){mon={...mon,running:false,ended:Date.now()};await sessionWrite("liveMonitor",mon);}
     if (d.minutes<=0&&!d.onLowMemory&&!(Number(r.settings.tabLimit)>0)&&!(mon&&mon.running))return;
     var res=await Promise.all([chrome.tabs.query({}),tvMemorySample(),sessionRead("liveMemoryState")]);
     var tabs=res[0],mem=res[1],mb=mem.mb,state=liveMemoryState(mb,res[2]);
@@ -230,6 +232,7 @@ chrome.runtime.onMessage.addListener(function(msg,sender,reply){
   queueMemory(async function(){
     try {
     var mon=await sessionRead("liveMonitor");
+    if(!mon&&msg.type==="live-monitor-get"&&(await tvLoad()).settings.autoMonitor!==false){mon={running:true,auto:true,started:Date.now(),samples:[]};await sessionWrite("liveMonitor",mon);}
     if(msg.type==="live-monitor-start"){
       mon={running:true,started:Date.now(),samples:[]};
       var mem=await tvMemorySample(),mb=mem.mb,tabs=await chrome.tabs.query({}),state=await sessionRead("liveMemoryState");
@@ -238,8 +241,64 @@ chrome.runtime.onMessage.addListener(function(msg,sender,reply){
     }else if(msg.type==="live-monitor-stop"&&mon){
       mon={...mon,running:false,ended:Date.now()};await sessionWrite("liveMonitor",mon);
     }
-    reply(mon||{running:false,samples:[]});
+    reply({...mon||{running:false,samples:[]},playback:await klActivePlayback(),events:await sessionRead("klEvents")||[]});
     } catch(e) { try{reply(null)}catch(ignored){} }
   });
+  return true;
+});
+
+
+// Recovery authorization stays in the extension worker. All telemetry is bounded and session-only.
+function klNumber(v,max){return Number.isFinite(v)&&v>=0&&v<=max?v:null;}
+function klCleanSample(s){
+  if(!s||!["playing","waiting","buffering","stalled","frame-watch","paused","seeking"].includes(s.status))return null;
+  return {status:s.status,live:s.live===true,playedMs:klNumber(s.playedMs,1e12),interruptions:klNumber(s.interruptions,1e6),attempts:klNumber(s.attempts,2),
+    frames:klNumber(s.frames,1e12),dropped:klNumber(s.dropped,1e12),buffer:klNumber(s.buffer,86400),
+    width:klNumber(s.width,16384),height:klNumber(s.height,16384),area:klNumber(s.area,1e9),
+    online:s.online===true,rtt:klNumber(s.rtt,60000),downlink:klNumber(s.downlink,1e5)};
+}
+async function klEvent(kind,now){
+  var events=await sessionRead("klEvents");
+  events=Array.isArray(events)?events.slice(-31):[];
+  events.push({kind:kind,at:now});await sessionWrite("klEvents",events);
+}
+async function klActivePlayback(){
+  try{var t=(await chrome.tabs.query({active:true,currentWindow:true}))[0],p=await sessionRead("klPlayback");return t&&p&&p.tab===t.id&&Date.now()-p.at<30000?p.sample:null;}catch(e){return null;}
+}
+chrome.runtime.onMessage.addListener(function(msg,sender,reply){
+  if(!msg||!["kl-fullscreen","kl-live-sample"].includes(msg.type)||!sender||!sender.tab||!Number.isInteger(sender.tab.id))return;
+  (async function(){
+    try{
+      var tab=await chrome.tabs.get(sender.tab.id),win=await chrome.windows.get(tab.windowId);
+      if(msg.type==="kl-fullscreen"){reply({fullscreen:win.state==="fullscreen"});return;}
+      if(!tab.active||!win.focused){reply({recover:false});return;}
+      var sample=klCleanSample(msg.sample);if(!sample){reply({recover:false});return;}
+      await queueMemory(async function(){
+        try{
+        var s=(await tvLoad()).settings,now=Date.now(),prior=await sessionRead("klPlayback"),frame=sender.frameId||0;
+        // One active-video record, favour the largest visible video; no URLs or content.
+        var selected=!prior||prior.tab!==tab.id||now-prior.at>25000||prior.frame===frame||sample.area>=prior.sample.area;
+        if(selected&&s.autoMonitor!==false){
+          var previous=prior&&prior.tab===tab.id&&prior.frame===frame&&now-prior.at<30000?prior.sample.status:null;
+          if(sample.status==="stalled"&&previous!=="stalled")await klEvent("interruption",now);
+          if(sample.status==="frame-watch"&&previous!=="frame-watch")await klEvent("frames",now);
+          if(sample.status==="playing"&&["stalled","frame-watch","buffering"].includes(previous))await klEvent("resumed",now);
+          await sessionWrite("klPlayback",{tab:tab.id,frame:frame,at:now,sample:sample});
+        }
+        var allow=false;
+        if(selected&&msg.recover===true&&sample.live&&sample.online&&sample.status==="stalled"&&s.profile==="live"&&s.autoRecovery!==false){
+          // Global budget across frames and video changes; recheck tab and focus before action.
+          var t=await chrome.tabs.get(tab.id),w=await chrome.windows.get(t.windowId);
+          var log=await sessionRead("klRecoveryBudget");log=Array.isArray(log)?log.filter(n=>Number.isFinite(n)&&now-n<600000):[];
+          var last=log.length?log[log.length-1]:0;
+          if(t.active&&w.focused&&log.length<2&&(!last||now-last>=120000)){
+            log.push(now);await sessionWrite("klRecoveryBudget",log);if(s.autoMonitor!==false)await klEvent("recovery",now);allow=true;
+          }
+        }
+        reply({recover:allow});
+        }catch(e){try{reply({recover:false});}catch(ignored){}}
+      });
+    }catch(e){try{reply({recover:false,fullscreen:false});}catch(ignored){}}
+  })();
   return true;
 });

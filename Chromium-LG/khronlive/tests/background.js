@@ -6,7 +6,7 @@ const event={addListener(){}};
 const chrome={
  runtime:{getURL:n=>'chrome-extension://test/'+n,onMessage:{addListener:f=>msgs.push(f)},onStartup:event},storage:{local:{get:async()=>settingsData,set:async()=>{}},session:{get:async k=>({[k]:session[k]}),set:async data=>Object.assign(session,data)},onChanged:event},
  tabs:{query:async()=>queried,get:async id=>current.get(id),sendMessage:async()=>video,discard:async id=>discarded.push(id),onCreated:event},
- windows:{onFocusChanged:event},alarms:{create(){},onAlarm:{addListener:f=>alarms.push(f)}},declarativeNetRequest:{updateDynamicRules:async()=>{}}
+ windows:{onFocusChanged:event,get:async()=>({focused:true,state:"fullscreen"})},alarms:{create(){},onAlarm:{addListener:f=>alarms.push(f)}},declarativeNetRequest:{updateDynamicRules:async()=>{}}
 };
 const ctx=vm.createContext({chrome,console,fetch:async(url)=>({json:async()=>url.endsWith('mem.json')?{availMB:mb,totalMB:1837,swapTotalMB:600,swapFreeMB:113}:{}}),importScripts(...files){for(const f of files)vm.runInContext(read(f),ctx)},Date,URL,setTimeout,clearTimeout});
 vm.runInContext(read('bg.js'),ctx);
@@ -34,9 +34,9 @@ settingsData={settings:{settingsVersion:5,tabLimit:0,discardMinutes:"auto"}};
 mb=90;
 await alarms[0]({name:"tvtools-discard"});assert.deepEqual(discarded,[]);
 await alarms[0]({name:"tvtools-discard"});assert.deepEqual(discarded,[4]);
-assert.equal(session.liveMemoryState.state,'low');
+assert.equal(session.liveMemoryState.state,'low');assert(session.liveMonitor.running&&session.liveMonitor.auto);
 let last=discarded.length;await alarms[0]({name:"tvtools-discard"});assert.equal(discarded.length,last);
-function monitor(type){return new Promise(resolve=>msgs.at(-1)({type},{url:"chrome-extension://test/popup.html"},resolve))}
+function monitor(type){return new Promise(resolve=>msgs.at(-2)({type},{url:"chrome-extension://test/popup.html"},resolve))}
 mb=200;let m=await monitor("live-monitor-start");assert(m.running&&m.samples.length===1);assert.equal(m.samples[0].swapUsed,487);assert.equal(m.samples[0].swapTotal,600);assert.equal(ctx.readLiveMemory(null).swapUsedMB,null);assert.equal(ctx.readLiveMemory({swapTotalMB:20,swapFreeMB:22}).swapUsedMB,null);
 await alarms[0]({name:"tvtools-discard"});m=await monitor("live-monitor-get");assert.equal(m.samples.length,2);
 m=await monitor("live-monitor-stop");assert(!m.running);
@@ -44,5 +44,17 @@ await alarms[0]({name:"tvtools-discard"});assert.equal((await monitor("live-moni
 let ring={running:true,started:0,samples:[]};
 for(let i=0;i<1030;i++)ring=ctx.liveMonitorSample(ring,150,i*30000,1,"normal",0);
 assert.equal(ring.samples.length,1024);assert(!JSON.stringify(ring).includes("url"));
+// New monitor starts automatically, preserves profile and limits automatic recoveries globally.
+settingsData={settings:{settingsVersion:5,uaMode:"custom",customUA:"my-UA",disabledSites:["example.org"],autoMonitor:true}};
+let migrated=(await ctx.tvLoad()).settings;assert.equal(migrated.settingsVersion,6);assert.equal(migrated.customUA,"my-UA");assert.equal(migrated.disabledSites[0],"example.org");assert.equal(migrated.autoRecovery,true);assert.equal(migrated.immersive,true);
+current.set(1,{id:1,active:true,windowId:1});
+let sender={tab:{id:1},frameId:0};
+function request(msg){return new Promise(resolve=>msgs.at(-1)(msg,sender,resolve))}
+assert.equal((await request({type:"kl-fullscreen"})).fullscreen,true);
+let s={status:"stalled",live:true,online:true,area:600000,playedMs:60000,attempts:1};
+assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).recover,true);
+assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).recover,false);
+current.set(1,{id:1,active:false,windowId:1});
+assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).recover,false);
 console.log("PASS: rollback preferences, memory hysteresis, discard cooldown, active/pinned/audible/playing protection, monitoring start/stop, bounded RAM history");
 })().catch(err=>{console.error(err);process.exit(1)});

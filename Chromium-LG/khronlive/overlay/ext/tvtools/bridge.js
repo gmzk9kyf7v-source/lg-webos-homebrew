@@ -68,6 +68,7 @@
     if (v.muted && r.width < 320 && r.height < 180 && !(ua && ua.isActive)) v.pause();
   }
 
+  var videoIds=new WeakMap(),nextVideoId=0;
   chrome.runtime.onMessage.addListener(function (msg, sender, reply) {
     if (!msg || msg.type !== "khronlive-stats") return;
     var media = Array.from(document.querySelectorAll("video"));
@@ -79,7 +80,8 @@
     var buf = 0, q = null;
     try { for (var i=0;i<v.buffered.length;i++) if (v.currentTime>=v.buffered.start(i) && v.currentTime<=v.buffered.end(i)) buf=v.buffered.end(i)-v.currentTime; } catch(e) {}
     try { if (v.getVideoPlaybackQuality) q = v.getVideoPlaybackQuality(); } catch(e) {}
-    reply({width:v.videoWidth,height:v.videoHeight,paused:v.paused,ready:v.readyState,buffer:Math.round(buf*10)/10,
+    if(!videoIds.has(v))videoIds.set(v,++nextVideoId);
+    reply({videoId:videoIds.get(v),width:v.videoWidth,height:v.videoHeight,paused:v.paused,ready:v.readyState,buffer:Math.round(buf*10)/10,
       position:Number.isFinite(v.currentTime)?v.currentTime:null,total:q?q.totalVideoFrames:null,dropped:q?q.droppedVideoFrames:null});
   });
   function applyLite(on) {

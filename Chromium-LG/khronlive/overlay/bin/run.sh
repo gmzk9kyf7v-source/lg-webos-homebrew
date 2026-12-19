@@ -264,6 +264,14 @@ if [ -x "$B/chrome" ]; then
 	# extension reads hw.json: its "Auto" video limit is any codec up to 1080p60 with hardware decoding, H.264 up to
 	# 720p30 without. The installed ext/ is read-only, so TV Tools runs from a copy in the data folder (refreshed when the
 	# app version changes); the manifest "key" keeps its extension id.
+	# KhronLive 0.2.0: retire ONLY the copy created by 0.1.1. Nothing else in the user profile is deleted.
+	# Launch exactly the existing TV Tools extension; no forced-dark flag and no secondary extension.
+	for former in "$S/ubol" "$S/ubol.new"; do
+		if [ -d "$former" ] && [ ! -L "$former" ] &&
+		   [ "$(cat "$former/.khron-version" 2>/dev/null)" = "2026.1218.1630" ]; then
+			rm -rf "$former"
+		fi
+	done
 	EXT=$S/ext/tvtools
 	# refreshed when the app version changes or the shipped extension differs from the copy (e.g. a patched ext/)
 	V=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$D/appinfo.json")
@@ -281,13 +289,23 @@ if [ -x "$B/chrome" ]; then
 	fi
 	# Free memory for TV Tools (2.5.0): its "Unload background tabs" Auto unloads the least recently used background tab
 	# below 100 MB available. Chrome's extension API (system.memory) reports MemFree + Cached on Linux, about 1 GB on a
-	# 1.2 GB TV that has 150 MB available, so this loop writes MemAvailable every 5 s to $T/mem.json (RAM, written to a
+	# 1.2 GB TV that has 150 MB available, so this loop writes MemAvailable, MemTotal and swap capacity/free every 5 s to $T/mem.json (RAM, written to a
 	# temporary file and renamed), and $EXT/mem.json links to it.
 	ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null
 	( while sleep 5; do
 		kill -0 $$ 2>/dev/null || exit 0
-		a=0; while read -r k v _; do [ "$k" = MemAvailable: ] && { a=$((v / 1024)); break; }; done < /proc/meminfo
-		echo "{\"availMB\": $a}" > "$T/mem.json.tmp" && mv -f "$T/mem.json.tmp" "$T/mem.json"
+		a=null; mt=null; st=null; sf=null
+	while read -r k v _; do
+		case "$k" in MemAvailable:|MemTotal:|SwapTotal:|SwapFree:) ;; *) continue ;; esac
+		case "$v" in ''|*[!0-9]*) continue ;; esac
+		case "$k" in
+			MemAvailable:) a=$((v / 1024)) ;;
+			MemTotal:) mt=$((v / 1024)) ;;
+			SwapTotal:) st=$((v / 1024)) ;;
+			SwapFree:) sf=$((v / 1024)) ;;
+		esac
+	done < /proc/meminfo
+	echo "{\"availMB\": $a, \"totalMB\": $mt, \"swapTotalMB\": $st, \"swapFreeMB\": $sf}" > "$T/mem.json.tmp" && mv -f "$T/mem.json.tmp" "$T/mem.json"
 	  done ) </dev/null >/dev/null 2>&1 &
 	# GPU check: the launcher sets CN_GPU=off on TVs where its GPU check fails; Chrome then draws in software.
 	GPU_OFF=; [ "$CN_GPU" = off ] && GPU_OFF=--disable-gpu
@@ -376,38 +394,6 @@ if [ -x "$B/chrome" ]; then
 	grep -q 'js=full' "$T/media.opts" 2>/dev/null && LOWMEM=false
 	JS_LITE=
 	case "$LITE_SET" in on) JS_LITE=" --lite-mode" ;; auto) [ $LOWMEM = true ] && JS_LITE=" --lite-mode" ;; esac
-	# KhronLive appearance and official uBO Lite. Setting parsing follows upstream's own LevelDB approach.
-	# Treat unreadable settings as defaults; changes apply the next start. Do not touch the native video settings.
-	read_khron_option() {
-		key=$1
-		for f in $(cd "$LX" 2>/dev/null && ls -t -- *.log *.ldb 2>/dev/null); do
-			PICK="tail -n 1"; case "$f" in *.ldb) PICK="head -n 1" ;; esac
-			v=$(grep -a -o -E '"'"$key"'":"(on|off)"' "$LX/$f" 2>/dev/null | $PICK)
-			case "$v" in *'"off"') echo off; return ;; *'"on"') echo on; return ;; esac
-		done
-		echo on
-	}
-	DARK_SET=$(read_khron_option darkMode)
-	UBO_SET=$(read_khron_option blockAds)
-	DARK_FEATURE= DARK_CHROME=
-	[ "$DARK_SET" = on ] && { DARK_FEATURE=,WebContentsForceDark; DARK_CHROME=--force-dark-mode; }
-	EXTENSIONS=$EXT
-	UBO_VERSION=2026.1218.1630
-	# Unpacked declarative rulesets need a writable directory. Keep it separate from upstream TV Tools' update directory.
-	if [ "$UBO_SET" = on ] && [ -f "$D/ext/ubol/manifest.json" ]; then
-		UBO="$S/ubol"
-		if [ "$(cat "$UBO/.khron-version" 2>/dev/null)" != "$UBO_VERSION" ] || [ ! -f "$UBO/manifest.json" ]; then
-			rm -rf "$S/ubol.new"
-			if cp -r "$D/ext/ubol" "$S/ubol.new" && echo "$UBO_VERSION" > "$S/ubol.new/.khron-version"; then
-				rm -rf "$UBO" && mv "$S/ubol.new" "$UBO"
-			fi
-			rm -rf "$S/ubol.new"
-		fi
-		if [ "$(cat "$UBO/.khron-version" 2>/dev/null)" = "$UBO_VERSION" ] && [ -f "$UBO/manifest.json" ]; then
-			EXTENSIONS="$EXT,$UBO"
-		fi
-	fi
-	echo "dark=$DARK_SET ubol=$UBO_SET extensions=$EXTENSIONS" > "$T/khron-options.txt"
 	# Screen saver (TV Tools 2.6.0, issue #45): "Off" keeps the TV's screen saver away while the browser is in front. The
 	# launcher's screen saver guard reads $T/keepscreen.json. It starts with the saved setting (TV Tools' storage, read as
 	# for Lite mode above: every save holds all settings), and TV Tools changes it while the browser runs through the
@@ -494,7 +480,7 @@ if [ -x "$B/chrome" ]; then
 	# address bar or the New Tab page's search box. AimEnabled is the switch the AI Mode eligibility check reads for
 	# both. Google search itself stays as it is.
 	exec "$B/chrome" \
-		--load-extension="$EXTENSIONS" \
+		--load-extension="$EXT" \
 		--mse-video-buffer-size-limit-mb=40 --mse-audio-buffer-size-limit-mb=6 \
 		--ozone-platform=wayland --no-sandbox --no-zygote $APPID_FLAGS \
 		--user-data-dir="$S/profile" --disk-cache-dir="$S/cache" --disk-cache-size=33554432 \
@@ -505,7 +491,7 @@ if [ -x "$B/chrome" ]; then
 		--enable-threaded-compositing --force-gpu-mem-available-mb=128 --gpu-program-cache-size-kb=2048 \
 		--mem-pressure-gpu-cache-size-reduction-factor=4 \
 		--disable-component-extensions-with-background-pages --disable-background-networking --num-raster-threads=1 \
-		--enable-features=NetworkServiceInProcess2$OMNI_ON$DARK_FEATURE $DARK_CHROME $OMNI_TRIAL \
+		--enable-features=NetworkServiceInProcess2$OMNI_ON $OMNI_TRIAL \
 		--disable-features=Translate,OptimizationHints,MediaRouter,BackForwardCache,Vulkan,ContextualTasks,ContextualTasksContext,ContextualTasksSidePanel,PreloadTopChromeWebUI,SpareRendererForSitePerProcess,SpareRenderer,OptimizationGuideModelDownloading,IsolateOrigins,site-per-process,WebUIToolbar,WebUIToolbarWebView,WebUIToolbarInternalWebView,WebUIReloadButton,WebUILocationBar,AudioServiceOutOfProcess,WebUIOmniboxPopup,WebUIOmniboxAimPopup,WebUIOmniboxFullPopup,DisableLoadExtensionCommandLineSwitch,HardwareMediaKeyHandling,NetworkTimeServiceQuerying,AimEnabled,AllowAiModeMatches,OmniboxMiaZPS$OMNI_OFF$WEBGPU_OFF $SYNC_OFF \
 		--js-flags="--max-old-space-size=192 --optimize-for-size$JS_LITE" \
 		--no-first-run --no-default-browser-check --disable-component-update --disable-breakpad \

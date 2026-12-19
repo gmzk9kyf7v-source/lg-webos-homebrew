@@ -9,8 +9,6 @@ var TV_UA = "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like 
 // Presets for normal mobile/TV/desktop browser compatibility. No change to network security.
 var TV_IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 var TV_DEFAULTS = {
-  darkMode: "on",
-  blockAds: "on",
   profile: "live",
   maxBitrate: 8,          // Mbps, 0 = automatic (no extra cap)
   maxRes: "auto",       // "auto" | 2160 | 1080 | 720 | 480 | 360 (2160 = 4K, opt-in: may stutter at start)
@@ -29,7 +27,7 @@ var TV_DEFAULTS = {
   pauseHidden: false,   // pause videos when their tab goes to the background
   screenSaver: "auto",  // "auto" | "off" (2.6.0): "off" keeps the TV's screen saver away while the browser is in front;
                         // "auto" = the TV's own screen saver, except while a video or sound plays (the launcher)
-  settingsVersion: 4    // 2 (2.5.0): discardMinutes may be "auto"
+  settingsVersion: 5    // 2 (2.5.0): discardMinutes may be "auto"
 };
 
 // Tab unloading for "auto": minutes (Lite mode on / off), and below how many MB available the oldest background tab
@@ -100,7 +98,8 @@ function tvLoad() {
     s.lite = tvLiteSetting(s.lite);
     // Migrate the former default, but preserve existing explicit custom/desktop agent.
     if (r.settings && !(r.settings.settingsVersion >= 4) && r.settings.uaMode === "tv") s.uaMode = "iphone";
-    s.settingsVersion = 4;
+    s.settingsVersion = 5;
+    delete s.darkMode; delete s.blockAds;
     // Settings saved before 2.5.0 hold discardMinutes 0, the old default "Never": they move to Auto once.
     if (r.settings && !(r.settings.settingsVersion >= 2) && Number(r.settings.discardMinutes) === 0) {
       s.discardMinutes = "auto";

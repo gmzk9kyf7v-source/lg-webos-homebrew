@@ -1,7 +1,7 @@
 // TV Tools background worker: hardware-video flag from the launcher, the user agent rule, tab unloading, the tab
 // limit and the screen saver setting.
 "use strict";
-importScripts("settings.js");
+importScripts("settings.js", "memory.js");
 
 // run.sh writes hw.json next to this file: {"hardware": true} when the TV's hardware decoder is in use, plus
 // "h264": true when it decodes only H.264 (webOS 4, NDL API 1), and "lowmem" / "freeMB": whether the TV had less than
@@ -59,23 +59,53 @@ function applyUserAgent(s) {
     .catch(function (e) { console.warn("TV Tools: user agent rule", e); });
 }
 
-// TAB LIMIT: above the loaded limit, discard the least recently used eligible tabs without closing them. Never the visible tab, the new tab, a tab
-// playing sound or a pinned tab.
-function safeDiscard(id) {
-  return chrome.tabs.get(id).then(function(t) {
-    if (!t.active && !t.pinned && !t.audible && !t.discarded && t.autoDiscardable !== false) return chrome.tabs.discard(id);
-  }).catch(function(){});
+// Live mode: at most one discard per cycle. Never close tabs, and re-check status after asynchronous work.
+var memorySerial=Promise.resolve(), memoryFallback={};
+function sessionRead(key) {
+  if(chrome.storage.session && chrome.storage.session.get)
+    return chrome.storage.session.get(key).then(r=>r[key],()=>memoryFallback[key]);
+  return Promise.resolve(memoryFallback[key]);
 }
-function enforceTabLimit(s, newTabId) {
-  var limit = Number(s.tabLimit) || 0;
-  if (limit <= 0) return;
-  chrome.tabs.query({}).then(function (tabs) {
-    var extra = tabs.filter(function(t){return !t.discarded;}).length - limit;
-    if (extra <= 0) return;
-    var victims = tabs.filter(function (t) {
-      return !t.active && !t.pinned && !t.audible && !t.discarded && t.autoDiscardable !== false && t.id !== newTabId && Date.now() - (t.lastAccessed || Date.now()) > 60000;
-    }).sort(function (a, b) { return (a.lastAccessed || 0) - (b.lastAccessed || 0); }).slice(0, extra);
-    if (victims.length) safeDiscard(victims[0].id);
+function sessionWrite(key,value) {
+  memoryFallback[key]=value;
+  if(chrome.storage.session && chrome.storage.session.set)
+    return chrome.storage.session.set({[key]:value}).catch(()=>{});
+  return Promise.resolve();
+}
+async function sinceDiscard() { return Date.now()-(Number(await sessionRead("liveLastDiscard"))||0); }
+async function recordDiscard() { await sessionWrite("liveLastDiscard",Date.now()); }
+function deadline(p,ms) {
+  return new Promise(resolve=>{
+    var id=setTimeout(()=>resolve(null),ms);
+    Promise.resolve(p).then(v=>{clearTimeout(id);resolve(v)},()=>{clearTimeout(id);resolve(null)});
+  });
+}
+function canDiscard(t) {
+  return t&&!t.active&&!t.pinned&&!t.audible&&!t.discarded&&t.autoDiscardable!==false&&
+    Number.isFinite(t.lastAccessed)&&Date.now()-t.lastAccessed>60000;
+}
+async function safeDiscard(id) {
+  try {
+    var t=await chrome.tabs.get(id);
+    if(!canDiscard(t))return false;
+    // A silent video can be playing even when tab.audible is false; leave a known playing video alone.
+    var v=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-stats"},{frameId:0}),350);
+    if(v&&!v.paused)return false;
+    t=await chrome.tabs.get(id);if(!canDiscard(t))return false;
+    await chrome.tabs.discard(id);return true;
+  } catch(e){return false;}
+}
+function queueMemory(fn) {
+  memorySerial=memorySerial.catch(()=>{}).then(fn).catch(()=>{});
+  return memorySerial;
+}
+function enforceTabLimit(s,newTabId) {
+  if(!(Number(s.tabLimit)>0))return;
+  return queueMemory(async function(){
+    if(await sinceDiscard()<30000)return;
+    var tabs=await chrome.tabs.query({});
+    var t=liveCandidate(tabs,{discard:{minutes:0,onLowMemory:false},tabLimit:s.tabLimit},Date.now(),"normal",newTabId);
+    if(t&&await safeDiscard(t.id))await recordDiscard();
   });
 }
 
@@ -166,38 +196,50 @@ chrome.tabs.onCreated.addListener(function (tab) {
 // every tab unused for 30 minutes (10 while Lite mode is on). Never the visible tab, a tab playing sound, a pinned tab, or one already unloaded.
 // MemAvailable from run.sh (mem.json, every 5 s). chrome.system.memory is no use here: on Linux it reports
 // MemFree + Cached, about 1 GB on a 1.2 GB TV with 150 MB available.
-function tvAvailableMB() {
+function tvMemorySample() {
   return fetch(chrome.runtime.getURL("mem.json"), { cache: "no-store" })
     .then(function (r) { return r.json(); })
-    .then(function (j) { return typeof j.availMB === "number" && j.availMB > 0 ? j.availMB : null; })
-    .catch(function () { return null; });
+    .then(readLiveMemory)
+    .catch(function () { return readLiveMemory(null); });
 }
 
+// The monitor shares this existing 30-second alarm, not a new polling process. Session storage is memory-only.
 chrome.alarms.create("tvtools-discard", { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(function (alarm) {
   if (alarm.name !== "tvtools-discard") return;
-  tvLoad().then(function (r) {
+  return queueMemory(async function(){
+    var r=await tvLoad();
     syncScreenSaver(r.settings);
-    var d = tvDiscard(r.settings, r.lowMem);
-    if (d.minutes <= 0 && !d.onLowMemory) return;
-    return Promise.all([chrome.tabs.query({}), d.onLowMemory ? tvAvailableMB() : null]).then(function (res) {
-      var tabs = res[0].filter(function (t) {
-        return !t.active && !t.audible && !t.pinned && !t.discarded && t.autoDiscardable !== false && t.lastAccessed;
-      });
-      var cutoff = Date.now() - d.minutes * 60000, done = {};
-      if (d.minutes > 0) {
-        var stale = tabs.filter(function(t){return t.lastAccessed < cutoff;}).sort(function(a,b){return a.lastAccessed-b.lastAccessed;})[0];
-        if (stale) { done[stale.id] = true; safeDiscard(stale.id); return; }
-      }
-      var mb = res[1];
-      if (typeof mb === "number" && mb < TV_LOW_MEMORY_MB) {
-        var oldest = tabs.filter(function (t) { return !done[t.id] && Date.now() - t.lastAccessed > 60000; })
-          .sort(function (a, b) { return a.lastAccessed - b.lastAccessed; })[0];
-        if (oldest) {
-          console.log("TV Tools: " + Math.round(mb) + " MB available, unloading tab " + oldest.id);
-          safeDiscard(oldest.id);
-        }
-      }
-    });
+    var d=tvDiscard(r.settings,r.lowMem);
+    var mon=await sessionRead("liveMonitor");
+    if (d.minutes<=0&&!d.onLowMemory&&!(Number(r.settings.tabLimit)>0)&&!(mon&&mon.running))return;
+    var res=await Promise.all([chrome.tabs.query({}),tvMemorySample(),sessionRead("liveMemoryState")]);
+    var tabs=res[0],mem=res[1],mb=mem.mb,state=liveMemoryState(mb,res[2]);
+    // Do not write unchanged pressure state on every alarm.
+    if(!res[2]||state.state!==res[2].state||state.low!==res[2].low)await sessionWrite("liveMemoryState",state);
+    var victim=liveCandidate(tabs,{discard:d,tabLimit:r.settings.tabLimit},Date.now(),state.state,-1),did=0;
+    if(victim&&await sinceDiscard()>=30000&&await safeDiscard(victim.id)){await recordDiscard();did=1;}
+    // Bounded RAM-only history: about 8.5 hours of 30-second samples. No URLs, messages or media copied.
+    if(mon&&mon.running)await sessionWrite("liveMonitor",liveMonitorSample(mon,mb,Date.now(),tabs.filter(t=>!t.discarded).length-did,state.state,did,mem));
   });
+});
+// Only requests from our own extension pages; no telemetry and no browser/player restart.
+chrome.runtime.onMessage.addListener(function(msg,sender,reply){
+  if(!msg||!["live-monitor-get","live-monitor-start","live-monitor-stop"].includes(msg.type))return;
+  if(!sender||!sender.url||!sender.url.startsWith(chrome.runtime.getURL("")))return;
+  queueMemory(async function(){
+    try {
+    var mon=await sessionRead("liveMonitor");
+    if(msg.type==="live-monitor-start"){
+      mon={running:true,started:Date.now(),samples:[]};
+      var mem=await tvMemorySample(),mb=mem.mb,tabs=await chrome.tabs.query({}),state=await sessionRead("liveMemoryState");
+      mon=liveMonitorSample(mon,mb,Date.now(),tabs.filter(t=>!t.discarded).length,state?state.state:"unknown",0,mem);
+      await sessionWrite("liveMonitor",mon);
+    }else if(msg.type==="live-monitor-stop"&&mon){
+      mon={...mon,running:false,ended:Date.now()};await sessionWrite("liveMonitor",mon);
+    }
+    reply(mon||{running:false,samples:[]});
+    } catch(e) { try{reply(null)}catch(ignored){} }
+  });
+  return true;
 });

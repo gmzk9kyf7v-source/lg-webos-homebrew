@@ -2,12 +2,6 @@
 "use strict";
 
 var TV_GROUPS = [
-  { id: "darkMode", title: "Modo oscuro de las webs", section: "browsing",
-    help: "Al activar, Chromium intenta oscurecer páginas claras. Reinicia KhronLive; si una web se muestra mal, desactívalo.",
-    options: [["on","Sí"],["off","No"]] },
-  { id: "blockAds", title: "uBlock Origin Lite", section: "browsing",
-    help: "Bloqueador oficial con filtros predeterminados. Reinicia KhronLive para activar o desactivar la extensión. Puedes permitir una web desde el propio uBlock.",
-    options: [["on","Sí"],["off","No"]] },
   { id: "profile", title: "Perfil de reproducción", section: "browsing",
     help: "Directo: hasta 8 Mbps y ahorro de memoria. Calidad: sin límite adicional de bitrate. Ahorro: 720p, 30 fps y preferencia H.264. Personalizado: ajustes manuales.",
     options: [["live","Directo"],["quality","Calidad"],["economy","Ahorro"],["custom","Personalizado"]] },
@@ -51,12 +45,12 @@ var TV_GROUPS = [
   {
     id: "discardMinutes", title: "Descargar pestañas en segundo plano", section: "memory",
     help: "Libera memoria. La pestaña vuelve a cargar al abrirla. Auto: 15 min en Directo, 30 en Calidad y 10 en modo ligero, " +
-      "o antes si falta memoria.",
+      "o antes si falta memoria de forma sostenida.",
     options: [["auto", "Auto"], [0, "Nunca"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 hora"]]
   },
   {
-    id: "tabLimit", title: "Máximo de pestañas cargadas", section: "memory",
-    help: "Puede descargar de memoria una pestaña inactiva; no la cierra. Protege las activas, fijadas y con sonido.",
+    id: "tabLimit", title: "Pestañas cargadas (límite flexible)", section: "memory",
+    help: "Descarga una pestaña inactiva cada vez, sin cerrarla. Protege las activas, fijadas, con sonido o que estén reproduciendo vídeo detectable.",
     options: [[0, "Sin límite"], [3, "3"], [5, "5"], [8, "8"], [10, "10"]]
   },
   {

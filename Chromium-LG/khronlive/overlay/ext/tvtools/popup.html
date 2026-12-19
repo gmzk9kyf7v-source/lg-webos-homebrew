@@ -25,11 +25,16 @@
     </div>
   </section>
   <section class="card"><h2>Diagnóstico</h2><button id="stats">Comprobar reproducción</button><div class="help" id="statsout" role="status">Consulta local, sin enviar datos.</div></section>
+  <section class="card"><h2>Monitor de larga duración</h2>
+    <div class="seg"><button id="monitorToggle">Iniciar monitor</button><button id="monitorRefresh">Consultar</button></div>
+    <div id="monitorOut" class="help" role="status">Historial opcional de RAM en esta sesión; sin guardar páginas.</div>
+  </section>
   <div id="groups"></div>
   <div class="links"><button id="more">Todos los ajustes</button></div>
   <script src="settings.js"></script>
   <script src="ui.js"></script>
   <script src="popup.js"></script>
-  <script src="diagnostics.js"></script>
+  <script src="memory.js"></script><script src="diagnostics.js"></script>
+  <script src="monitor.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-name: Build KhronLive 0.1.1
+name: Build KhronLive 0.2.0
 on:
   push:
     branches: [chromium-lg]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: khronlive-0.1.1
+  group: khronlive-0.2.0
   cancel-in-progress: false
 jobs:
   build:
@@ -30,13 +30,11 @@ jobs:
       - name: Verify upstream and package
         run: |
           curl --fail --location --retry 3 'https://github.com/sarahahzub/WebOS-Chromium/releases/download/v1.1.26/io.github.sarahahzub.chromium_1.1.26_arm.ipk' -o original.ipk
-          curl --fail --location --retry 3 'https://github.com/uBlockOrigin/uBOL-home/releases/download/2026.1218.1630/uBOLite_2026.1218.1630.chromium.zip' -o ubol.zip
           echo '613dced7405d2719acff841bb31634a1786f222d021b51f77d2fb085089b66a7  original.ipk' | sha256sum -c
-          echo '2d2e82a714af645f79a7701dc145f4a0bbf75f966df007bc3830b123f62b14c7  ubol.zip' | sha256sum -c
-          python3 repack.py original.ipk dist --ubol ubol.zip
+          python3 repack.py original.ipk dist
       - name: Publish new prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create khronlive-v0.1.1 --target "$GITHUB_SHA" --prerelease --title "KhronLive 0.1.1" --notes-file README_ES.md dist/com.local.khronlive_0.1.1_arm.ipk dist/build-info.json
+          gh release create khronlive-v0.2.0 --target "$GITHUB_SHA" --prerelease --title "KhronLive 0.2.0" --notes-file README_ES.md dist/com.local.khronlive_0.2.0_arm.ipk dist/build-info.json

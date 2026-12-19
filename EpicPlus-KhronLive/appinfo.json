@@ -1,0 +1,14 @@
+{
+  "id": "com.local.epicplus.khronlive",
+  "version": "0.5.4",
+  "vendor": "Local webOS app",
+  "type": "web",
+  "main": "index.html",
+  "title": "Epic+ TV (KhronLive)",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "appDescription": "Lanzador independiente de KhronLive para televisión en directo, con inicio manual o temporizador y favoritos. Requiere KhronLive instalado.",
+  "requiredACG": [
+    "application.launcher"
+  ]
+}

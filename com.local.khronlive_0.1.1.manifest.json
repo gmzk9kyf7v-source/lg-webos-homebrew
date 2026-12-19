@@ -1,0 +1,16 @@
+{
+  "id": "com.local.khronlive",
+  "version": "0.1.1",
+  "type": "native",
+  "title": "KhronLive",
+  "appDescription": "Navegador webOS ARM basado en Chromium 1.1.26. Modo oscuro y uBlock Origin Lite por defecto, presentación iPhone/TV/escritorio, perfiles multimedia y gestión de pestañas. Versión de prueba.",
+  "shortDescription": "Chromium independiente: modo oscuro, uBlock Origin Lite, perfiles TV y diagnóstico.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/chromium-lg/Chromium-LG/khronlive",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v0.1.1/com.local.khronlive_0.1.1_arm.ipk",
+  "ipkHash": {
+    "sha256": "bbf55a5e13b0c34b3c419856b4c8391f771ae8f64b4762c94ab9b8d2a5c6be78"
+  },
+  "ipkSize": 127221744
+}

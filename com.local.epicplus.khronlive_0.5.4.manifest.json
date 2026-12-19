@@ -1,0 +1,16 @@
+{
+  "id": "com.local.epicplus.khronlive",
+  "version": "0.5.4",
+  "type": "web",
+  "title": "Epic+ TV (KhronLive)",
+  "appDescription": "Variante roja e independiente del lanzador 0.5.4. Requiere KhronLive instalado. Inicio manual, cuenta atrás, favoritos y diagnóstico.",
+  "shortDescription": "Lanzador rojo independiente: abre KhronLive, con favoritos e inicio manual o temporizador.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-KhronLive/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-KhronLive",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.khronlive_0.5.4_all.ipk",
+  "ipkHash": {
+    "sha256": "f99e07d77497c0ed393608fa35dbc4bae3913d6eafd165a07c01ab1f696776fd"
+  },
+  "ipkSize": 12656
+}

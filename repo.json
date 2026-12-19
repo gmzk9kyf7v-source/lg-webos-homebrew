@@ -1,9 +1,9 @@
 {
   "paging": {
     "page": 1,
-    "count": 3,
+    "count": 4,
     "maxPage": 1,
-    "itemsTotal": 3
+    "itemsTotal": 4
   },
   "packages": [
     {
@@ -24,8 +24,15 @@
       "id": "com.local.khronlive",
       "title": "KhronLive",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.1.0.manifest.json",
-      "shortDescription": "Chromium nativo independiente, optimizado para TV en directo. Perfiles de vídeo, memoria y diagnóstico."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.1.1.manifest.json",
+      "shortDescription": "Chromium independiente: modo oscuro, uBlock Origin Lite, perfiles TV y diagnóstico."
+    },
+    {
+      "id": "com.local.epicplus.khronlive",
+      "title": "Epic+ TV (KhronLive)",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-KhronLive/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.khronlive_0.5.4.manifest.json",
+      "shortDescription": "Lanzador rojo independiente: abre KhronLive, con favoritos e inicio manual o temporizador."
     }
   ]
 }

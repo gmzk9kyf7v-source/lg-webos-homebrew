@@ -1,0 +1,16 @@
+{
+  "id": "com.local.khronlive",
+  "version": "0.2.0",
+  "type": "native",
+  "title": "KhronLive",
+  "appDescription": "Navegador webOS ARM independiente basado en WebOS-Chromium 1.1.26. Arranque sin uBlock Origin Lite ni modo oscuro forzado, perfiles Directo, Calidad y Ahorro, gestión gradual de pestañas y monitor local de RAM y swap para sesiones largas. Versión de pruebas.",
+  "shortDescription": "Directo estable: gestión gradual de memoria, monitor RAM/swap, sin uBlock ni tema forzado.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/chromium-lg/Chromium-LG/khronlive",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v0.2.0/com.local.khronlive_0.2.0_arm.ipk",
+  "ipkHash": {
+    "sha256": "dfc5fafe2043f22c01865ca96e8ff30fd9529fee68119909ed1c5d88369976b4"
+  },
+  "ipkSize": 118433012
+}

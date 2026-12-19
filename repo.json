@@ -17,8 +17,8 @@
       "id": "com.local.khronlive",
       "title": "KhronLive",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.1.0.manifest.json",
-      "shortDescription": "Chromium nativo independiente, optimizado para TV en directo. Perfiles de vídeo, memoria y diagnóstico."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.2.0.manifest.json",
+      "shortDescription": "Directo estable: gestión gradual de memoria, monitor RAM/swap, sin uBlock ni tema forzado."
     },
     {
       "id": "com.local.epicplus.khronlive",

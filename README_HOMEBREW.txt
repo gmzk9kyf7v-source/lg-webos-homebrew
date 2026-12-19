@@ -5,7 +5,10 @@ https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.
 
 Aplicaciones incluidas:
 - Epic+ TV 0.5.4: lanzador de Chromium Browser a pantalla completa, orientado a TV en directo, con recuperación de apertura y diagnóstico local. Requiere Chromium Browser instalado. No incorpora un reproductor propio ni corrige VOD.
-- TV Media Check: diagnóstico local de navegador y reproducción multimedia.
+- KhronLive 0.2.0: navegador independiente sin uBlock Origin Lite ni modo oscuro forzado, perfiles para directo y monitor RAM/swap.
+- Epic+ TV (KhronLive) 0.5.4: lanzador rojo independiente que abre KhronLive.
+
+TV Media Check se ha retirado del catálogo.
 
 La versión 0.5.3 del launcher se conserva como respaldo. La nueva versión mantiene el mismo identificador para actualizarla desde el catálogo. Validada mediante pruebas locales de lanzamiento simulado; pendiente de prueba en una LG.
 

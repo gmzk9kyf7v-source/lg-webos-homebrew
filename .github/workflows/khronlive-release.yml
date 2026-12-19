@@ -1,4 +1,4 @@
-name: Build KhronLive 0.3.0
+name: Build KhronLive 0.4.0
 on:
   push:
     branches: [chromium-lg]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: khronlive-0.3.0
+  group: khronlive-0.4.0
   cancel-in-progress: false
 jobs:
   build:
@@ -28,16 +28,27 @@ jobs:
           node tests/background.js
           node tests/live.js
           node tests/view.js
+          node tests/backup.js
+          node tests/pointer.js
           python3 tests/upgrade.py
           sh -n overlay/bin/run.sh
       - name: Verify upstream and package
         run: |
           curl --fail --location --retry 3 'https://github.com/sarahahzub/WebOS-Chromium/releases/download/v1.1.26/io.github.sarahahzub.chromium_1.1.26_arm.ipk' -o original.ipk
           echo '613dced7405d2719acff841bb31634a1786f222d021b51f77d2fb085089b66a7  original.ipk' | sha256sum -c
+          curl --fail --location --retry 3 'https://snapshot.debian.org/file/f1dca6e781bd3a0d7ba085c38c762719c1274e67' -o chromium-common.deb
+          curl --fail --location --retry 3 'https://snapshot.debian.org/file/0c8034eb38cf784636415406ae77f6f96294be5e' -o chromium-l10n.deb
+          echo '6657be95c045e9c3785588db414ea651ea8d9c6d6814acc7ef73a9945b2157eb  chromium-common.deb' | sha256sum -c
+          echo 'd94831c75507b8a513db445e9d5399001b08989a86bcbb43757001297899679f  chromium-l10n.deb' | sha256sum -c
+          dpkg-deb --fsys-tarfile chromium-common.deb | tar -xO ./usr/lib/chromium/locales/en-US.pak > donor-en-US.pak
+          dpkg-deb --fsys-tarfile chromium-l10n.deb | tar -xO ./usr/lib/chromium/locales/es.pak > donor-es.pak
+          mkdir -p dist
+          python3 locale_pack.py original.ipk donor-en-US.pak donor-es.pak overlay/browser/locales/es.pak > dist/locale-info.json
+          echo 'c43b53f0a550e04d534a3b48d8f18177f5f7d0640f02b4312442bba92ceb8185  overlay/browser/locales/es.pak' | sha256sum -c
           python3 repack.py original.ipk dist
       - name: Publish new prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create khronlive-v0.3.0 --target "$GITHUB_SHA" --prerelease --title "KhronLive 0.3.0" --notes-file README_ES.md dist/com.local.khronlive_0.3.0_arm.ipk dist/build-info.json
+          gh release create khronlive-v0.4.0 --target "$GITHUB_SHA" --prerelease --title "KhronLive 0.4.0" --notes-file README_ES.md dist/com.local.khronlive_0.4.0_arm.ipk dist/build-info.json dist/locale-info.json

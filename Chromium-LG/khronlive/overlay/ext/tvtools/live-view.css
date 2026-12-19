@@ -6,3 +6,6 @@ html.kl-immersive-030::-webkit-scrollbar, html.kl-immersive-030 *::-webkit-scrol
   height: 0 !important;
 }
 html.kl-dark-030 { color-scheme: dark !important; }
+
+/* Pointer only disappears in visible fullscreen video; movement restores it. */
+html.kl-pointer-hidden-040, html.kl-pointer-hidden-040 * { cursor: none !important; }

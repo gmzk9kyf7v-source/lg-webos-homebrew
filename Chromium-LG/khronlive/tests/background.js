@@ -46,7 +46,7 @@ for(let i=0;i<1030;i++)ring=ctx.liveMonitorSample(ring,150,i*30000,1,"normal",0)
 assert.equal(ring.samples.length,1024);assert(!JSON.stringify(ring).includes("url"));
 // New monitor starts automatically, preserves profile and limits automatic recoveries globally.
 settingsData={settings:{settingsVersion:5,uaMode:"custom",customUA:"my-UA",disabledSites:["example.org"],autoMonitor:true}};
-let migrated=(await ctx.tvLoad()).settings;assert.equal(migrated.settingsVersion,6);assert.equal(migrated.customUA,"my-UA");assert.equal(migrated.disabledSites[0],"example.org");assert.equal(migrated.autoRecovery,true);assert.equal(migrated.immersive,true);
+let migrated=(await ctx.tvLoad()).settings;assert.equal(migrated.settingsVersion,7);assert.equal(migrated.customUA,"my-UA");assert.equal(migrated.disabledSites[0],"example.org");assert.equal(migrated.autoRecovery,true);assert.equal(migrated.immersive,true);
 current.set(1,{id:1,active:true,windowId:1});
 let sender={tab:{id:1},frameId:0};
 function request(msg){return new Promise(resolve=>msgs.at(-1)(msg,sender,resolve))}

@@ -7,6 +7,8 @@
       var m=await chrome.runtime.sendMessage({type:type});
       if(!m)throw Error();
       running=!!m.running;toggle.textContent=running?"Detener monitor":"Iniciar monitor";
+      var summary=document.getElementById("summaryOut");
+      if(summary)summary.textContent=klSummaryText(klSummary(m.samples,m.events,m.running?Date.now():m.ended||Date.now()));
       var a=m.samples||[],v=a.filter(s=>typeof s.mb==="number").map(s=>s.mb);
       if(!a.length){out.textContent=running?"Monitor activo. Primera muestra en hasta 30 segundos.":"Monitor inactivo. Solo usa RAM y toma una muestra cada 30 segundos.";return;}
       var elapsed=Math.max(0,Math.floor(((m.running?Date.now():m.ended||a[a.length-1].at)-m.started)/60000));

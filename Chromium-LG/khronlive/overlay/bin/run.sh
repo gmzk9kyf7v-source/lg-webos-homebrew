@@ -409,6 +409,17 @@ if [ -x "$B/chrome" ]; then
 	grep -q 'js=full' "$T/media.opts" 2>/dev/null && LOWMEM=false
 	JS_LITE=
 	case "$LITE_SET" in on) JS_LITE=" --lite-mode" ;; auto) [ $LOWMEM = true ] && JS_LITE=" --lite-mode" ;; esac
+	# Locale pack matches the original en-US resource map. Keep English as fallback.
+	UI_LANG=en-US
+	[ -s "$B/locales/es.pak" ] && UI_LANG=es
+	for f in $(cd "$LX" 2>/dev/null && ls -t -- *.log *.ldb 2>/dev/null); do
+		PICK="tail -n 1"; case "$f" in *.ldb) PICK="head -n 1" ;; esac
+		v=$(grep -a -o -E '"browserLanguage":"(es|en-US)"' "$LX/$f" 2>/dev/null | $PICK)
+		[ -n "$v" ] || continue
+		[ "$v" = '"browserLanguage":"en-US"' ] && UI_LANG=en-US
+		break
+	done
+	grep -q '^language=en-US$' "$T/media.opts" 2>/dev/null && UI_LANG=en-US
 	# Screen saver (TV Tools 2.6.0, issue #45): "Off" keeps the TV's screen saver away while the browser is in front. The
 	# launcher's screen saver guard reads $T/keepscreen.json. It starts with the saved setting (TV Tools' storage, read as
 	# for Lite mode above: every save holds all settings), and TV Tools changes it while the browser runs through the
@@ -511,7 +522,7 @@ if [ -x "$B/chrome" ]; then
 		--js-flags="--max-old-space-size=192 --optimize-for-size$JS_LITE" \
 		--no-first-run --no-default-browser-check --disable-component-update --disable-breakpad \
 		--password-store=basic --autoplay-policy=no-user-gesture-required \
-		--enable-neva-ime --enable-spatial-navigation --hide-crash-restore-bubble --start-maximized --lang=en-US \
+		--enable-neva-ime --enable-spatial-navigation --hide-crash-restore-bubble --start-maximized --lang="$UI_LANG" \
 		--force-device-scale-factor=1.5 --window-size=1920,1080 --window-position=0,0 \
 		$GPU_OFF $FULL $COUNTRY $EXTRA "$@" ${URL:+"$URL"} > "$T/browser.log" 2>&1
 fi

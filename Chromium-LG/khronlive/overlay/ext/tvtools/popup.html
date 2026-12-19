@@ -13,6 +13,7 @@
       <div class="status" id="status"></div>
     </div>
   </div>
+  <section class="card"><button id="fullscreen">Pantalla completa</button><div class="help" id="fullscreenStatus" role="status"></div></section>
   <section class="card" id="sitecard" hidden>
     <h2 id="host"></h2>
     <div class="site">
@@ -28,6 +29,7 @@
   <section class="card"><h2>Monitor de larga duración</h2>
     <div class="seg"><button id="monitorToggle">Iniciar monitor</button><button id="monitorRefresh">Consultar</button></div>
     <div id="monitorOut" class="help" role="status">Monitor automático, solo datos locales de la sesión.</div>
+    <div id="summaryOut" class="help" role="status">Resumen de las últimas 8 horas.</div>
   </section>
   <div id="groups"></div>
   <div class="links"><button id="more">Todos los ajustes</button></div>
@@ -35,6 +37,7 @@
   <script src="ui.js"></script>
   <script src="popup.js"></script>
   <script src="memory.js"></script><script src="diagnostics.js"></script>
+  <script src="summary.js"></script>
   <script src="monitor.js"></script>
 </body>
 </html>

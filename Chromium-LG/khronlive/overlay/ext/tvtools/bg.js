@@ -222,7 +222,7 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
     var victim=liveCandidate(tabs,{discard:d,tabLimit:r.settings.tabLimit},Date.now(),state.state,-1),did=0;
     if(victim&&await sinceDiscard()>=30000&&await safeDiscard(victim.id)){await recordDiscard();did=1;}
     // Bounded RAM-only history: about 8.5 hours of 30-second samples. No URLs, messages or media copied.
-    if(mon&&mon.running)await sessionWrite("liveMonitor",liveMonitorSample(mon,mb,Date.now(),tabs.filter(t=>!t.discarded).length-did,state.state,did,mem));
+    if(mon&&mon.running)await sessionWrite("liveMonitor",liveMonitorSample(mon,mb,Date.now(),tabs.filter(t=>!t.discarded).length-did,state.state,did,mem,await klActivePlayback()));
   });
 });
 // Only requests from our own extension pages; no telemetry and no browser/player restart.
@@ -263,7 +263,7 @@ async function klEvent(kind,now){
   events.push({kind:kind,at:now});await sessionWrite("klEvents",events);
 }
 async function klActivePlayback(){
-  try{var t=(await chrome.tabs.query({active:true,currentWindow:true}))[0],p=await sessionRead("klPlayback");return t&&p&&p.tab===t.id&&Date.now()-p.at<30000?p.sample:null;}catch(e){return null;}
+  try{var t=(await chrome.tabs.query({active:true,currentWindow:true}))[0],p=await sessionRead("klPlayback");return t&&p&&p.tab===t.id&&Date.now()-p.at<45000?p.sample:null;}catch(e){return null;}
 }
 chrome.runtime.onMessage.addListener(function(msg,sender,reply){
   if(!msg||!["kl-fullscreen","kl-live-sample"].includes(msg.type)||!sender||!sender.tab||!Number.isInteger(sender.tab.id))return;
@@ -277,9 +277,9 @@ chrome.runtime.onMessage.addListener(function(msg,sender,reply){
         try{
         var s=(await tvLoad()).settings,now=Date.now(),prior=await sessionRead("klPlayback"),frame=sender.frameId||0;
         // One active-video record, favour the largest visible video; no URLs or content.
-        var selected=!prior||prior.tab!==tab.id||now-prior.at>25000||prior.frame===frame||sample.area>=prior.sample.area;
+        var selected=!prior||prior.tab!==tab.id||now-prior.at>45000||prior.frame===frame||sample.area>=prior.sample.area;
         if(selected&&s.autoMonitor!==false){
-          var previous=prior&&prior.tab===tab.id&&prior.frame===frame&&now-prior.at<30000?prior.sample.status:null;
+          var previous=prior&&prior.tab===tab.id&&prior.frame===frame&&now-prior.at<45000?prior.sample.status:null;
           if(sample.status==="stalled"&&previous!=="stalled")await klEvent("interruption",now);
           if(sample.status==="frame-watch"&&previous!=="frame-watch")await klEvent("frames",now);
           if(sample.status==="playing"&&["stalled","frame-watch","buffering"].includes(previous))await klEvent("resumed",now);

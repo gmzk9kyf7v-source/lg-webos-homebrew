@@ -42,6 +42,17 @@
     }
   }
 
+  document.getElementById("fullscreen").onclick=async function(){
+    var b=this,out=document.getElementById("fullscreenStatus");
+    b.disabled=true;out.textContent="";
+    try{
+      var tab=(await chrome.tabs.query({active:true,currentWindow:true}))[0];
+      if(!tab)throw Error();
+      var w=await chrome.windows.update(tab.windowId,{state:"fullscreen"});
+      if(!w||w.state!=="fullscreen")throw Error();
+      window.close();
+    }catch(e){out.textContent="Usa ⋮ → Zoom → Pantalla completa.";b.disabled=false;}
+  };
   Promise.all([tvLoad(), chrome.tabs.query({ active: true, currentWindow: true })]).then(function (r) {
     state = r[0];
     state.settings.disabledSites = (state.settings.disabledSites || []).slice();

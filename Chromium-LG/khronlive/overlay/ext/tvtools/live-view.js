@@ -1,21 +1,46 @@
 "use strict";
 var KLView=(function(){
   var cfg=null,resizeTimer=null,windowFull=false,activeVideo=null,clock=null,policy=null;
+  var pointerTimer=null,lastPointer=0,pointerHidden=false,lastReport=0,lastStatus=null;
   var ids=new WeakMap(),nextId=0,lastInput=0,generation=0,source=null,io=null,intersecting=false;
   function fullscreenLocal(){
     if(document.fullscreenElement)return true;
     try{if(window.top!==window&&window.top.document.fullscreenElement)return true;}catch(e){}
     return window.top===window&&screen.width>0&&screen.height>0&&Math.abs(window.innerWidth-screen.width)<=3&&Math.abs(window.innerHeight-screen.height)<=3;
   }
+  function isFull(){return windowFull||fullscreenLocal();}
+  function showPointer(){
+    if(pointerHidden&&document.documentElement)document.documentElement.classList.toggle("kl-pointer-hidden-040",false);
+    pointerHidden=false;
+  }
+  function pointerEligible(){
+    return cfg&&cfg.autoHidePointer===true&&isFull()&&intersecting&&activeVideo&&!activeVideo.paused&&!activeVideo.ended&&document.visibilityState==="visible";
+  }
+  function checkPointer(){
+    pointerTimer=null;
+    if(!pointerEligible()){showPointer();return;}
+    var remaining=4000-(Date.now()-lastPointer);
+    if(remaining>0){pointerTimer=setTimeout(checkPointer,remaining);return;}
+    if(document.documentElement){document.documentElement.classList.toggle("kl-pointer-hidden-040",true);pointerHidden=true;}
+  }
+  function schedulePointer(){
+    if(!pointerEligible()){clearTimeout(pointerTimer);pointerTimer=null;showPointer();return;}
+    if(pointerTimer===null&&!pointerHidden)pointerTimer=setTimeout(checkPointer,Math.max(1,4000-(Date.now()-lastPointer)));
+  }
+  function pointerActivity(e){
+    if(e&&!e.isTrusted)return;
+    lastPointer=Date.now();showPointer();schedulePointer();
+  }
   function applyStyles(){
     if(!cfg)return;
     if(!document.documentElement)return;
     document.documentElement.classList.toggle("kl-immersive-030",!!(cfg.immersive&&(windowFull||fullscreenLocal())));
     document.documentElement.classList.toggle("kl-dark-030",cfg.pageDark===true);
+    schedulePointer();
   }
   function syncFullscreen(){
     applyStyles();
-    if(!cfg||!cfg.immersive){windowFull=false;applyStyles();return;}
+    if(!cfg||(!cfg.immersive&&!cfg.autoHidePointer)){windowFull=false;applyStyles();return;}
     chrome.runtime.sendMessage({type:"kl-fullscreen"}).then(function(r){windowFull=!!(r&&r.fullscreen);applyStyles();}).catch(function(){windowFull=false;applyStyles();});
   }
   function scheduleFullscreen(){clearTimeout(resizeTimer);resizeTimer=setTimeout(syncFullscreen,150);}
@@ -30,17 +55,17 @@ var KLView=(function(){
   }
   function clear(){
     clearTimeout(clock);clock=null;generation++;policy=null;activeVideo=null;source=null;
-    if(io){io.disconnect();io=null;}intersecting=false;
+    if(io){io.disconnect();io=null;}intersecting=false;lastReport=0;lastStatus=null;clearTimeout(pointerTimer);pointerTimer=null;showPointer();
   }
   function arm(v){
-    if(!cfg||(!cfg.autoRecovery&&!cfg.autoMonitor)||!candidate(v))return;
+    if(!cfg||(!cfg.autoRecovery&&!cfg.autoMonitor&&!cfg.autoHidePointer)||!candidate(v))return;
     if(activeVideo===v&&clock!==null)return;
-    clear();activeVideo=v;source=v.currentSrc||v.src||"";
+    clear();activeVideo=v;lastPointer=Date.now();source=v.currentSrc||v.src||"";
     if(!ids.has(v))ids.set(v,++nextId);
     // IntersectionObserver applies ancestor clipping even for nested frames; fail closed if unavailable.
     intersecting=false;
     if(typeof IntersectionObserver==="function"){
-      io=new IntersectionObserver(entries=>{if(entries.length)intersecting=entries[entries.length-1].isIntersecting&&entries[entries.length-1].intersectionRatio>=0.5;},{threshold:[0,0.5]});
+      io=new IntersectionObserver(entries=>{if(entries.length)intersecting=entries[entries.length-1].isIntersecting&&entries[entries.length-1].intersectionRatio>=0.5;schedulePointer();},{threshold:[0,0.5]});
       io.observe(v);
     }
     clock=setTimeout(tick,KL_SAMPLE_MS);
@@ -64,7 +89,11 @@ var KLView=(function(){
     var s=snapshot(v),now=Date.now();
     policy=klAdvance(policy,s,now,cfg.autoRecovery&&s.online);
     var sent=policy;
-    if(s.visible&&(cfg.autoMonitor||sent.request)){
+    schedulePointer();
+    // Stable playback reports at most every 30 s; a status change or recovery request is immediate.
+    // The local stall detector still runs at the proven 10-second cadence.
+    if(s.visible&&(sent.request||(cfg.autoMonitor&&(sent.status!==lastStatus||now-lastReport>=30000)))){
+      lastReport=now;lastStatus=sent.status;
       chrome.runtime.sendMessage({type:"kl-live-sample",sample:{
         status:sent.status,live:sent.live,playedMs:sent.playedMs,interruptions:sent.interruptions,attempts:sent.attempts,
         frames:s.frames,dropped:s.dropped,buffer:Math.round(s.buffer*10)/10,width:s.width,height:s.height,area:s.area,
@@ -92,9 +121,10 @@ var KLView=(function(){
   }
   ["play","playing","pause","ended","emptied","seeked"].forEach(n=>document.addEventListener(n,onMedia,true));
   ["pointerdown","keydown","touchstart"].forEach(n=>document.addEventListener(n,e=>{if(e.isTrusted)lastInput=Date.now();},true));
+  ["pointermove","pointerdown","keydown","touchstart","focusin"].forEach(n=>document.addEventListener(n,pointerActivity,true));
   document.addEventListener("visibilitychange",()=>{clear();if(document.visibilityState==="visible"){syncFullscreen();arm(choose());}});
   document.addEventListener("fullscreenchange",scheduleFullscreen);
   window.addEventListener("resize",scheduleFullscreen);
   document.addEventListener("DOMContentLoaded",()=>{syncFullscreen();if(!activeVideo)arm(choose());},{once:true});
-  return {configure:function(c){cfg=c;syncFullscreen();if(!c.autoRecovery&&!c.autoMonitor)clear();else if(!activeVideo)arm(choose());}};
+  return {configure:function(c){cfg=c;syncFullscreen();if(!c.autoRecovery&&!c.autoMonitor&&!c.autoHidePointer)clear();else if(!activeVideo)arm(choose());}};
 })();

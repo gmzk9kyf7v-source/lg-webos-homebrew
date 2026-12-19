@@ -25,10 +25,23 @@
       <ul class="list" id="sites"></ul>
       <div class="help">Cambia los límites desde el botón KhronLive.</div>
     </section>
+    <section class="card">
+      <h2>Copia de los ajustes</h2>
+      <p class="help">Solo preferencias de KhronLive TV Tools. No incluye contraseñas, marcadores, cookies ni extensiones.</p>
+      <div class="seg"><button id="backupPrepare">Preparar copia</button><button id="backupSave">Guardar archivo</button></div>
+      <label for="backupFile" class="label">Abrir archivo JSON</label>
+      <input id="backupFile" type="file" accept=".json,application/json">
+      <label for="backupText" class="label">O pega la copia</label>
+      <textarea id="backupText" rows="5" spellcheck="false"></textarea>
+      <button id="backupApply">Comprobar e importar</button>
+      <div class="help" id="backupStatus" role="status"></div>
+    </section>
     <div class="links"><button id="reset">Restablecer ajustes</button></div>
   </main>
   <script src="settings.js"></script>
   <script src="ui.js"></script>
   <script src="options.js"></script>
+  <script src="backup.js"></script>
+  <script src="backup-ui.js"></script>
 </body>
 </html>

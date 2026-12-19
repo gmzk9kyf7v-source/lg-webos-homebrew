@@ -31,7 +31,9 @@ var TV_DEFAULTS = {
   autoRecovery: true,     // conservative recovery for confirmed, previously playing live video
   autoMonitor: true,      // RAM-only session diagnostics
   pageDark: false,        // optional color-scheme, no forced browser startup flag
-  settingsVersion: 6    // 2 (2.5.0): discardMinutes may be "auto"
+  autoHidePointer: true,
+  browserLanguage: "es", // UI language, applies at next restart
+  settingsVersion: 7    // 2 (2.5.0): discardMinutes may be "auto"
 };
 
 // Tab unloading for "auto": minutes (Lite mode on / off), and below how many MB available the oldest background tab
@@ -82,7 +84,8 @@ function tvEffective(s, hardware, host, hwH264, lowMem) {
     immersive: s.immersive !== false,
     autoRecovery: s.autoRecovery !== false && s.profile === "live" && !tvHostIn(host,s.disabledSites),
     autoMonitor: s.autoMonitor !== false,
-    pageDark: s.pageDark === true
+    pageDark: s.pageDark === true,
+    autoHidePointer: s.autoHidePointer !== false
   };
 }
 
@@ -106,7 +109,7 @@ function tvLoad() {
     s.lite = tvLiteSetting(s.lite);
     // Migrate the former default, but preserve existing explicit custom/desktop agent.
     if (r.settings && !(r.settings.settingsVersion >= 4) && r.settings.uaMode === "tv") s.uaMode = "iphone";
-    s.settingsVersion = 6;
+    s.settingsVersion = 7;
     delete s.darkMode; delete s.blockAds;
     // Settings saved before 2.5.0 hold discardMinutes 0, the old default "Never": they move to Auto once.
     if (r.settings && !(r.settings.settingsVersion >= 2) && Number(r.settings.discardMinutes) === 0) {

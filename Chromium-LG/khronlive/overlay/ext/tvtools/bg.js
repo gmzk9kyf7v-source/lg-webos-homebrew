@@ -59,18 +59,23 @@ function applyUserAgent(s) {
     .catch(function (e) { console.warn("TV Tools: user agent rule", e); });
 }
 
-// TAB LIMIT: above the limit, close the tabs you used least recently. Never the visible tab, the new tab, a tab
+// TAB LIMIT: above the loaded limit, discard the least recently used eligible tabs without closing them. Never the visible tab, the new tab, a tab
 // playing sound or a pinned tab.
+function safeDiscard(id) {
+  return chrome.tabs.get(id).then(function(t) {
+    if (!t.active && !t.pinned && !t.audible && !t.discarded && t.autoDiscardable !== false) return chrome.tabs.discard(id);
+  }).catch(function(){});
+}
 function enforceTabLimit(s, newTabId) {
   var limit = Number(s.tabLimit) || 0;
   if (limit <= 0) return;
   chrome.tabs.query({}).then(function (tabs) {
-    var extra = tabs.length - limit;
+    var extra = tabs.filter(function(t){return !t.discarded;}).length - limit;
     if (extra <= 0) return;
     var victims = tabs.filter(function (t) {
-      return !t.active && !t.pinned && !t.audible && t.id !== newTabId && Date.now() - (t.lastAccessed || Date.now()) > 60000;
+      return !t.active && !t.pinned && !t.audible && !t.discarded && t.autoDiscardable !== false && t.id !== newTabId && Date.now() - (t.lastAccessed || Date.now()) > 60000;
     }).sort(function (a, b) { return (a.lastAccessed || 0) - (b.lastAccessed || 0); }).slice(0, extra);
-    if (victims.length) chrome.tabs.remove(victims.map(function (t) { return t.id; })).catch(function () {});
+    if (victims.length) safeDiscard(victims[0].id);
   });
 }
 
@@ -177,13 +182,12 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
     if (d.minutes <= 0 && !d.onLowMemory) return;
     return Promise.all([chrome.tabs.query({}), d.onLowMemory ? tvAvailableMB() : null]).then(function (res) {
       var tabs = res[0].filter(function (t) {
-        return !t.active && !t.audible && !t.pinned && !t.discarded && t.lastAccessed;
+        return !t.active && !t.audible && !t.pinned && !t.discarded && t.autoDiscardable !== false && t.lastAccessed;
       });
       var cutoff = Date.now() - d.minutes * 60000, done = {};
       if (d.minutes > 0) {
-        tabs.forEach(function (t) {
-          if (t.lastAccessed < cutoff) { done[t.id] = true; chrome.tabs.discard(t.id).catch(function () {}); }
-        });
+        var stale = tabs.filter(function(t){return t.lastAccessed < cutoff;}).sort(function(a,b){return a.lastAccessed-b.lastAccessed;})[0];
+        if (stale) { done[stale.id] = true; safeDiscard(stale.id); return; }
       }
       var mb = res[1];
       if (typeof mb === "number" && mb < TV_LOW_MEMORY_MB) {
@@ -191,7 +195,7 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
           .sort(function (a, b) { return a.lastAccessed - b.lastAccessed; })[0];
         if (oldest) {
           console.log("TV Tools: " + Math.round(mb) + " MB available, unloading tab " + oldest.id);
-          chrome.tabs.discard(oldest.id).catch(function () {});
+          safeDiscard(oldest.id);
         }
       }
     });

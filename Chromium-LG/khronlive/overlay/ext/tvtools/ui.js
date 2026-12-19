@@ -2,6 +2,12 @@
 "use strict";
 
 var TV_GROUPS = [
+  { id: "darkMode", title: "Modo oscuro de las webs", section: "browsing",
+    help: "Al activar, Chromium intenta oscurecer páginas claras. Reinicia KhronLive; si una web se muestra mal, desactívalo.",
+    options: [["on","Sí"],["off","No"]] },
+  { id: "blockAds", title: "uBlock Origin Lite", section: "browsing",
+    help: "Bloqueador oficial con filtros predeterminados. Reinicia KhronLive para activar o desactivar la extensión. Puedes permitir una web desde el propio uBlock.",
+    options: [["on","Sí"],["off","No"]] },
   { id: "profile", title: "Perfil de reproducción", section: "browsing",
     help: "Directo: hasta 8 Mbps y ahorro de memoria. Calidad: sin límite adicional de bitrate. Ahorro: 720p, 30 fps y preferencia H.264. Personalizado: ajustes manuales.",
     options: [["live","Directo"],["quality","Calidad"],["economy","Ahorro"],["custom","Personalizado"]] },
@@ -17,8 +23,8 @@ var TV_GROUPS = [
   },
   {
     id: "uaMode", title: "Versión de las webs", section: "browsing",
-    help: "El modo TV solicita una interfaz para televisor. El modo Escritorio solicita la web habitual.",
-    options: [["tv", "TV"], ["desktop", "Escritorio"], ["custom", "Personalizado"]]
+    help: "Elige la presentación solicitada a las webs. iPhone es el valor inicial; TV y Escritorio están disponibles. Recarga la página tras cambiarlo.",
+    options: [["iphone", "iPhone"], ["tv", "TV"], ["desktop", "Escritorio"], ["custom", "Personalizado"]]
   },
   {
     id: "maxRes", title: "Resolución máxima de vídeo", section: "video",
@@ -49,8 +55,8 @@ var TV_GROUPS = [
     options: [["auto", "Auto"], [0, "Nunca"], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "1 hora"]]
   },
   {
-    id: "tabLimit", title: "Máximo de pestañas", section: "memory",
-    help: "Al superar el máximo, puede cerrar pestañas inactivas durante más de un minuto. Protege las activas, fijadas y con sonido.",
+    id: "tabLimit", title: "Máximo de pestañas cargadas", section: "memory",
+    help: "Puede descargar de memoria una pestaña inactiva; no la cierra. Protege las activas, fijadas y con sonido.",
     options: [[0, "Sin límite"], [3, "3"], [5, "5"], [8, "8"], [10, "10"]]
   },
   {

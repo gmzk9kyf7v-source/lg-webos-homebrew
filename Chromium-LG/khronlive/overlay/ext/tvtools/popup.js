@@ -29,9 +29,9 @@
       var google = tvIsGoogle(host) && state.settings.googleDesktop !== false;
       var desk = google || state.settings.desktopSites.indexOf(host) >= 0;
       document.getElementById("uasub").textContent = desk ? "Versión de escritorio"
-        : (state.settings.uaMode === "tv" ? "Versión TV" : "Agente personalizado");
+        : (state.settings.uaMode === "tv" ? "Versión TV" : state.settings.uaMode === "iphone" ? "Versión iPhone" : "Agente personalizado");
       var u = document.getElementById("uabtn");
-      u.textContent = desk ? (state.settings.uaMode === "tv" ? "Usar TV" : "Usar personalizado") : "Usar escritorio";
+      u.textContent = desk ? (state.settings.uaMode === "tv" ? "Usar TV" : state.settings.uaMode === "iphone" ? "Usar iPhone" : "Usar personalizado") : "Usar escritorio";
       u.onclick = google ? function () {  // Google's built-in desktop default: switch it off for all Google sites
         state.settings.googleDesktop = false;
         tvSave(state.settings).then(function () { renderSite(); document.getElementById("uabtn").focus(); });

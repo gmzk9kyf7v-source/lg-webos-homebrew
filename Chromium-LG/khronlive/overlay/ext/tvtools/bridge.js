@@ -80,7 +80,7 @@
     try { for (var i=0;i<v.buffered.length;i++) if (v.currentTime>=v.buffered.start(i) && v.currentTime<=v.buffered.end(i)) buf=v.buffered.end(i)-v.currentTime; } catch(e) {}
     try { if (v.getVideoPlaybackQuality) q = v.getVideoPlaybackQuality(); } catch(e) {}
     reply({width:v.videoWidth,height:v.videoHeight,paused:v.paused,ready:v.readyState,buffer:Math.round(buf*10)/10,
-      total:q?q.totalVideoFrames:null,dropped:q?q.droppedVideoFrames:null});
+      position:Number.isFinite(v.currentTime)?v.currentTime:null,total:q?q.totalVideoFrames:null,dropped:q?q.droppedVideoFrames:null});
   });
   function applyLite(on) {
     on = on && current.profile !== "live";

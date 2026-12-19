@@ -1,11 +1,11 @@
-# KhronLive 0.1.0 (ARM, webOS)
-Primera versión de prueba independiente de WebOS-Chromium 1.1.26. Imágenes originales para KhronLive, perfiles de vídeo en directo y herramientas en español. Conserva los binarios nativos, las licencias y el lanzador original. No importa perfiles ni contraseñas de Chromium. Las interfaces internas del navegador siguen en inglés.
-    
-* Directo (predeterminado): resolución/FPS auto (según capacidad declarada del equipo), preferencia hasta 8 Mbps en manifiestos legibles, 3 pestañas (límite flexible, se pueden cerrar pestañas inactivas), descarga de pestañas antiguas y salvapantallas Auto. No se suprime el arranque de vídeos silenciados en el perfil Directo.
-* Calidad: sin límite adicional de bitrate; Ahorro: preferencia H.264, 720p/30 fps y 3 Mbps. Ajustes manuales disponibles.
-* Diagnóstico local bajo demanda: resolución, estado, búfer, fotogramas y memoria si la página y el motor permiten consultarlos. Los iframes de otro origen pueden no ser accesibles.
-* Selección de variantes HLS/DASH con alternativa por codec/bitrate, no se falsean resultados positivos de MediaCapabilities. El filtro no interviene en HLS nativo ni modifica CORS/DRM. No garantiza reproducción en todos los servicios. No incluye reparación de VOD.
-    
-Código base: https://github.com/sarahahzub/WebOS-Chromium/tree/v1.1.26 (BSD; véanse sus avisos y licencias incluidas). Esta distribución reutiliza exactamente los ejecutables y bibliotecas de su IPK ARM pública (SHA-256 fijado por repack.py). No afirma haber recompilado el motor. Se mantiene la configuración de seguridad de upstream, que incluye limitaciones propias del port (sin sandbox de Chromium, entre otras); no usar para banca ni datos sensibles.
-    
-Construcción: descargar la IPK upstream indicada, ejecutar `node tests/test.js` y `python3 repack.py original.ipk dist`. Pruebas de estructura y lógica, no validación en una TV física. Mantener Chromium original instalado; probar un navegador cada vez. Si el vídeo se corta, volver a bitrate Auto o a perfil Calidad, y recargar la página. Borrar KhronLive no borra el perfil de Chromium original.
+# KhronLive 0.1.1 — webOS ARM
+Segunda versión de pruebas sobre los mismos binarios nativos de WebOS-Chromium 1.1.26 (sin recompilación). Modelo de referencia: LG 55NANO866PA, webOS 6.5.3. 
+- uBlock Origin Lite oficial 2026.1218.1630, activo al arrancar con los filtros de fábrica, sin filtros especiales añadidos al paquete. Se puede desactivar desde TV Tools para el próximo arranque y gestionar excepciones en el propio uBO Lite. La primera copia/indexación de sus reglas puede tardar y ocupar espacio adicional. El bloqueador puede afectar a algunas páginas; revisar su estado en las extensiones.
+- Modo oscuro solicitado por defecto mediante el motor de Chromium; reversible en TV Tools al reiniciar. Su resultado depende de la página.
+- User-Agent de compatibilidad iPhone predeterminado; opciones TV, Escritorio y Personalizado. Al cambiar, recargar la página; la primera carga puede preceder a la inicialización de la extensión. No cambia el motor web (no es Safari) ni elimina CORS/DRM.
+- Los perfiles Directo, Calidad y Ahorro siguen disponibles. Las pestañas secundarias se descargan, no se cierran. Lectura limitada de manifiestos web y diagnóstico con muestra de avance de 1,5 s.
+- Conserva búferes MSE (40/6 MB), motor gráfico, decodificador y configuración de seguridad del port. El Chromium original y el lanzador azul no se modifican. Las pruebas no sustituyen una prueba de reproducción de varias horas en la LG.
+
+## Licencias y construcción reproducible
+Motor original BSD: https://github.com/sarahahzub/WebOS-Chromium/tree/v1.1.26 (avisos y licencias en la IPK). Su IPK ARM pública está fijada por SHA-256 en repack.py. uBlock Origin Lite GPL-3.0: https://github.com/uBlockOrigin/uBOL-home/tree/2026.1218.1630 (código correspondiente y submódulos), https://github.com/uBlockOrigin/uBOL-home/releases/tag/2026.1218.1630 (paquete original sin modificar y fuentes). Incluye LICENSE.txt original y recursos originales de uBOL; no se atribuye a KhronLive. 
+Ejecutar `node tests/test.js`, `node tests/background.js`, `sh -n overlay/bin/run.sh` y `python3 repack.py original.ipk dist --ubol ubol.zip`. La compilación utiliza únicamente dos archivos upstream fijados por SHA-256; no sustituye los ejecutables ARM. Esta distribución conserva las limitaciones de seguridad del port original, incluido el modo sin sandbox de Chromium: no se recomienda usarla con datos sensibles.

@@ -6,14 +6,18 @@
 var TV_UA = "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 " +
   "Safari/537.36 WebAppManager";
 
+// Presets for normal mobile/TV/desktop browser compatibility. No change to network security.
+var TV_IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 var TV_DEFAULTS = {
+  darkMode: "on",
+  blockAds: "on",
   profile: "live",
   maxBitrate: 8,          // Mbps, 0 = automatic (no extra cap)
   maxRes: "auto",       // "auto" | 2160 | 1080 | 720 | 480 | 360 (2160 = 4K, opt-in: may stutter at start)
   maxFps: "auto",       // "auto" | 60 | 30
   codec: "auto",        // "auto" | "h264"
   disabledSites: [],    // host names where the video limits are off
-  uaMode: "tv",         // "tv" | "desktop" | "custom": which version of websites to ask for
+  uaMode: "iphone",         // "tv" | "desktop" | "custom": which version of websites to ask for
   customUA: "",
   desktopSites: [],     // host names that always get the normal (desktop) user agent
   googleDesktop: true,  // Google search gets the desktop user agent (with the TV one it drops udm=14, the "Web" filter)
@@ -25,7 +29,7 @@ var TV_DEFAULTS = {
   pauseHidden: false,   // pause videos when their tab goes to the background
   screenSaver: "auto",  // "auto" | "off" (2.6.0): "off" keeps the TV's screen saver away while the browser is in front;
                         // "auto" = the TV's own screen saver, except while a video or sound plays (the launcher)
-  settingsVersion: 3    // 2 (2.5.0): discardMinutes may be "auto"
+  settingsVersion: 4    // 2 (2.5.0): discardMinutes may be "auto"
 };
 
 // Tab unloading for "auto": minutes (Lite mode on / off), and below how many MB available the oldest background tab
@@ -45,6 +49,7 @@ function tvIsGoogle(host) { return !!host && TV_GOOGLE_RE.test(host); }
 // The user agent to send, or null for Chromium's own (desktop) one.
 function tvUserAgent(s) {
   if (s.uaMode === "tv") return TV_UA;
+  if (s.uaMode === "iphone") return TV_IPHONE_UA;
   if (s.uaMode === "custom" && s.customUA && s.customUA.trim()) return s.customUA.trim();
   return null;
 }
@@ -93,6 +98,9 @@ function tvLoad() {
   return chrome.storage.local.get(["settings", "hardware", "hwH264", "lowMem", "freeMB"]).then(function (r) {
     var s = Object.assign({}, TV_DEFAULTS, r.settings || {});
     s.lite = tvLiteSetting(s.lite);
+    // Migrate the former default, but preserve existing explicit custom/desktop agent.
+    if (r.settings && !(r.settings.settingsVersion >= 4) && r.settings.uaMode === "tv") s.uaMode = "iphone";
+    s.settingsVersion = 4;
     // Settings saved before 2.5.0 hold discardMinutes 0, the old default "Never": they move to Auto once.
     if (r.settings && !(r.settings.settingsVersion >= 2) && Number(r.settings.discardMinutes) === 0) {
       s.discardMinutes = "auto";

@@ -24,8 +24,7 @@
   // Defaults until the bridge sends the settings (first visit to a site): the extension's own defaults.
   var cfg = {
     enabled: true, maxBitrate: 8000000, hardware: true, maxHeight: 1080, maxFps: 60, h264Only: false,
-    ua: "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 " +
-      "Safari/537.36 WebAppManager"
+    ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
   };
   try {
     var cached = localStorage.getItem(KEY);
@@ -41,7 +40,6 @@
   // USER AGENT: the network requests get it from a declarativeNetRequest rule (bg.js); scripts read it here.
   // With a TV or custom user agent, navigator.userAgentData is hidden so sites go by the user agent string.
   (function () {
-    if (cfg.enabled === false) return;
     var NP = window.Navigator && Navigator.prototype;
     if (!NP || !cfg.ua) return;   // Desktop version: Chromium's own navigator, unchanged
     var dUA = Object.getOwnPropertyDescriptor(NP, "userAgent");
@@ -215,6 +213,24 @@
     return /\.(m3u8|mpd)(\?|#|$)/i.test(url || "") || /mpegurl|dash\+xml/i.test(type || "");
   }
 
+  // Only inspect a bounded prefix. Do not wait on cancel of the clone: its tee may wait for the other branch.
+  function readManifest(r) {
+    var reader;
+    try { reader = r.clone().body.getReader(); } catch(e) { return Promise.resolve(null); }
+    var decoder = new TextDecoder(), size = 0, text = "";
+    function stop() { try { reader.cancel().catch(function(){}); } catch(e) {} return null; }
+    function next() {
+      return reader.read().then(function(x) {
+        if (x.done) return text + decoder.decode();
+        size += x.value.byteLength;
+        if (size > 1048576) return stop();
+        text += decoder.decode(x.value,{stream:true});
+        return next();
+      },stop);
+    }
+    return next();
+  }
+
   // fetch()
   var origFetch = window.fetch;
   if (typeof origFetch === "function") {
@@ -225,7 +241,8 @@
         try {
           if (!r || r.status !== 200 || Number(r.headers.get("content-length")) > 1048576 || !maybeManifest(r.url, r.headers.get("content-type"))) return r;
         } catch (e) { return r; }
-        return r.clone().text().then(function (t) {
+        return readManifest(r).then(function (t) {
+          if (t === null) return r;
           var f = filterManifest(t);
           if (f === t) return r;
           var headers = new Headers(r.headers);

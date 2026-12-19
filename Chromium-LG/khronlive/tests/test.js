@@ -5,6 +5,11 @@ let settings=vm.createContext({});
 vm.runInContext(read("settings.js"),settings);
 let s={...settings.TV_DEFAULTS,customUA:"custom",disabledSites:["example.org"]};
 assert.equal(s.profile,"live");
+assert.equal(s.darkMode,"on");assert.equal(s.blockAds,"on");
+assert.match(settings.tvUserAgent(s),/iPhone/);
+assert.match(settings.tvUserAgent({...s,uaMode:"tv"}),/SmartTV/);
+assert.equal(settings.tvUserAgent({...s,uaMode:"desktop"}),null);
+assert.equal(settings.tvUserAgent({...s,uaMode:"custom"}),"custom");
 assert.equal(settings.tvEffective(s,true,"test",false,false).maxBitrate,8000000);
 assert.equal(settings.tvEffective(s,false,"test",false,false).maxHeight,720);
 assert.equal(settings.tvDiscard(s,false).minutes,15);
@@ -30,5 +35,14 @@ config({enabled:false});response=res(master);assert.equal(await ctx.fetch(),resp
 config({enabled:true,maxHeight:1080,maxBitrate:8000000});response=res(master);assert(!(await(await ctx.fetch()).text()).includes("high.m3u8"));
 const media="#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\nsegment.ts\n";response=res(media);assert.equal(await ctx.fetch(),response);
 const caps=await ctx.navigator.mediaCapabilities.decodingInfo({video:{height:720,width:1280,bitrate:2500000}});assert.equal(caps.smooth,false);assert.equal(caps.powerEfficient,false);
-console.log("PASS: perfiles, límites, fallback, headers, activación dinámica, listas de segmentos, MediaCapabilities");
+let bytesRead=0;
+response=new Response(new ReadableStream({pull(controller){
+  if(bytesRead>=4*1024*1024){controller.close();return;}
+  const chunk=new Uint8Array(64*1024);bytesRead+=chunk.length;controller.enqueue(chunk);
+}}), {headers:{"content-type":"application/vnd.apple.mpegurl"}});
+Object.defineProperty(response,"url",{value:"https://example.org/large.m3u8"});
+assert.equal(await ctx.fetch(),response);
+assert(bytesRead<2*1024*1024,'manifest filter should stop reading after its bound');
+assert.equal((await response.arrayBuffer()).byteLength,4*1024*1024);
+console.log("PASS: perfiles, UA, dark/uBOL defaults, límites, fallback, headers, activación dinámica, listas de segmentos, MediaCapabilities, lectura acotada");
 })().catch(e=>{console.error(e);process.exit(1)});

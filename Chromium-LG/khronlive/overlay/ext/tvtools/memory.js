@@ -11,15 +11,16 @@ function liveMemoryState(mb, prev) {
   if(mb<LIVE_CLEAR_MB && (prev.state==="low"||prev.state==="critical"))return {low:2,state:"low"};
   return {low:0,state:"normal"};
 }
-function liveCandidate(tabs,cfg,now,pressure,newTabId) {
+function liveCandidates(tabs,cfg,now,pressure,newTabId) {
   var d=cfg.discard, limit=Number(cfg.tabLimit)||0;
   var count=tabs.filter(t=>!t.discarded).length;
   var eligible=tabs.filter(t=>Number.isFinite(t.lastAccessed)&&now-t.lastAccessed>60000&&
     t.id!==newTabId&&!t.active&&!t.pinned&&!t.audible&&!t.discarded&&t.autoDiscardable!==false)
     .sort((a,b)=>a.lastAccessed-b.lastAccessed);
-  return eligible.find(t=>(d.minutes>0 && now-t.lastAccessed>d.minutes*60000)||
+  return eligible.filter(t=>(d.minutes>0 && now-t.lastAccessed>d.minutes*60000)||
       (limit>0 && count>limit)||(d.onLowMemory && (pressure==="low"||pressure==="critical")));
 }
+function liveCandidate(tabs,cfg,now,pressure,newTabId){return liveCandidates(tabs,cfg,now,pressure,newTabId)[0];}
 function readLiveMemory(j) {
   j=j||{};
   var n=(v,min)=>Number.isFinite(v)&&v>=min?Math.round(v):null;

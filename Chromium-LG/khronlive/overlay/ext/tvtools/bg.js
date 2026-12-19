@@ -104,27 +104,39 @@ async function sinceDiscard(){
 }
 function deadline(p,ms) {
   return new Promise(resolve=>{
-    var id=setTimeout(()=>resolve(null),ms);
-    Promise.resolve(p).then(v=>{clearTimeout(id);resolve(v)},()=>{clearTimeout(id);resolve(null)});
+    var id=setTimeout(()=>resolve({ok:false}),ms);
+    Promise.resolve(p).then(v=>{clearTimeout(id);resolve({ok:true,value:v})},()=>{clearTimeout(id);resolve({ok:false})});
   });
 }
 function canDiscard(t) {
   return t&&!t.active&&!t.pinned&&!t.audible&&!t.discarded&&t.autoDiscardable!==false&&
     Number.isFinite(t.lastAccessed)&&Date.now()-t.lastAccessed>60000;
 }
-async function safeDiscard(id) {
+// A protected or unverified video candidate can be skipped, but an uncertain reservation stops the cycle.
+// Never scan more than three candidates, and never reserve or unload more than one per cycle.
+var KL_DISCARD_PROBES=3;
+async function tryDiscard(id) {
   try {
     var t=await chrome.tabs.get(id);
-    if(!canDiscard(t))return false;
-    // A silent video can be playing even when tab.audible is false; leave a known playing video alone.
-    var v=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-stats"},{frameId:0}),350);
-    if(v&&!v.paused)return false;
-    t=await chrome.tabs.get(id);if(!canDiscard(t))return false;
-    // Reserve the shared cooldown before changing a tab. No destructive action if storage is uncertain.
-    if(!await sessionWrite("liveLastDiscard",Date.now()))return false;
-    t=await chrome.tabs.get(id);if(!canDiscard(t))return false;
-    await chrome.tabs.discard(id);return true;
-  } catch(e){return false;}
+    if(!canDiscard(t))return "skip";
+    var probe=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-stats"},{frameId:0}),350);
+    // Distinguish an explicit "no video" response from a timeout, missing receiver or malformed answer.
+    if(!probe.ok||(probe.value!==null&&(!probe.value||probe.value.paused!==true)))return "skip";
+    t=await chrome.tabs.get(id);if(!canDiscard(t))return "skip";
+    if(!await sessionWrite("liveLastDiscard",Date.now()))return "stop";
+    t=await chrome.tabs.get(id);if(!canDiscard(t))return "stop";
+    await chrome.tabs.discard(id);return "done";
+  } catch(e){return "stop";}
+}
+async function safeDiscard(id){return (await tryDiscard(id))==="done";}
+async function discardOne(candidates){
+  if(!candidates.length||await sinceDiscard()<30000)return false;
+  for(var t of candidates.slice(0,KL_DISCARD_PROBES)){
+    var result=await tryDiscard(t.id);
+    if(result==="done")return true;
+    if(result!=="skip")break;
+  }
+  return false;
 }
 function queueMemory(fn) {
   memorySerial=memorySerial.catch(()=>{}).then(fn).catch(()=>{});
@@ -133,10 +145,8 @@ function queueMemory(fn) {
 function enforceTabLimit(s,newTabId) {
   if(!(Number(s.tabLimit)>0))return;
   return queueMemory(async function(){
-    if(await sinceDiscard()<30000)return;
     var tabs=await chrome.tabs.query({});
-    var t=liveCandidate(tabs,{discard:{minutes:0,onLowMemory:false},tabLimit:s.tabLimit},Date.now(),"normal",newTabId);
-    if(t)await safeDiscard(t.id);
+    await discardOne(liveCandidates(tabs,{discard:{minutes:0,onLowMemory:false},tabLimit:s.tabLimit},Date.now(),"normal",newTabId));
   });
 }
 
@@ -236,8 +246,8 @@ function tvMemorySample() {
 }
 
 // Read only the small current record. Migrate a hot schema-2 session without resetting its statistics.
-async function klLoadMonitor(settings,now,create){
-  var original=await sessionRead("liveMonitor"),m=klStoreMigrate(original,now),mon=m.state;
+async function klLoadMonitor(settings,now,create,initial){
+  var original=arguments.length>3?initial:await sessionRead("liveMonitor"),m=klStoreMigrate(original,now),mon=m.state;
   if(m.changed){
     var data={liveMonitor:mon,klMonitorArchive:m.archive,klMonitorRunning:!!mon.running};
     if(original.schema!==2)Object.assign(data,{klEvents:[],klEventBuckets:[],klQualityHistory:[],klQualityCurrent:null});
@@ -249,10 +259,10 @@ async function klLoadMonitor(settings,now,create){
   }
   return mon;
 }
-async function klSaveSample(mon,mb,now,loaded,pressure,unloads,mem,playback){
-  var result=klStoreSample(mon,mb,now,loaded,pressure,unloads,mem,playback),values={liveMonitor:result.state};
+async function klSaveSample(mon,mb,now,loaded,pressure,unloads,mem,playback,extra){
+  var result=klStoreSample(mon,mb,now,loaded,pressure,unloads,mem,playback),values={...extra||{},liveMonitor:result.state};
   if(result.rollover)values.klMonitorArchive=klStoreSeal(await sessionRead("klMonitorArchive"),result.seal,result.state.current.start);
-  await sessionWriteMany(values);
+  if(!await sessionWriteMany(values)&&extra)await sessionWriteMany(extra);
   return result.state;
 }
 function klFreshMonitor(now,auto){
@@ -267,9 +277,12 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
     var r=await tvLoad();
     syncScreenSaver(r.settings);
     var d=tvDiscard(r.settings,r.lowMem);
-    var mon=null;
+    // Independent small records read together within this serialized cycle only; no long-lived cache.
+    var protection=d.minutes>0||d.onLowMemory||Number(r.settings.tabLimit)>0;
+    var keys=protection||r.settings.autoMonitor!==false?["liveMonitor","liveMemoryState","klPlayback"]:["liveMonitor"];
+    var read=await sessionReadResult(keys),snapshot=read.values,verified=read.ok,mon=null;
     try{
-      mon=await klLoadMonitor(r.settings,Date.now(),true);
+      mon=await klLoadMonitor(r.settings,Date.now(),true,snapshot.liveMonitor);
       if(mon&&mon.running&&mon.auto&&r.settings.autoMonitor===false){
         mon={...mon,running:false,stoppedBySetting:true,ended:Date.now()};
         await sessionWriteMany({liveMonitor:mon,klMonitorRunning:false,klPlayback:null});
@@ -278,20 +291,23 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
         var reset=klFreshMonitor(Date.now(),true);mon=reset.liveMonitor;await sessionWriteMany(reset);
       }
     }catch(e){klFault("monitorErrors");mon=null;}
-    if (d.minutes<=0&&!d.onLowMemory&&!(Number(r.settings.tabLimit)>0)&&!(mon&&mon.running))return;
-    var res=await Promise.all([chrome.tabs.query({}),tvMemorySample(),sessionRead("liveMemoryState")]);
-    var tabs=res[0],mem=res[1],mb=mem.mb,state=liveMemoryState(mb,res[2]);
-    // Do not write unchanged pressure state on every alarm.
-    if(!res[2]||state.state!==res[2].state||state.low!==res[2].low)await sessionWrite("liveMemoryState",state);
-    var victim=liveCandidate(tabs,{discard:d,tabLimit:r.settings.tabLimit},Date.now(),state.state,-1),did=0;
-    if(victim&&await sinceDiscard()>=30000&&await safeDiscard(victim.id))did=1;
+    if(!protection&&!(mon&&mon.running))return;
+    if(keys.length===1){var more=await sessionReadResult(["liveMemoryState","klPlayback"]);Object.assign(snapshot,more.values);verified=verified&&more.ok;}
+    var res=await Promise.all([chrome.tabs.query({}),tvMemorySample()]);
+    var tabs=res[0],mem=res[1],mb=mem.mb,prior=snapshot.liveMemoryState,state=liveMemoryState(mb,verified?prior:null);
+    var pressureChanged=!prior||state.state!==prior.state||state.low!==prior.low;
+    // Keep independent destructive-action reservation separate and confirmed.
+    var candidates=liveCandidates(tabs,{discard:d,tabLimit:r.settings.tabLimit},Date.now(),state.state,-1),did=verified&&await discardOne(candidates)?1:0;
     if(mon&&mon.running){
-      var playback=await klActivePlayback(tabs),now=Date.now();
+      var playback=await klActivePlayback(tabs,snapshot.klPlayback),now=Date.now();
       try{
-        if(klShouldSample(mon,now,state.state,did,playback))
-          await klSaveSample(mon,mb,now,tabs.filter(t=>!t.discarded).length-did,state.state,did,mem,playback);
+        if(klShouldSample(mon,now,state.state,did,playback)){
+          await klSaveSample(mon,mb,now,tabs.filter(t=>!t.discarded).length-did,state.state,did,mem,playback,pressureChanged?{liveMemoryState:state}:null);
+          return;
+        }
       }catch(e){klFault("monitorErrors");}
     }
+    if(pressureChanged)await sessionWrite("liveMemoryState",state);
   });
 });
 // No history arrays leave the worker. On-demand summary generation only.
@@ -339,25 +355,28 @@ function klCleanSample(s){
     online:s.online===true,reason:["none","offline","media-error","frames","buffered-stall","buffer-starved"].includes(s.reason)?s.reason:"none",ready:klNumber(s.ready,4),rtt:klNumber(s.rtt,60000),downlink:klNumber(s.downlink,1e5),quality:s.live===true?klQualityClean(s.quality):null,timing:s.live===true?klTimingClean(s.timing):null};
 }
 // Combine simultaneous event changes into one pair of reads/writes. No extra polling.
-async function klEventsMany(kinds,now,extra){
+async function klEventsMany(kinds,now,extra,pending){
   extra=extra||{};
-  if(!kinds.length){if(Object.keys(extra).length)await sessionWriteMany(extra);return;}
+  if(!kinds.length){if(pending)Object.assign(pending,extra);else if(Object.keys(extra).length)await sessionWriteMany(extra);return;}
   var values=await sessionReadMany(["klEvents","klEventBuckets"]);
   var events=Array.isArray(values.klEvents)?values.klEvents:[],buckets=values.klEventBuckets||[];
   for(var kind of kinds){events=events.slice(-31);events.push({kind:kind,at:now});buckets=klAddEventBucket(buckets,kind,now);}
-  await sessionWriteMany({...extra,klEvents:events,klEventBuckets:buckets});
+  var changes={...extra,klEvents:events,klEventBuckets:buckets};
+  if(pending)Object.assign(pending,changes);else await sessionWriteMany(changes);
 }
 async function klEvent(kind,now){return klEventsMany([kind],now);}
-async function klRecordQuality(sample,now){
+async function klRecordQuality(sample,now,pending,initial){
   if(!sample.live||(!sample.quality&&!sample.timing))return;
-  var start=Math.floor(now/300000)*300000,current=await sessionRead("klQualityCurrent");
+  var start=Math.floor(now/300000)*300000,current=arguments.length>3?initial:await sessionRead("klQualityCurrent");
   if(current&&current.start!==start){
     // Commit a sealed bucket once every five minutes; only the small current bucket changes per report.
     var a=klQualityHistoryAppend(await sessionRead("klQualityHistory"),current,start);
-    await sessionWriteMany({klQualityHistory:a,klQualityCurrent:klQualityBucket(start,sample.quality,sample.timing,null)});
+    var values={klQualityHistory:a,klQualityCurrent:klQualityBucket(start,sample.quality,sample.timing,null)};
+    if(pending)Object.assign(pending,values);else await sessionWriteMany(values);
     return;
   }
-  await sessionWrite("klQualityCurrent",klQualityBucket(start,sample.quality,sample.timing,current));
+  var value=klQualityBucket(start,sample.quality,sample.timing,current);
+  if(pending)pending.klQualityCurrent=value;else await sessionWrite("klQualityCurrent",value);
 }
 var KL_FRESH_MS=75000;
 async function klActivePlayback(tabs,record){
@@ -413,13 +432,15 @@ chrome.runtime.onMessage.addListener(function(msg,sender,reply){
           var candidate=msg.recover===true&&sample.live&&sample.online&&sample.status==="stalled"&&sample.reason==="buffered-stall"&&sample.buffer>=1.5&&sample.ready>=2&&s.profile==="live"&&s.autoRecovery!==false;
           // With the monitor and recovery off, avoid all session storage operations for routine reports.
           if(s.autoMonitor===false&&!candidate){decision(false);return;}
-          var read=await sessionReadResult(["klPlayback","klMonitorRunning"]),session=read.values,prior=session.klPlayback;
+          var qualityRead=s.autoMonitor!==false&&sample.live&&(sample.quality||sample.timing);
+          var read=await sessionReadResult(qualityRead?["klPlayback","klMonitorRunning","klQualityCurrent"]:["klPlayback","klMonitorRunning"]),session=read.values,prior=session.klPlayback;
           var recording=s.autoMonitor!==false&&session.klMonitorRunning!==false;
           var selected=!prior||prior.tab!==tab.id||now-prior.at>=KL_FRESH_MS||prior.frame===frame||sample.area>=prior.sample.area;
           var allow=!!(selected&&candidate&&read.ok&&await klAuthorizeRecovery(tab.id));
           // Reply before any event/quality writes. The serial queue still guarantees order for the next report.
           decision(allow);
           if(selected&&recording){
+            var playbackWrites={},qualityWrites={};
             try{
               var previousSample=prior&&prior.tab===tab.id&&prior.frame===frame&&now>=prior.at&&now-prior.at<KL_FRESH_MS?prior.sample:null;
               var previous=previousSample&&previousSample.status,kinds=[];
@@ -429,12 +450,17 @@ chrome.runtime.onMessage.addListener(function(msg,sender,reply){
               if(sample.status==="frame-watch"&&previous!=="frame-watch")kinds.push("frames");
               if(sample.status==="playing"&&["stalled","frame-watch","buffering"].includes(previous))kinds.push("resumed");
               if(allow)kinds.push("recovery");
-              await klEventsMany(kinds,now,{klPlayback:{tab:tab.id,frame:frame,at:now,sample:sample}});
+              await klEventsMany(kinds,now,{klPlayback:{tab:tab.id,frame:frame,at:now,sample:sample}},playbackWrites);
             }catch(e){klFault("monitorErrors");}
             try{
               var continuous=prior&&prior.tab===tab.id&&prior.frame===frame&&now>=prior.at&&now-prior.at<KL_FRESH_MS;
-              await klRecordQuality({...sample,quality:continuous&&sample.quality&&sample.quality.ms<=now-prior.at+10000?sample.quality:null},now);
+              await klRecordQuality({...sample,quality:continuous&&sample.quality&&sample.quality.ms<=now-prior.at+10000?sample.quality:null},now,qualityWrites,session.klQualityCurrent);
             }catch(e){klFault("monitorErrors");}
+            // One ordinary diagnostic write. On a combined failure, attempt the playback/event record alone once
+            // so that a quality quota failure cannot prevent its persistence. No timers or recovery actions.
+            var together={...playbackWrites,...qualityWrites};
+            if(!await sessionWriteMany(together)&&Object.keys(playbackWrites).length&&Object.keys(qualityWrites).length)
+              await sessionWriteMany(playbackWrites);
           }
         }catch(e){klFault("monitorErrors");decision(false);}
       });

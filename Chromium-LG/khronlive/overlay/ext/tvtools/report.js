@@ -7,7 +7,7 @@ function klReportNumbers(value,keys){
 }
 function klBuildReport(m,now){
   var end=m.running?now:m.ended||now,summary=m.summary||{},trend=m.trend||{},last=m.last,p=m.playback,q=m.qualitySummary;
-  var report={format:"KhronLive-stability",formatVersion:1,appVersion:"0.8.0",exportedAt:new Date(now).toISOString(),
+  var report={format:"KhronLive-stability",formatVersion:1,appVersion:"0.9.0",exportedAt:new Date(now).toISOString(),
     sessionMinutes:Number.isFinite(m.started)?Math.max(0,Math.floor((end-m.started)/60000)):null,
     monitorRunning:m.running===true,
     coverage:"Solo muestras observadas; 24 h redondeadas a intervalos de cinco minutos. FPS estimados mediante diferencias de contadores. El tiempo de cambio de fuente no equivale al tiempo desde la selección del canal.",

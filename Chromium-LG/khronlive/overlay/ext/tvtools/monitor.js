@@ -13,6 +13,7 @@
       document.getElementById("trendOut").textContent=klMemoryTrendText(m.trend||{state:"unknown"});
       document.getElementById("qualityOut").textContent=klQualityText(m.qualitySummary,p);
       document.getElementById("coverageOut").textContent=klCoverageText(m.coverage);
+      document.getElementById("healthOut").textContent=klHealthText(m.health);
       if(!last){out.textContent=running?"Monitor activo. Primera muestra en hasta 30 segundos.":"Monitor inactivo. Datos únicamente en RAM.";return;}
       var elapsed=Math.max(0,Math.floor((end-m.started)/60000));
       var state={normal:"Normal",watch:"Vigilancia",low:"Baja",critical:"Crítica",unknown:"Sin dato"}[last.pressure]||"Sin dato";
@@ -50,7 +51,7 @@
       reportText.value=data;reportText.hidden=false;
       try{
         var url=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=document.createElement("a");
-        a.href=url;a.download="khronlive-informe-0.7.0.json";document.body.appendChild(a);a.click();a.remove();
+        a.href=url;a.download="khronlive-informe-0.8.0.json";document.body.appendChild(a);a.click();a.remove();
         setTimeout(()=>URL.revokeObjectURL(url),1000);
         reportStatus.textContent="Descarga solicitada. También puedes copiar el informe de abajo.";
       }catch(e){reportStatus.textContent="Puedes copiar el informe de abajo.";}

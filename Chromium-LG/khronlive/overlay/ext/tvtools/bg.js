@@ -60,26 +60,48 @@ function applyUserAgent(s) {
 }
 
 // Live mode: at most one discard per cycle. Never close tabs, and re-check status after asynchronous work.
-var memorySerial=Promise.resolve(), memoryFallback={};
-// Group only independent session keys. The same serial queue still controls protection and recovery.
-function sessionReadMany(keys){
-  var fallback=()=>Object.fromEntries(keys.map(k=>[k,memoryFallback[k]]));
-  if(chrome.storage.session&&chrome.storage.session.get)
-    return chrome.storage.session.get(keys).then(r=>r,fallback);
-  return Promise.resolve(fallback());
+var memorySerial=Promise.resolve(), memoryFallback=Object.create(null), memoryDirty=new Set();
+// Volatile counters, explicitly per worker, never written to flash or sent outside the extension.
+var klHealthStarted=Date.now(),klHealth={storageReadsFailed:0,storageWritesFailed:0,monitorErrors:0,invalidRam:0,recoveryAllowed:0,recoveryDenied:0};
+function klFault(key){klHealth[key]=Math.min(1000000000,klHealth[key]+1);}
+function klHealthSnapshot(){return {...klHealth,workerStarted:klHealthStarted,pendingKeys:memoryDirty.size};}
+// Keep the most recent RAM value for a failed write even if the next storage read succeeds.
+// Dirty keys are cleared only by a successful write of that key; no extra retries or timers.
+async function sessionReadResult(keys){
+  var out=Object.create(null),ok=false;
+  try{
+    if(!chrome.storage.session||!chrome.storage.session.get)throw Error("session unavailable");
+    var stored=await chrome.storage.session.get(keys);
+    if(!stored||typeof stored!=="object")throw Error("invalid session read");
+    ok=true;
+    for(var k of keys){
+      if(!memoryDirty.has(k))memoryFallback[k]=stored[k];
+    }
+  }catch(e){klFault("storageReadsFailed");}
+  for(var k of keys)out[k]=memoryFallback[k];
+  return {ok:ok,values:out};
 }
-function sessionRead(key){
-  return sessionReadMany([key]).then(r=>r[key]);
-}
-function sessionWriteMany(values){
+async function sessionReadMany(keys){return (await sessionReadResult(keys)).values;}
+async function sessionRead(key){return (await sessionReadMany([key]))[key];}
+async function sessionWriteMany(values){
+  var keys=Object.keys(values);
+  if(!keys.length)return true;
   Object.assign(memoryFallback,values);
-  if(chrome.storage.session&&chrome.storage.session.set)
-    return chrome.storage.session.set(values).catch(()=>{});
-  return Promise.resolve();
+  for(var k of keys)memoryDirty.add(k);
+  try{
+    if(!chrome.storage.session||!chrome.storage.session.set)throw Error("session unavailable");
+    await chrome.storage.session.set(values);
+    for(var k of keys)memoryDirty.delete(k);
+    return true;
+  }catch(e){klFault("storageWritesFailed");return false;}
 }
 function sessionWrite(key,value){return sessionWriteMany({[key]:value});}
-async function sinceDiscard() { return Date.now()-(Number(await sessionRead("liveLastDiscard"))||0); }
-async function recordDiscard() { await sessionWrite("liveLastDiscard",Date.now()); }
+async function sinceDiscard(){
+  var read=await sessionReadResult(["liveLastDiscard"]),last=read.values.liveLastDiscard;
+  if(!read.ok)return -1;
+  if(last===undefined||last===0)return Infinity;
+  return Number.isFinite(last)&&last>=0?Date.now()-last:-1;
+}
 function deadline(p,ms) {
   return new Promise(resolve=>{
     var id=setTimeout(()=>resolve(null),ms);
@@ -98,6 +120,9 @@ async function safeDiscard(id) {
     var v=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-stats"},{frameId:0}),350);
     if(v&&!v.paused)return false;
     t=await chrome.tabs.get(id);if(!canDiscard(t))return false;
+    // Reserve the shared cooldown before changing a tab. No destructive action if storage is uncertain.
+    if(!await sessionWrite("liveLastDiscard",Date.now()))return false;
+    t=await chrome.tabs.get(id);if(!canDiscard(t))return false;
     await chrome.tabs.discard(id);return true;
   } catch(e){return false;}
 }
@@ -111,7 +136,7 @@ function enforceTabLimit(s,newTabId) {
     if(await sinceDiscard()<30000)return;
     var tabs=await chrome.tabs.query({});
     var t=liveCandidate(tabs,{discard:{minutes:0,onLowMemory:false},tabLimit:s.tabLimit},Date.now(),"normal",newTabId);
-    if(t&&await safeDiscard(t.id))await recordDiscard();
+    if(t)await safeDiscard(t.id);
   });
 }
 
@@ -206,7 +231,8 @@ function tvMemorySample() {
   return fetch(chrome.runtime.getURL("mem.json"), { cache: "no-store" })
     .then(function (r) { return r.json(); })
     .then(readLiveMemory)
-    .catch(function () { return readLiveMemory(null); });
+    .catch(function () { return readLiveMemory(null); })
+    .then(function(mem){if(mem.mb===null)klFault("invalidRam");return mem;});
 }
 
 // Read only the small current record. Migrate a hot schema-2 session without resetting its statistics.
@@ -241,25 +267,30 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
     var r=await tvLoad();
     syncScreenSaver(r.settings);
     var d=tvDiscard(r.settings,r.lowMem);
-    var mon=await klLoadMonitor(r.settings,Date.now(),true);
-    if(mon&&mon.running&&mon.auto&&r.settings.autoMonitor===false){
-      mon={...mon,running:false,stoppedBySetting:true,ended:Date.now()};
-      await sessionWriteMany({liveMonitor:mon,klMonitorRunning:false,klPlayback:null});
-    }
-    if(mon&&mon.stoppedBySetting&&r.settings.autoMonitor!==false){
-      var reset=klFreshMonitor(Date.now(),true);mon=reset.liveMonitor;await sessionWriteMany(reset);
-    }
+    var mon=null;
+    try{
+      mon=await klLoadMonitor(r.settings,Date.now(),true);
+      if(mon&&mon.running&&mon.auto&&r.settings.autoMonitor===false){
+        mon={...mon,running:false,stoppedBySetting:true,ended:Date.now()};
+        await sessionWriteMany({liveMonitor:mon,klMonitorRunning:false,klPlayback:null});
+      }
+      if(mon&&mon.stoppedBySetting&&r.settings.autoMonitor!==false){
+        var reset=klFreshMonitor(Date.now(),true);mon=reset.liveMonitor;await sessionWriteMany(reset);
+      }
+    }catch(e){klFault("monitorErrors");mon=null;}
     if (d.minutes<=0&&!d.onLowMemory&&!(Number(r.settings.tabLimit)>0)&&!(mon&&mon.running))return;
     var res=await Promise.all([chrome.tabs.query({}),tvMemorySample(),sessionRead("liveMemoryState")]);
     var tabs=res[0],mem=res[1],mb=mem.mb,state=liveMemoryState(mb,res[2]);
     // Do not write unchanged pressure state on every alarm.
     if(!res[2]||state.state!==res[2].state||state.low!==res[2].low)await sessionWrite("liveMemoryState",state);
     var victim=liveCandidate(tabs,{discard:d,tabLimit:r.settings.tabLimit},Date.now(),state.state,-1),did=0;
-    if(victim&&await sinceDiscard()>=30000&&await safeDiscard(victim.id)){await recordDiscard();did=1;}
+    if(victim&&await sinceDiscard()>=30000&&await safeDiscard(victim.id))did=1;
     if(mon&&mon.running){
       var playback=await klActivePlayback(tabs),now=Date.now();
-      if(klShouldSample(mon,now,state.state,did,playback))
-        await klSaveSample(mon,mb,now,tabs.filter(t=>!t.discarded).length-did,state.state,did,mem,playback);
+      try{
+        if(klShouldSample(mon,now,state.state,did,playback))
+          await klSaveSample(mon,mb,now,tabs.filter(t=>!t.discarded).length-did,state.state,did,mem,playback);
+      }catch(e){klFault("monitorErrors");}
     }
   });
 });
@@ -272,7 +303,7 @@ async function klMonitorReply(mon,now){
   return {schema:3,running:!!(mon&&mon.running),started:mon&&mon.started!==undefined?mon.started:null,ended:mon&&mon.ended!==undefined?mon.ended:null,last:mon&&mon.last||null,
     playback:mon&&mon.running?await klActivePlayback(null,values.klPlayback):null,lastEvent:events.length?events[events.length-1]:null,
     summary:klSummary(combined,values.klEventBuckets||[],end),trend:klMemoryTrend(combined,end),
-    coverage:klCoverage(combined,end),qualitySummary:klQualityCombined(values.klQualityHistory,values.klQualityCurrent,end)};
+    coverage:klCoverage(combined,end),health:klHealthSnapshot(),qualitySummary:klQualityCombined(values.klQualityHistory,values.klQualityCurrent,end)};
 }
 // Only requests from our own extension pages; no telemetry and no browser/player restart.
 chrome.runtime.onMessage.addListener(function(msg,sender,reply){
@@ -292,7 +323,7 @@ chrome.runtime.onMessage.addListener(function(msg,sender,reply){
         await sessionWriteMany({liveMonitor:mon,klMonitorRunning:false,klPlayback:null});
       }
       reply(await klMonitorReply(mon,Date.now()));
-    } catch(e) { try{reply(null)}catch(ignored){} }
+    } catch(e) { klFault("monitorErrors");try{reply(null)}catch(ignored){} }
   });
   return true;
 });
@@ -337,8 +368,32 @@ async function klActivePlayback(tabs,record){
     return t&&p.tab===t.id?p.sample:null;
   }catch(e){return null;}
 }
+// Recovery requires confirmed session read AND a persisted reservation before authorization.
+// A failed write is a conservative reservation in this worker, but never authorizes recovery.
+async function klAuthorizeRecovery(tabId){
+  var read=await sessionReadResult(["klRecoveryBudget"]);
+  if(!read.ok)return false;
+  var now=Date.now(),log=read.values.klRecoveryBudget;
+  if(log===undefined)log=[];
+  if(!Array.isArray(log)||log.some(n=>!Number.isFinite(n)||n<0||n>now))return false;
+  log=log.filter(n=>now-n<600000).sort((a,b)=>a-b);
+  if(log.length>=2||(log.length&&now-log[log.length-1]<120000))return false;
+  var tab=await chrome.tabs.get(tabId),win=await chrome.windows.get(tab.windowId);
+  if(!tab.active||!win.focused)return false;
+  if(!await sessionWrite("klRecoveryBudget",[...log,now]))return false;
+  // The tab may have changed during the asynchronous reservation.
+  tab=await chrome.tabs.get(tabId);win=await chrome.windows.get(tab.windowId);
+  return !!(tab.active&&win.focused);
+}
 chrome.runtime.onMessage.addListener(function(msg,sender,reply){
   if(!msg||!["kl-fullscreen","kl-live-sample","kl-live-end"].includes(msg.type)||!sender||!sender.tab||!Number.isInteger(sender.tab.id))return;
+  var replied=false;
+  function decision(allow){
+    if(replied)return;
+    replied=true;
+    if(msg.type==="kl-live-sample"&&msg.recover===true)klFault(allow?"recoveryAllowed":"recoveryDenied");
+    reply({recover:allow});
+  }
   (async function(){
     try{
       if(msg.type==="kl-live-end"){
@@ -346,49 +401,44 @@ chrome.runtime.onMessage.addListener(function(msg,sender,reply){
           var p=await sessionRead("klPlayback");
           if(p&&p.tab===sender.tab.id&&p.frame===(sender.frameId||0))await sessionWrite("klPlayback",null);
         });
-        reply({recover:false});return;
+        decision(false);return;
       }
       if(msg.type==="kl-fullscreen"){var t=await chrome.tabs.get(sender.tab.id),w=await chrome.windows.get(t.windowId);reply({fullscreen:w.state==="fullscreen"});return;}
-      var sample=klCleanSample(msg.sample);if(!sample){reply({recover:false});return;}
+      var sample=klCleanSample(msg.sample);if(!sample){decision(false);return;}
       await queueMemory(async function(){
         try{
-        var tab=await chrome.tabs.get(sender.tab.id),win=await chrome.windows.get(tab.windowId);
-        if(!tab.active||!win.focused){reply({recover:false});return;}
-        var s=(await tvLoad()).settings,now=Date.now(),session=await sessionReadMany(["klPlayback","klMonitorRunning"]),prior=session.klPlayback,frame=sender.frameId||0;
-        var recording=s.autoMonitor!==false&&session.klMonitorRunning!==false;
-        // One active-video record, favour the largest visible video; no URLs or content.
-        var selected=!prior||prior.tab!==tab.id||now-prior.at>=KL_FRESH_MS||prior.frame===frame||sample.area>=prior.sample.area;
-        if(selected&&recording){
-          var previousSample=prior&&prior.tab===tab.id&&prior.frame===frame&&now-prior.at<KL_FRESH_MS?prior.sample:null;
-          var previous=previousSample&&previousSample.status;
-          var kinds=[];
-          if(sample.online===false&&(!previousSample||previousSample.online!==false))kinds.push("offline");
-          if(sample.online&&previousSample&&previousSample.online===false)kinds.push("online");
-          if(sample.status==="stalled"&&previous!=="stalled")kinds.push("interruption");
-          if(sample.status==="frame-watch"&&previous!=="frame-watch")kinds.push("frames");
-          if(sample.status==="playing"&&["stalled","frame-watch","buffering"].includes(previous))kinds.push("resumed");
-          await klEventsMany(kinds,now,{klPlayback:{tab:tab.id,frame:frame,at:now,sample:sample}});
-        }
-        var allow=false;
-        if(selected&&msg.recover===true&&sample.live&&sample.online&&sample.status==="stalled"&&sample.reason==="buffered-stall"&&sample.buffer>=1.5&&sample.ready>=2&&s.profile==="live"&&s.autoRecovery!==false){
-          // Global budget across frames and video changes; recheck tab and focus before action.
-          var t=await chrome.tabs.get(tab.id),w=await chrome.windows.get(t.windowId);
-          var log=await sessionRead("klRecoveryBudget");log=Array.isArray(log)?log.filter(n=>Number.isFinite(n)&&now-n<600000):[];
-          var last=log.length?log[log.length-1]:0;
-          if(t.active&&w.focused&&log.length<2&&(!last||now-last>=120000)){
-            log.push(now);await sessionWrite("klRecoveryBudget",log);if(recording)await klEvent("recovery",now);allow=true;
+          var tab=await chrome.tabs.get(sender.tab.id),win=await chrome.windows.get(tab.windowId);
+          if(!tab.active||!win.focused){decision(false);return;}
+          var s=(await tvLoad()).settings,now=Date.now(),frame=sender.frameId||0;
+          var candidate=msg.recover===true&&sample.live&&sample.online&&sample.status==="stalled"&&sample.reason==="buffered-stall"&&sample.buffer>=1.5&&sample.ready>=2&&s.profile==="live"&&s.autoRecovery!==false;
+          // With the monitor and recovery off, avoid all session storage operations for routine reports.
+          if(s.autoMonitor===false&&!candidate){decision(false);return;}
+          var read=await sessionReadResult(["klPlayback","klMonitorRunning"]),session=read.values,prior=session.klPlayback;
+          var recording=s.autoMonitor!==false&&session.klMonitorRunning!==false;
+          var selected=!prior||prior.tab!==tab.id||now-prior.at>=KL_FRESH_MS||prior.frame===frame||sample.area>=prior.sample.area;
+          var allow=!!(selected&&candidate&&read.ok&&await klAuthorizeRecovery(tab.id));
+          // Reply before any event/quality writes. The serial queue still guarantees order for the next report.
+          decision(allow);
+          if(selected&&recording){
+            try{
+              var previousSample=prior&&prior.tab===tab.id&&prior.frame===frame&&now>=prior.at&&now-prior.at<KL_FRESH_MS?prior.sample:null;
+              var previous=previousSample&&previousSample.status,kinds=[];
+              if(sample.online===false&&(!previousSample||previousSample.online!==false))kinds.push("offline");
+              if(sample.online&&previousSample&&previousSample.online===false)kinds.push("online");
+              if(sample.status==="stalled"&&previous!=="stalled")kinds.push("interruption");
+              if(sample.status==="frame-watch"&&previous!=="frame-watch")kinds.push("frames");
+              if(sample.status==="playing"&&["stalled","frame-watch","buffering"].includes(previous))kinds.push("resumed");
+              if(allow)kinds.push("recovery");
+              await klEventsMany(kinds,now,{klPlayback:{tab:tab.id,frame:frame,at:now,sample:sample}});
+            }catch(e){klFault("monitorErrors");}
+            try{
+              var continuous=prior&&prior.tab===tab.id&&prior.frame===frame&&now>=prior.at&&now-prior.at<KL_FRESH_MS;
+              await klRecordQuality({...sample,quality:continuous&&sample.quality&&sample.quality.ms<=now-prior.at+10000?sample.quality:null},now);
+            }catch(e){klFault("monitorErrors");}
           }
-        }
-        reply({recover:allow});
-        // Statistics are not on the recovery decision path; failures must never block playback.
-        if(selected&&recording)try{
-          var continuous=prior&&prior.tab===tab.id&&prior.frame===frame&&now>=prior.at&&now-prior.at<KL_FRESH_MS;
-          // Do not sum frame batches from a newly selected/competing frame.
-          await klRecordQuality({...sample,quality:continuous&&sample.quality&&sample.quality.ms<=now-prior.at+10000?sample.quality:null},now);
-        }catch(ignored){}
-        }catch(e){try{reply({recover:false});}catch(ignored){}}
+        }catch(e){klFault("monitorErrors");decision(false);}
       });
-    }catch(e){try{reply({recover:false,fullscreen:false});}catch(ignored){}}
+    }catch(e){if(msg.type==="kl-fullscreen")reply({fullscreen:false});else decision(false);}
   })();
   return true;
 });

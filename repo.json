@@ -1,9 +1,9 @@
 {
   "paging": {
     "page": 1,
-    "count": 4,
+    "count": 3,
     "maxPage": 1,
-    "itemsTotal": 4
+    "itemsTotal": 3
   },
   "packages": [
     {
@@ -14,18 +14,11 @@
       "shortDescription": "Favoritos con editor independiente y borrador, confirmación al quitar y consulta del catálogo."
     },
     {
-      "id": "com.local.tvmediacheck",
-      "title": "TV Media Check",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/TV-Media-Check-webOS/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.tvmediacheck.manifest.json",
-      "shortDescription": "Diagnóstico de vídeo y navegador para LG webOS."
-    },
-    {
       "id": "com.local.khronlive",
       "title": "KhronLive",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.1.1.manifest.json",
-      "shortDescription": "Chromium independiente: modo oscuro, uBlock Origin Lite, perfiles TV y diagnóstico."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_0.1.0.manifest.json",
+      "shortDescription": "Chromium nativo independiente, optimizado para TV en directo. Perfiles de vídeo, memoria y diagnóstico."
     },
     {
       "id": "com.local.epicplus.khronlive",

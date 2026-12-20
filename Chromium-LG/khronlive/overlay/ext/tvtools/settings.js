@@ -28,6 +28,7 @@ var TV_DEFAULTS = {
   screenSaver: "auto",  // "auto" | "off" (2.6.0): "off" keeps the TV's screen saver away while the browser is in front;
                         // "auto" = the TV's own screen saver, except while a video or sound plays (the launcher)
   immersive: true,        // hide only web scrollbars while fullscreen
+  autoVodRetry: true,     // event-driven authorized VOD recovery; independent of live profile
   autoRecovery: true,     // conservative recovery for confirmed, previously playing live video
   pageDark: false,        // optional color-scheme, no forced browser startup flag
   autoHidePointer: true,
@@ -81,6 +82,7 @@ function tvEffective(s, hardware, host, hwH264, lowMem) {
     lite: tvLiteSetting(s.lite) === "on" || (tvLiteSetting(s.lite) === "auto" && lowMem === true),
     pauseHidden: !!s.pauseHidden,
     immersive: s.immersive !== false,
+    autoVodRetry: s.autoVodRetry !== false && !tvHostIn(host,s.disabledSites),
     autoRecovery: s.autoRecovery !== false && s.profile === "live" && !tvHostIn(host,s.disabledSites),
     pageDark: s.pageDark === true,
     autoHidePointer: s.autoHidePointer !== false
@@ -138,6 +140,6 @@ function tvApplyProfile(s, profile) {
 function tvRestoreRecommended(s){
   var next={...s};delete next.autoMonitor;
   tvApplyProfile(next,"live");
-  Object.assign(next,{autoRecovery:true,immersive:true,autoHidePointer:true});
+  Object.assign(next,{autoRecovery:true,autoVodRetry:true,immersive:true,autoHidePointer:true});
   return next;
 }

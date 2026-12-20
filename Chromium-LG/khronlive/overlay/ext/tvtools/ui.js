@@ -9,6 +9,7 @@ var TV_GROUPS = [
   {id:"autoHidePointer",title:"Ocultar puntero al ver vídeo",section:"browsing",help:"Oculta el puntero tras 4 s en pantalla completa. Mueve el Magic Remote o pulsa un botón para mostrarlo.",options:[[true,"Sí"],[false,"No"]]},
   {id:"immersive",title:"Pantalla completa inmersiva",section:"browsing",help:"Oculta las barras de desplazamiento de las webs en pantalla completa. El desplazamiento sigue disponible; al salir, las barras vuelven.",options:[[true,"Sí"],[false,"No"]]},
   {id:"pageDark",title:"Modo oscuro compatible",section:"browsing",help:"Solicita colores oscuros a controles y fondos compatibles; no fuerza el motor ni cambia todas las páginas.",options:[[false,"No"],[true,"Sí"]]},
+  {id:"autoVodRetry",title:"Recuperación automática bajo demanda",section:"automation",help:"Tras intentar reproducir, comprueba HLS finalizado si falla. Respeta CORS; no cambia el directo. Si Play automático no se admite, pulsa Play.",options:[[true,"Sí"],[false,"No"]]},
   {id:"autoRecovery",title:"Recuperación automática en Directo estable",section:"automation",help:"Solo tras confirmar avance previo y una interrupción de vídeo en vivo. No recarga páginas ni cambia de canal. Solo interviene si hay datos en el búfer y no se detecta desconexión. Máximo dos intentos cada diez minutos.",options:[[true,"Sí"],[false,"No"]]},
   { id: "maxBitrate", title: "Bitrate máximo preferido", section: "video",
     help: "Solo listas HLS/DASH legibles por el reproductor web. Si ninguna variante encaja se conserva una alternativa; no es un límite de tráfico.",
@@ -101,7 +102,7 @@ function tvRender(root, state, opts) {
   Object.keys(sections).forEach(function (sec) {
     var card = tvEl("section", "card");
     card.appendChild(tvEl("h2", "", sections[sec]));
-    var groups=TV_GROUPS.filter(function (g) { return g.section === sec&&(!opts.compact||["profile","uaMode","autoRecovery"].includes(g.id)); });
+    var groups=TV_GROUPS.filter(function (g) { return g.section === sec&&(!opts.compact||["profile","uaMode","autoRecovery","autoVodRetry"].includes(g.id)); });
     if(!groups.length)return;
     groups.forEach(function (g) {
       var row = tvEl("div", "group");

@@ -16,7 +16,8 @@ var klCorsReasons={
   "not-playlist":"lista HLS no reconocida o estructura fuera de la prueba",
   "not-vod":"no se pudo confirmar una lista finalizada bajo demanda",
   "limit":"lista demasiado grande o demasiadas variantes para esta prueba",
-  "timeout":"se agotó el tiempo de comprobación"
+  "timeout":"se agotó el tiempo de comprobación",
+  "auto-limit":"límite automático alcanzado; puedes comprobar manualmente"
 };
 function klCorsReason(code){return klCorsReasons[code]||"condición no confirmada";}
 klCorsRetry.addEventListener("click",async function(){
@@ -57,11 +58,13 @@ document.getElementById("stats").addEventListener("click", async function () {
     }
     var error=v&&({1:"reproducción abortada",2:"error de red",3:"error de decodificación",4:"fuente o formato no admitido"}[v.errorCode]);
     var detail=v?" · Estado de carga: "+(v.ready??"sin dato")+" · Estado de red: "+(v.networkState??"sin dato")+(error?" · Error HTML5 "+v.errorCode+": "+error:"")+(v.rangeOriginError===true?" · Chromium informa de una incompatibilidad de rango/origen HLS.":""):"";
+    var auto=v&&v.autoVod;
+    var autoText=auto?" · HLS automático: "+({checking:"comprobando listas",started:"reintento iniciado",playing:"Play iniciado", "play-needed":"pulsa Play en el reproductor",rejected:"no iniciado: "+klCorsReason(auto.reason)}[auto.state]||"estado no confirmado"):"";
     var audio=v?" · Audio: "+(v.muted?"silenciado":v.volume===null||v.volume===undefined?"volumen desconocido":"volumen "+v.volume+"%")+(Number.isInteger(v.audioTracks)?" · Pistas declaradas: "+v.audioTracks:""):"";
     if(v&&typeof v.corsTicket==="string"&&tabs.length){klCorsPending={tabId:tabs[0].id,ticket:v.corsTicket};klCorsTrial.hidden=false;}
     out.textContent = mem + (!v ? "No se detecta vídeo accesible en esta pestaña." :
       (v.width+" × "+v.height+" · "+state+
-      " · Búfer: "+v.buffer+" s"+(v.total===null?"":" · Fotogramas perdidos: "+v.dropped+" / "+v.total)+detail+audio+(v.durationKind?" · Duración HTML5: "+({finite:"conocida",live:"directo",unknown:"sin confirmar"}[v.durationKind]||"sin confirmar"):"")+(error&&klCorsTrial.hidden?" · Reintento HLS no disponible: "+klCorsReason(v.corsReason)+".":"")));
+      " · Búfer: "+v.buffer+" s"+(v.total===null?"":" · Fotogramas perdidos: "+v.dropped+" / "+v.total)+detail+audio+autoText+(v.durationKind?" · Duración HTML5: "+({finite:"conocida",live:"directo",unknown:"sin confirmar"}[v.durationKind]||"sin confirmar"):"")+(error&&klCorsTrial.hidden?" · Reintento HLS no disponible: "+klCorsReason(v.corsReason)+".":"")));
   } catch(e) { out.textContent = "Diagnóstico no disponible en esta página."; }
   finally { btn.disabled=false; if(hadFocus&&(document.activeElement===btn||!document.activeElement||document.activeElement===document.body||document.activeElement===document.documentElement))btn.focus(); }
 });

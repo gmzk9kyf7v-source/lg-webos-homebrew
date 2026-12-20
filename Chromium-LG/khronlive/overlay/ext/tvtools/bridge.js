@@ -15,6 +15,7 @@
     document.dispatchEvent(new CustomEvent("tvtools-config", { detail: json }));
     applyLite(cfg.lite);
     if(typeof KLView!=="undefined")KLView.configure(cfg);
+    if(autoVod)autoVod.configure();
   }
 
   function refresh() {
@@ -92,6 +93,24 @@
   function retryTicket(){
     try{return Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,"0")).join("");}catch(e){return null;}
   }
+  // Automatic recovery uses the same lock as the manual popup. No IPC,
+  // timer or media scans are added to the normal direct playback path.
+  function autoCanStart(v,src){
+    var media=getVideos();
+    if(!current||current.autoVodRetry!==true||navigator.onLine===false||document.visibilityState!=="visible"||
+       !media.includes(v)||media.some(x=>!x.paused)||media.filter(x=>KLVodRetry.source(x)).length!==1||
+       KLVodRetry.source(v)!==src)return false;
+    var audio=Array.from(document.querySelectorAll("audio"));
+    document.querySelectorAll("iframe").forEach(f=>{
+      try{if(f.contentDocument)audio=audio.concat(Array.from(f.contentDocument.querySelectorAll("audio")));}catch(e){}
+    });
+    return !audio.some(x=>!x.paused);
+  }
+  var autoVod=typeof KLAutoVod!=="undefined"?KLAutoVod.install({
+    enabled:()=>!!current&&current.autoVodRetry===true,
+    canStart:autoCanStart,acquire:()=>{if(retryBusy)return false;retryBusy=true;retryCandidate=null;return true;},
+    release:()=>{retryBusy=false;}
+  }):null;
   chrome.runtime.onMessage.addListener(function (msg, sender, reply) {
     if(!msg)return;
     if(msg.type==="khronlive-discard-probe"){
@@ -156,7 +175,7 @@
     try{if(v.audioTracks&&Number.isInteger(v.audioTracks.length))trackCount=v.audioTracks.length;}catch(e){}
     reply({videoId:videoIds.get(v),width:v.videoWidth,height:v.videoHeight,paused:v.paused,ready:v.readyState,networkState:Number.isInteger(v.networkState)?v.networkState:null,errorCode:v.error&&Number.isInteger(v.error.code)&&v.error.code>=1&&v.error.code<=4?v.error.code:null,rangeOriginError:KLVodRetry.rangeError(v),buffer:Math.round(buf*10)/10,
       position:Number.isFinite(v.currentTime)?v.currentTime:null,total:q?q.totalVideoFrames:null,dropped:q?q.droppedVideoFrames:null,
-      muted:v.muted===true,volume:Number.isFinite(v.volume)?Math.round(v.volume*100):null,audioTracks:trackCount,durationKind:v.duration===Infinity?"live":Number.isFinite(v.duration)&&v.duration>0?"finite":"unknown",corsReason:reason,corsTicket:ticket});
+      muted:v.muted===true,volume:Number.isFinite(v.volume)?Math.round(v.volume*100):null,audioTracks:trackCount,durationKind:v.duration===Infinity?"live":Number.isFinite(v.duration)&&v.duration>0?"finite":"unknown",corsReason:reason,corsTicket:ticket,autoVod: autoVod?autoVod.status(v):null});
   });
   function applyLite(on) {
     on = on && current.profile !== "live";

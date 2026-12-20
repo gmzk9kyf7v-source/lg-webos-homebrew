@@ -1,12 +1,18 @@
 "use strict";
-// One-shot manual test. Network requests run in the content script's web
+// One-shot VOD test. Network requests run in the content script's web
 // origin, never in the privileged extension worker. No URL rewrites, headers,
 // credentials, media segments, keys, or redirects are introduced.
 var KLVodRetry=(function(){
-  var tried=new WeakSet();
+  var tried=new WeakMap();
   var MAX_FILES=8,MAX_FILE=131072,MAX_TOTAL=524288,DEADLINE=6000;
   function rangeError(v){
     return !!(v&&v.error&&typeof v.error.message==="string"&&v.error.message.includes("Range requests are not allowed for cross-origin content"));
+  }
+  function declaredResource(v){
+    if(v.hasAttribute("src"))return v.getAttribute("src")&&v.src||null;
+    var children=v.querySelectorAll("source");
+    if(children.length!==1)return null;
+    return children[0].getAttribute("src")&&children[0].src||null;
   }
   function inspect(v){
     function no(reason){return {reason:reason,src:null};}
@@ -15,7 +21,6 @@ var KLVodRetry=(function(){
       if(v.paused!==true||v.ended||v.seeking)return no("playing");
       if(v.srcObject||v.mediaKeys)return no("protected");
       if(v.hasAttribute("crossorigin"))return no("existing-cors");
-      if(tried.has(v))return no("tried");
       if(!v.error||![2,3,4].includes(v.error.code))return no("no-error");
       if(v.duration===Infinity)return no("live");
       // Error 4 / HAVE_NOTHING / NETWORK_NO_SOURCE can leave duration NaN
@@ -23,14 +28,14 @@ var KLVodRetry=(function(){
       var early=(Number.isNaN(v.duration)||(Number.isFinite(v.duration)&&v.duration>=0))&&v.readyState===0&&v.networkState===3&&!v.ended;
       if(!early&&(!Number.isFinite(v.duration)||v.duration<=0))return no("duration");
       if(!Number.isFinite(v.currentTime)||v.currentTime<0||v.currentTime>.25)return no("position");
-      var declared;
-      if(v.hasAttribute("src"))declared=v.getAttribute("src")&&v.src;
-      else {var children=v.querySelectorAll("source");if(children.length!==1)return no("ambiguous");declared=children[0].getAttribute("src")&&children[0].src;}
+      if(!v.hasAttribute("src")&&v.querySelectorAll("source").length!==1)return no("ambiguous");
+      var declared=declaredResource(v);
       if(!declared)return no("no-source");
       if(v.currentSrc&&v.currentSrc!==declared)return no("source-changed");
       if(!v.currentSrc&&!early)return no("no-source");
       var url=new URL(declared);
       if(!["http:","https:"].includes(url.protocol)||url.username||url.password||url.hash||!/\.m3u8$/i.test(url.pathname))return no("not-hls");
+      if(tried.get(v)===url.href)return no("tried");
       if(!rangeError(v)&&![3,4].includes(v.error.code))return no("other-error");
       var r=v.getBoundingClientRect();if(!(r.width>=160&&r.height>=90))return no("hidden");
       return {reason:null,src:url.href,early:early};
@@ -82,8 +87,10 @@ var KLVodRetry=(function(){
     if(!refs.length)fail("not-playlist");
     return {kind:"master",refs:refs};
   }
-  async function verify(src){
+  async function verify(src,external){
     var ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),DEADLINE),total=0,count=0;
+    var cancel=()=>ctrl.abort();
+    if(external){if(external.aborted)ctrl.abort();else external.addEventListener("abort",cancel,{once:true});}
     async function read(url){
       if(++count>MAX_FILES)fail("limit");
       var r=await fetch(url,{mode:"cors",credentials:"omit",redirect:"error",cache:"no-store",signal:ctrl.signal});
@@ -120,14 +127,45 @@ var KLVodRetry=(function(){
       return {ok:true};
     }catch(e){
       var known=["cors","not-playlist","not-vod","protected","limit"];
-      return {ok:false,reason:ctrl.signal.aborted?"timeout":known.includes(e.message)?e.message:"cors"};
-    }finally{clearTimeout(timer);ctrl.abort();}
+      return {ok:false,reason:external&&external.aborted?"changed":ctrl.signal.aborted?"timeout":known.includes(e.message)?e.message:"cors"};
+    }finally{clearTimeout(timer);if(external)external.removeEventListener("abort",cancel);ctrl.abort();}
+  }
+  // Scope our attribute to this selected resource. Do not reload on a source
+  // change or overwrite a crossorigin setting later chosen by the page.
+  // Observe only the one element we modified, never the whole document.
+  function watchSource(v,expected){
+    var obs=null,closed=false;
+    function cleanup(restore){
+      if(closed)return;closed=true;
+      if(obs)obs.disconnect();
+      if(v.removeEventListener){v.removeEventListener("loadstart",check);v.removeEventListener("emptied",check);}
+      if(restore&&v.getAttribute("crossorigin")==="anonymous")v.removeAttribute("crossorigin");
+    }
+    function check(){
+      try{if(!v.isConnected||v.srcObject||declaredResource(v)!==expected)cleanup(true);}
+      catch(e){cleanup(true);}
+    }
+    try{
+      if(typeof MutationObserver!=="undefined"){
+        obs=new MutationObserver(records=>{
+          if(records.some(m=>m.type==="attributes"&&m.target===v&&m.attributeName==="crossorigin"))cleanup(false);
+          else check();
+        });
+        obs.observe(v,{attributes:true,attributeFilter:["src","crossorigin"],childList:true,subtree:true});
+      }
+      if(v.addEventListener){v.addEventListener("loadstart",check);v.addEventListener("emptied",check);}
+      return cleanup;
+    }catch(e){cleanup(true);throw e;}
   }
   function retry(v,expected){
     if(!expected||source(v)!==expected)return false;
-    tried.add(v);
-    try{v.setAttribute("crossorigin","anonymous");v.load();return true;}
-    catch(e){try{v.removeAttribute("crossorigin");}catch(_){}return false;}
+    tried.set(v,expected);
+    var cleanup=null;
+    try{v.setAttribute("crossorigin","anonymous");cleanup=watchSource(v,expected);v.load();return true;}
+    catch(e){try{if(cleanup)cleanup(true);else if(v.getAttribute("crossorigin")==="anonymous")v.removeAttribute("crossorigin");}catch(_){}return false;}
   }
-  return {source,inspect,rangeError,verify,retry};
+  function isCurrent(v,expected){
+    try{return v.isConnected&&declaredResource(v)===expected&&!v.srcObject;}catch(e){return false;}
+  }
+  return {source,inspect,rangeError,verify,retry,isCurrent};
 })();

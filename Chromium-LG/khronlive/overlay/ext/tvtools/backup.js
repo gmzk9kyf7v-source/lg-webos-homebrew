@@ -6,7 +6,7 @@ var KL_BACKUP_ENUMS={
   uaMode:["iphone","tv","desktop","custom"],lite:["auto","on","off"],discardMinutes:["auto",0,5,15,30,60],
   tabLimit:[0,2,3,5,8,10],screenSaver:["auto","off"],browserLanguage:["es","en-US"]
 };
-var KL_BACKUP_BOOL=["googleDesktop","pauseHidden","immersive","autoRecovery","pageDark","autoHidePointer"];
+var KL_BACKUP_BOOL=["googleDesktop","pauseHidden","immersive","autoRecovery","autoVodRetry","pageDark","autoHidePointer"];
 function klBackupValue(key,value){
   if(Object.prototype.hasOwnProperty.call(KL_BACKUP_ENUMS,key)){
     if(!KL_BACKUP_ENUMS[key].includes(value))throw Error("Valor no válido: "+key);return value;

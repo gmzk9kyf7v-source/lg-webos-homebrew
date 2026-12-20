@@ -17,8 +17,8 @@
       "id": "com.local.khronlive",
       "title": "KhronLive",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon-0.2.1.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_1.3.0.manifest.json",
-      "shortDescription": "Directo ligero: menos consultas y prueba HLS autorizada bajo demanda."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_1.3.1.manifest.json",
+      "shortDescription": "Directo ligero y prueba HLS autorizada antes de cargar metadatos."
     },
     {
       "id": "com.local.epicplus.khronlive",

@@ -1,0 +1,160 @@
+diff --git a/media/base/media_switches.cc b/media/base/media_switches.cc
+--- a/media/base/media_switches.cc
++++ b/media/base/media_switches.cc
+@@ -1744,6 +1744,10 @@
+ // Controls headless Live Caption experiment, which is likely unstable.
+ BASE_FEATURE(kHeadlessLiveCaption, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
++// KhronLive experiment: require ordinary anonymous CORS for the dedicated
++// synthetic HLS VOD lab. Never activate in the normal browser.
++BASE_FEATURE(kKhronLiveHlsCorsLab, base::FEATURE_DISABLED_BY_DEFAULT);
++
+ // If enabled, Glic will start captioning as soon as a profile is loaded.
+ BASE_FEATURE(kHeadlessCaptionEarlyStart, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+diff --git a/media/base/media_switches.h b/media/base/media_switches.h
+--- a/media/base/media_switches.h
++++ b/media/base/media_switches.h
+@@ -537,6 +537,7 @@
+ 
+ // Enable experimental headless captions.
+ MEDIA_EXPORT BASE_DECLARE_FEATURE(kHeadlessLiveCaption);
++MEDIA_EXPORT BASE_DECLARE_FEATURE(kKhronLiveHlsCorsLab);
+ 
+ // If enabled, Glic will start captioning as soon as a profile is loaded.
+ MEDIA_EXPORT BASE_DECLARE_FEATURE(kHeadlessCaptionEarlyStart);
+diff --git a/third_party/blink/renderer/platform/media/web_media_player_impl.cc b/third_party/blink/renderer/platform/media/web_media_player_impl.cc
+--- a/third_party/blink/renderer/platform/media/web_media_player_impl.cc
++++ b/third_party/blink/renderer/platform/media/web_media_player_impl.cc
+@@ -1763,9 +1763,22 @@
+     media::DataSource::EncodingMode encoding_mode,
+     base::OnceCallback<void(scoped_refptr<UrlData>)> cb) {
+   DCHECK(main_task_runner_->BelongsToCurrentThread());
++  auto cors_mode = static_cast<UrlData::CorsMode>(cors_mode_);
++  // GetUrlData is the HLS-only factory callback. The lab route is explicitly
++  // selected by the tester and contains only generated, unencrypted VOD.
++  // Never weaken the original range/origin checks or override explicit CORS.
++  if (cors_mode == UrlData::CORS_UNSPECIFIED &&
++      base::FeatureList::IsEnabled(media::kKhronLiveHlsCorsLab)) {
++    const auto& loaded = demuxer_manager_->LoadedUrl();
++    if (loaded.SchemeIsHTTPOrHTTPS() &&
++        (loaded.path() == "/khronlive-hls-lab/cors/stream.m3u8" ||
++         loaded.path() == "/khronlive-hls-lab/opaque/stream.m3u8")) {
++      cors_mode = UrlData::CORS_ANONYMOUS;
++    }
++  }
+   auto url_data = url_index_->GetByUrl(
+-      KURL(gurl), static_cast<UrlData::CorsMode>(cors_mode_),
+-      TranslateCacheMode(is_cache_disabled_, cache_mode), encoding_mode);
++      KURL(gurl), cors_mode, TranslateCacheMode(is_cache_disabled_, cache_mode),
++      encoding_mode);
+   std::move(cb).Run(std::move(url_data));
+ }
+ 
+diff --git a/third_party/blink/renderer/core/exported/web_media_player_impl_unittest.cc b/third_party/blink/renderer/core/exported/web_media_player_impl_unittest.cc
+--- a/third_party/blink/renderer/core/exported/web_media_player_impl_unittest.cc
++++ b/third_party/blink/renderer/core/exported/web_media_player_impl_unittest.cc
+@@ -15,6 +15,7 @@
+ #include "base/functional/callback_helpers.h"
+ #include "base/memory/raw_ptr.h"
+ #include "base/memory/ref_counted.h"
++#include "base/check.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/run_loop.h"
+ #include "base/strings/string_number_conversions.h"
+@@ -47,6 +48,7 @@
+ #include "media/base/test_helpers.h"
+ #include "media/cdm/clear_key_cdm_common.h"
+ #include "media/filters/pipeline_controller.h"
++#include "media/media_buildflags.h"
+ #include "media/mojo/mojom/media_metrics_provider.mojom-blink.h"
+ #include "media/mojo/services/media_metrics_provider.h"
+ #include "media/mojo/services/video_decode_stats_recorder.h"
+@@ -80,6 +82,7 @@
+ #include "third_party/blink/renderer/platform/media/media_player_client.h"
+ #include "third_party/blink/renderer/platform/media/power_status_helper.h"
+ #include "third_party/blink/renderer/platform/media/resource_multi_buffer_data_provider.h"
++#include "third_party/blink/renderer/platform/media/url_index.h"
+ #include "third_party/blink/renderer/platform/media/testing/mock_resource_fetch_context.h"
+ #include "third_party/blink/renderer/platform/media/testing/mock_web_associated_url_loader.h"
+ #include "third_party/blink/renderer/platform/media/video_decode_stats_reporter.h"
+@@ -531,6 +534,26 @@
+     wmpi_->was_suspended_for_frame_closed_or_frozen_ = is_suspended;
+   }
+ 
++#if BUILDFLAG(ENABLE_HLS_DEMUXER)
++  UrlData::CorsMode KhronLiveHlsUrlCorsMode(
++      WebMediaPlayer::CorsMode player_cors_mode,
++      const GURL& manifest_url, const GURL& resource_url) {
++    wmpi_->cors_mode_ = player_cors_mode;
++    wmpi_->UpdateLoadedUrl(manifest_url);
++    scoped_refptr<UrlData> result;
++    wmpi_->GetUrlData(
++        resource_url, media::DataSource::CacheMode::kBypassCache,
++        media::DataSource::EncodingMode::kIdentity,
++        base::BindOnce(
++            [](scoped_refptr<UrlData>* out, scoped_refptr<UrlData> data) {
++              *out = std::move(data);
++            },
++            &result));
++    CHECK(result);
++    return result->cors_mode();
++  }
++#endif
++
+   void SetFullscreen(bool is_fullscreen) {
+     wmpi_->overlay_enabled_ = is_fullscreen;
+     wmpi_->overlay_info_.is_fullscreen = is_fullscreen;
+@@ -3436,6 +3459,52 @@
+   EXPECT_FALSE(delegate_.ExpireForTesting());
+ }
+ 
++#if BUILDFLAG(ENABLE_HLS_DEMUXER)
++TEST_F(WebMediaPlayerImplTest, KhronLiveHlsLabDisabledByDefault) {
++  base::test::ScopedFeatureList feature;
++  feature.InitAndDisableFeature(media::kKhronLiveHlsCorsLab);
++  InitializeWebMediaPlayerImpl();
++  const GURL manifest("http://127.0.0.1:8766/khronlive-hls-lab/cors/stream.m3u8");
++  EXPECT_EQ(KhronLiveHlsUrlCorsMode(WebMediaPlayer::kCorsModeUnspecified,
++                                   manifest, manifest),
++            UrlData::CORS_UNSPECIFIED);
++}
++
++TEST_F(WebMediaPlayerImplTest, KhronLiveHlsLabOnlyChangesExplicitTestRoute) {
++  base::test::ScopedFeatureList feature;
++  feature.InitAndEnableFeature(media::kKhronLiveHlsCorsLab);
++  InitializeWebMediaPlayerImpl();
++  const GURL lab("http://127.0.0.1:8766/khronlive-hls-lab/cors/stream.m3u8");
++  const GURL negative("http://127.0.0.1:8766/khronlive-hls-lab/opaque/stream.m3u8");
++  const GURL segment("http://127.0.0.1:8766/khronlive-hls-lab/cors/stream.ts");
++  const GURL live("https://example.test/live/stream.m3u8");
++  const GURL vod("https://example.test/vod/stream.m3u8");
++  EXPECT_EQ(KhronLiveHlsUrlCorsMode(WebMediaPlayer::kCorsModeUnspecified,
++                                   lab, lab),
++            UrlData::CORS_ANONYMOUS);
++  EXPECT_EQ(KhronLiveHlsUrlCorsMode(WebMediaPlayer::kCorsModeUnspecified,
++                                   lab, segment),
++            UrlData::CORS_ANONYMOUS);
++  // Negative server still has to pass network CORS; do not make an opaque
++  // response readable just because this feature requested anonymous mode.
++  EXPECT_EQ(KhronLiveHlsUrlCorsMode(WebMediaPlayer::kCorsModeUnspecified,
++                                   negative, negative),
++            UrlData::CORS_ANONYMOUS);
++  EXPECT_EQ(KhronLiveHlsUrlCorsMode(WebMediaPlayer::kCorsModeUnspecified,
++                                   live, segment),
++            UrlData::CORS_UNSPECIFIED);
++  EXPECT_EQ(KhronLiveHlsUrlCorsMode(WebMediaPlayer::kCorsModeUnspecified,
++                                   vod, segment),
++            UrlData::CORS_UNSPECIFIED);
++  EXPECT_EQ(KhronLiveHlsUrlCorsMode(WebMediaPlayer::kCorsModeUseCredentials,
++                                   lab, lab),
++            UrlData::CORS_USE_CREDENTIALS);
++  EXPECT_EQ(KhronLiveHlsUrlCorsMode(WebMediaPlayer::kCorsModeAnonymous,
++                                   lab, lab),
++            UrlData::CORS_ANONYMOUS);
++}
++#endif
++
+ class WebMediaPlayerImplBackgroundBehaviorTest
+     : public WebMediaPlayerImplTest,
+       public WebAudioSourceProviderClient,

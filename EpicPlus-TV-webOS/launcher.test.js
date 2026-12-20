@@ -51,6 +51,11 @@ for(const delay of [0,2,5,10,15]){
   if(delay){visible(h,false);visible(h,true);h.tick(22000);assert.equal(h.calls.length,1)}
  }
 }
+// Slow transition after accepted launch must not re-arm automatic startup.
+storage.set('start51',JSON.stringify({mode:2,delay:5,full:true}));
+h=boot();h.tick(2000);h.calls[0].reply('{"returnValue":true}');
+h.tick(3000);visible(h,false);visible(h,true);h.tick(22000);assert.equal(h.calls.length,1);
+h.events.webOSRelaunch();h.tick(2000);assert.equal(h.calls.length,2);
 storage.clear();h=boot();h.key(405);h.btn(0);
 const field=h.doc.activeElement;assert.equal(field.tagName,'INPUT');
 field.value='https://example.org/';field.oninput();h.key(461);h.btn(0);
@@ -66,7 +71,7 @@ h.btn(2);assert.equal(JSON.parse(storage.get('favorites51')).length,1);h.btn(2);
 assert(!/flecha|Reactivar teclado/i.test(src+html));
 h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/Comprobación 1/);h.btn(1);assert.match(h.els.panel.children[1].textContent,/Comprobación 2/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.6\.0/);
+h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.6\.1/);assert.match(h.els.panel.children[1].textContent,/Epic Live en catálogo: 1\.5\.1/);
 h=boot(false,true);for(const id of ['net','update']){h.els[id].onclick();assert.match(h.els.panel.children[1].textContent,/No se pudo/)}
 h=boot();delete h.ctx.window.PalmServiceBridge;h.key(404);assert.match(h.els.status.textContent,/no disponible/);
 h=boot();h.key(404);h.calls[0].reply('oops');assert.match(h.els.status.textContent,/no válida/);

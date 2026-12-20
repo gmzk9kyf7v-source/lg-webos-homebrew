@@ -1,0 +1,16 @@
+{
+  "id": "com.local.khronlive",
+  "version": "1.5.1",
+  "type": "native",
+  "title": "Epic Live",
+  "appDescription": "Epic Live 1.5.1: correcciones de espera HLS, frescura de RAM, recuperación y perfiles, sin modificar WebOS-Chromium 1.1.26. Mismo ID, icono, perfil y extensiones. Actualiza sin desinstalar. Pruebas automatizadas completadas; pendiente de validar en LG real.",
+  "shortDescription": "Correcciones HLS, memoria y perfiles; motor y datos conservados.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive/icon-1.5.0.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/chromium-lg/Chromium-LG/khronlive",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.1/com.local.khronlive_1.5.1_arm.ipk",
+  "ipkHash": {
+    "sha256": "ba227ab33f56139e5ca4bf24e3063afb1d03249396c2fc2632a4c2d78e76dd94"
+  },
+  "ipkSize": 118623648
+}

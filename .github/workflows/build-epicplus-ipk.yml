@@ -1,142 +1,45 @@
-name: Build Epic+ TV webOS
-
+name: Validate Epic+ TV launcher
 on:
   push:
     branches: [main]
     paths:
       - "EpicPlus-TV-webOS/**"
       - ".github/workflows/build-epicplus-ipk.yml"
-
 permissions:
-  contents: write
-
-# Serialize all catalog writers so packages from other apps are preserved.
-concurrency:
-  group: homebrew-catalog-publish
-  cancel-in-progress: false
-
+  contents: read
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Sync latest main
-        run: git pull --rebase origin main
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          node-version: "24"
-
-      - name: Install webOS CLI
-        run: npm install --global @webos-tools/cli
-
-      - name: Build webOS IPK
+          persist-credentials: false
+      - name: Test launcher and verify canonical release
         run: |
           set -euo pipefail
-          mkdir -p dist
-          ares-package --no-minify -o dist ./EpicPlus-TV-webOS
-          find dist -maxdepth 1 -type f -name '*.ipk' -print
-          test "$(find dist -maxdepth 1 -type f -name '*.ipk' | wc -l)" -gt 0
-
-      - name: Publish IPK, manifest and Homebrew catalog
-        env:
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          APP_DIR="EpicPlus-TV-webOS"
-          APP_ID="$(python3 -c 'import json; print(json.load(open("'"$APP_DIR"'/appinfo.json"))["id"])')"
-          VERSION="$(python3 -c 'import json; print(json.load(open("'"$APP_DIR"'/appinfo.json"))["version"])')"
-          ICON_FILE="$(python3 -c 'import json; print(json.load(open("'"$APP_DIR"'/appinfo.json")).get("icon", "icon.png"))')"
-          BUILT_IPK="$(find dist -maxdepth 1 -type f -name '*.ipk' -print -quit)"
-          test -n "$BUILT_IPK"
-          IPK_NAME="${APP_ID}_${VERSION}_all.ipk"
-          cp "$BUILT_IPK" "$IPK_NAME"
-          SHA256="$(sha256sum "$IPK_NAME" | awk '{print $1}')"
-          IPK_SIZE="$(stat -c '%s' "$IPK_NAME")"
-          export APP_DIR APP_ID VERSION ICON_FILE IPK_NAME SHA256 IPK_SIZE GITHUB_REPOSITORY
-
+          node EpicPlus-TV-webOS/launcher.test.js
           python3 - <<'PY'
-          import json, os
-          owner_repo = os.environ["GITHUB_REPOSITORY"]
-          app_dir = os.environ["APP_DIR"]
-          app_id = os.environ["APP_ID"]
-          version = os.environ["VERSION"]
-          ipk_name = os.environ["IPK_NAME"]
-          sha256 = os.environ["SHA256"]
-          ipk_size = int(os.environ["IPK_SIZE"])
-          icon_file = os.environ["ICON_FILE"]
-          base = "https://raw.githubusercontent.com/" + owner_repo + "/main/"
-          with open(app_dir + "/appinfo.json", encoding="utf-8") as f:
-              app = json.load(f)
-          title = app.get("title", app_id)
-          description = app.get("appDescription", title)
-          if app_id == "com.local.epicplus.tv":
-              short = "Lanzador experimental de Chromium a pantalla completa."
-          else:
-              short = "Diagnóstico de vídeo y navegador para LG webOS."
-          icon_url = base + app_dir + "/" + icon_file
-          manifest = {
-              "id": app_id,
-              "version": version,
-              "type": "web",
-              "title": title,
-              "appDescription": description,
-              "shortDescription": short,
-              "iconUri": icon_url,
-              "sourceUrl": "https://github.com/" + owner_repo,
-              "rootRequired": False,
-              "ipkUrl": base + ipk_name,
-              "ipkHash": {"sha256": sha256},
-              "ipkSize": ipk_size
-          }
-          manifest_name = app_id + ".manifest.json"
-          with open(manifest_name, "w", encoding="utf-8") as f:
-              json.dump(manifest, f, ensure_ascii=False, indent=2)
-              f.write(chr(10))
-
-          try:
-              with open("repo.json", encoding="utf-8") as f:
-                  repo_index = json.load(f)
-          except (FileNotFoundError, json.JSONDecodeError):
-              repo_index = {}
-          packages = repo_index.get("packages", [])
-          entry = {
-              "id": app_id,
-              "title": title,
-              "iconUri": icon_url,
-              "manifestUrl": base + manifest_name,
-              "shortDescription": short
-          }
-          packages = [p for p in packages if p.get("id") != app_id]
-          packages.append(entry)
-          packages.sort(key=lambda p: p.get("title", "").lower())
-          total = len(packages)
-          repo_index["paging"] = {
-              "page": 1,
-              "count": total,
-              "maxPage": 1,
-              "itemsTotal": total
-          }
-          repo_index["packages"] = packages
-          with open("repo.json", "w", encoding="utf-8") as f:
-              json.dump(repo_index, f, ensure_ascii=False, indent=2)
-              f.write(chr(10))
+          import hashlib, io, json, pathlib, subprocess, tarfile, urllib.request
+          app=pathlib.Path('EpicPlus-TV-webOS')
+          info=json.loads((app/'appinfo.json').read_text())
+          catalog=json.loads(pathlib.Path('repo.json').read_text())
+          entry=next(x for x in catalog['packages'] if x['id']==info['id'])
+          # The paired Epic Live workflow is the only publisher of IPKs.
+          manifest_path=entry['manifestUrl'].rsplit('/',1)[1]
+          manifest=json.loads(pathlib.Path(manifest_path).read_text())
+          assert manifest['id']==info['id'] and manifest['version']==info['version']
+          assert manifest['ipkUrl'].startswith('https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/')
+          with urllib.request.urlopen(manifest['ipkUrl'],timeout=60) as response:
+              data=response.read(65536)
+          assert len(data)==manifest['ipkSize'] and hashlib.sha256(data).hexdigest()==manifest['ipkHash']['sha256']
+          package=pathlib.Path('verified-launcher.ipk')
+          package.write_bytes(data)
+          prefix='usr/palm/applications/'+info['id']+'/'
+          with tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['ar','p',str(package),'data.tar.gz'])),mode='r:gz') as f:
+              files=['app.js','appinfo.json','index.html','icon.png','largeIcon.png']
+              assert {m.name for m in f if m.isfile()}=={prefix+k for k in files}|{'usr/palm/packages/'+info['id']+'/packageinfo.json'}
+              for k in files:
+                  assert f.extractfile(prefix+k).read()==(app/k).read_bytes()
+              assert all(m.mode==(0o755 if m.isdir() else 0o644) for m in f.getmembers())
+          print('Verified canonical launcher, no duplicate publication')
           PY
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$IPK_NAME" repo.json "$APP_ID.manifest.json"
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish ${APP_ID} ${VERSION} in Homebrew catalog"
-            git push
-          fi
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: epicplus-tv-webos-ipk
-          path: "dist/*.ipk"
-          if-no-files-found: error

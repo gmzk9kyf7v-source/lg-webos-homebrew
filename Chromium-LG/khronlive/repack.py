@@ -4,7 +4,7 @@ import argparse, copy, gzip, hashlib, io, json, pathlib, re, subprocess, tarfile
 ROOT=pathlib.Path(__file__).resolve().parent
 OLD='io.github.sarahahzub.chromium'
 NEW='com.local.khronlive'
-VERSION='1.4.0'
+VERSION='1.5.0'
 SHA='613dced7405d2719acff841bb31634a1786f222d021b51f77d2fb085089b66a7'
 APP=f'usr/palm/applications/{NEW}/'
 PKG=f'usr/palm/packages/{NEW}/'
@@ -41,7 +41,7 @@ def main():
         if m.issym() or m.islnk():m.linkname=m.linkname.replace(OLD,NEW)
         if b is not None:
             if m.name==APP+'appinfo.json':
-                j=json.loads(b);j.update(id=NEW,version=VERSION,title='KhronLive',vendor='KhronLive',iconColor='#111419');b=jsonbytes(j)
+                j=json.loads(b);j.update(id=NEW,version=VERSION,title='Epic Live',vendor='Local webOS app',iconColor='#1764D9');b=jsonbytes(j)
             elif m.name==PKG+'packageinfo.json':
                 j=json.loads(b);j.update(id=NEW,version=VERSION,app=NEW);b=jsonbytes(j)
             elif m.name.startswith(APP) and m.name[len(APP):] in overlay:
@@ -53,12 +53,12 @@ def main():
     with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as inp:
         names={m.name.replace(OLD,NEW) for m in inp}
     extras=[(APP+k,v) for k,v in sorted(overlay.items()) if APP+k not in names]
-    assert all(n in {APP+'ext/tvtools/'+suffix for suffix in ('diagnostics.js','memory.js','worker-030.js','live-policy.js','live-view.js','live-view.css','backup.js','backup-ui.js','worker-040.js','worker-050.js','worker-060.js','worker-070.js','worker-080.js','worker-090.js','worker-100.js','worker-110.js','worker-120.js','worker-130.js','worker-131.js','worker-140.js','vod-retry.js','auto-vod.js')} | {APP+'browser/locales/es.pak'} for n,_ in extras),extras
+    assert all(n in {APP+'ext/tvtools/'+suffix for suffix in ('diagnostics.js','memory.js','worker-030.js','live-policy.js','live-view.js','live-view.css','backup.js','backup-ui.js','worker-040.js','worker-050.js','worker-060.js','worker-070.js','worker-080.js','worker-090.js','worker-100.js','worker-110.js','worker-120.js','worker-130.js','worker-131.js','worker-140.js','worker-150.js','vod-retry.js','auto-vod.js')} | {APP+'browser/locales/es.pak'} for n,_ in extras),extras
     data_gz=pack_tar(raw,data,extras)
     assert replaced | {n[len(APP):] for n,_ in extras} == set(overlay)
     def control(m,b):
         if b is not None and m.name.lstrip('./')=='control':
-            s=b.decode().replace(OLD,NEW).replace('Version: 1.1.26','Version: '+VERSION).replace('Maintainer: chromium-native','Maintainer: KhronLive').replace('Description: Chromium Browser (native webOS Chromium)','Description: KhronLive (native webOS Chromium; live TV profiles)')
+            s=b.decode().replace(OLD,NEW).replace('Version: 1.1.26','Version: '+VERSION).replace('Maintainer: chromium-native','Maintainer: Epic Live').replace('Description: Chromium Browser (native webOS Chromium)','Description: Epic Live (native webOS Chromium; live TV profiles)')
             b=s.encode()
         return m,b
     ctl=pack_tar(read('control.tar.gz'),control)
@@ -79,7 +79,7 @@ def main():
             if m.name==PKG+'packageinfo.json':packageinfo=json.loads(b)
     assert set(expected)<=set(got)
     assert {APP+k for k in overlay}<=set(got)
-    assert appinfo['id']==NEW and appinfo['version']==VERSION and appinfo['type']=='native'
+    assert appinfo['title']=='Epic Live' and appinfo['id']==NEW and appinfo['version']==VERSION and appinfo['type']=='native'
     assert packageinfo['id']==NEW and packageinfo['version']==VERSION
     assert got[APP+'bin/run.sh'].mode & 0o111
     assert not any('/ext/ubol' in n for n in got)
@@ -92,6 +92,6 @@ def main():
     artifact=a.out/f'{NEW}_{VERSION}_arm.ipk'
     ar_write(artifact,[('debian-binary',read('debian-binary')),('control.tar.gz',ctl),('data.tar.gz',data_gz)])
     assert subprocess.check_output(['ar','t',str(artifact)]).decode().splitlines()==['debian-binary','control.tar.gz','data.tar.gz']
-    info=dict(id=NEW,version=VERSION,architecture='arm',size=artifact.stat().st_size,sha256=digest(artifact.read_bytes()),upstreamVersion='1.1.26',upstreamSHA256=SHA,unchangedFiles=len(expected),nativeEngineUnchanged=True)
+    info=dict(id=NEW,title='Epic Live',version=VERSION,architecture='arm',size=artifact.stat().st_size,sha256=digest(artifact.read_bytes()),upstreamVersion='1.1.26',upstreamSHA256=SHA,unchangedFiles=len(expected),nativeEngineUnchanged=True)
     (a.out/'build-info.json').write_bytes(jsonbytes(info));print(json.dumps(info,indent=2))
 if __name__=='__main__':main()

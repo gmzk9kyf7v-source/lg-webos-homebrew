@@ -21,7 +21,7 @@ async function advance(n){let end=now+n;for(;;){let x=[...timers].sort((a,b)=>a[
   await advance(30000);
   const samples=()=>recorded.filter(x=>x.msg.type==="kl-live-sample");
   assert.equal(samples().length,0);
-  rectReads=qualityReads=bufferReads=seekReads=0;await advance(30000);assert.equal(qualityReads,3);assert.equal(rectReads,3);assert.equal(bufferReads,3);assert.equal(seekReads,3);assert.equal(samples().length,0);
+  rectReads=qualityReads=bufferReads=seekReads=0;await advance(30000);assert.equal(qualityReads,3);assert.equal(rectReads,3);assert.equal(bufferReads,0);assert.equal(seekReads,3);assert.equal(samples().length,0);
   // Clipped frames have no statistics reads; no recovery while hidden.
   observerFn([{isIntersecting:false,intersectionRatio:0}]);qualityReads=0;await advance(60000);assert.equal(qualityReads,0);assert.equal(samples().length,0);
   observerFn([{isIntersecting:true,intersectionRatio:1}]);await advance(40000);
@@ -38,5 +38,5 @@ async function advance(n){let end=now+n;for(;;){let x=[...timers].sort((a,b)=>a[
   v.paused=true;event("pause");v.paused=false;ctx.KLView.configure({immersive:true,autoRecovery:false,autoHidePointer:true});event("play");
   qualityReads=0;await advance(60000);assert.equal(qualityReads,0);
   v.paused=true;event("pause");assert(!classes.has("kl-pointer-hidden-040"));
-  console.log("PASS: pointer hide/restore, one geometry per visible tick, zero stable IPC, buffered recovery, offline and invisible protection");
+  console.log("PASS: pointer hide/restore, one geometry per visible tick, zero stable buffer reads/IPC, buffered recovery, offline and invisible protection");
 })().catch(err=>{console.error(err);process.exit(1)});

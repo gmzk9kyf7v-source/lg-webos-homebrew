@@ -71,20 +71,31 @@ var KLView=(function(){
     // IntersectionObserver applies ancestor clipping even for nested frames; fail closed if unavailable.
     intersecting=false;
     if(typeof IntersectionObserver==="function"){
-      io=new IntersectionObserver(entries=>{if(entries.length)intersecting=entries[entries.length-1].isIntersecting&&entries[entries.length-1].intersectionRatio>=0.5;schedulePointer();},{threshold:[0,0.5]});
+      var observedGeneration=generation;
+      io=new IntersectionObserver(entries=>{if(observedGeneration!==generation||activeVideo!==v)return;if(entries.length)intersecting=entries[entries.length-1].isIntersecting&&entries[entries.length-1].intersectionRatio>=0.5;schedulePointer();},{threshold:[0,0.5]});
       io.observe(v);
     }
     clock=setTimeout(tick,KL_SAMPLE_MS);
   }
+  // Keep the live-window start and frame counter on every sample. Read deep ranges
+  // lazily only if the unchanged policy needs them (stall or final recovery).
   function snapshot(v,r){
-    var position=v.currentTime,buffer=0,seekRoom=0,start=null,frames=null;
-    try{var ranges=v.buffered;for(var i=0,n=ranges.length;i<n;i++){var a=ranges.start(i),b=ranges.end(i);if(position>=a&&position<=b)buffer=b-position;}}catch(e){}
-    try{var ranges=v.seekable,n=ranges.length;if(n){start=ranges.start(0);for(var i=0;i<n;i++){var a=i===0?start:ranges.start(i),b=ranges.end(i);if(position>=a&&position<=b)seekRoom=b-position;}}}catch(e){}
+    var position=v.currentTime,start=null,frames=null,seek=null,n=0,buffer=null,room=null;
+    try{seek=v.seekable;n=seek.length;if(n)start=seek.start(0);}catch(e){seek=null;n=0;}
     try{var q=v.getVideoPlaybackQuality();frames=q.totalVideoFrames;}catch(e){}
     return {id:ids.get(v),position:Number.isFinite(position)?position:null,frames:Number.isFinite(frames)?frames:null,
       start:Number.isFinite(start)?start:null,infinite:v.duration===Infinity,visible:intersecting&&!!r,paused:v.paused,seeking:v.seeking,ended:v.ended,error:!!v.error,
-      recent:Date.now()-lastInput<15000,ready:v.readyState,buffer:Math.max(0,buffer),seekRoom:Math.max(0,seekRoom),
-      online:navigator.onLine!==false};
+      recent:Date.now()-lastInput<15000,ready:v.readyState,online:navigator.onLine!==false,
+      get buffer(){
+        if(buffer!==null)return buffer;
+        buffer=0;try{var ranges=v.buffered;for(var i=0,k=ranges.length;i<k;i++){var a=ranges.start(i),b=ranges.end(i);if(position>=a&&position<=b)buffer=b-position;}}catch(e){}
+        return buffer=Math.max(0,buffer);
+      },
+      get seekRoom(){
+        if(room!==null)return room;
+        room=0;try{for(var i=0;i<n;i++){var a=i===0?start:seek.start(i),b=seek.end(i);if(position>=a&&position<=b)room=b-position;}}catch(e){}
+        return room=Math.max(0,room);
+      }};
   }
   function tick(){
     clock=null;

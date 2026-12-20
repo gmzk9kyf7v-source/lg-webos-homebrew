@@ -50,20 +50,20 @@
 
   var pending=null,restoreStatus=document.getElementById("restoreStatus"),recommended=document.getElementById("recommended"),reset=document.getElementById("reset");
   function resetConfirmation(){
-    pending=null;recommended.textContent="Restaurar Directo estable";reset.textContent="Restablecer todos los ajustes de TV Tools";
+    pending=null;recommended.textContent="Restaurar Directo estable";reset.textContent="Restablecer todos los ajustes de Epic Live Tools";
   }
   async function restore(kind){
     if(!state)return;
     if(pending!==kind){resetConfirmation();pending=kind;
       if(kind==="recommended"){recommended.textContent="Confirmar Directo estable";restoreStatus.textContent="Se cambiarán solo los ajustes de rendimiento y automatización. Pulsa de nuevo para confirmar.";}
-      else {reset.textContent="Confirmar restablecimiento total";restoreStatus.textContent="Se restablecerán los ajustes de TV Tools, incluidas las listas de webs y el agente de usuario. No se borrarán los datos ni las extensiones del navegador. Pulsa de nuevo para confirmar.";}
+      else {reset.textContent="Confirmar restablecimiento total";restoreStatus.textContent="Se restablecerán los ajustes de Epic Live Tools, incluidas las listas de webs y el agente de usuario. No se borrarán los datos ni las extensiones del navegador. Pulsa de nuevo para confirmar.";}
       return;
     }
     resetConfirmation();recommended.disabled=reset.disabled=true;
     try{
       var current=await tvLoad();
       var next=kind==="recommended"?tvRestoreRecommended(current.settings):Object.assign({},TV_DEFAULTS,{disabledSites:[],desktopSites:[]});
-      await tvSave(next);state.settings=next;render();restoreStatus.textContent="Ajustes restaurados. Reinicia KhronLive si se ha cambiado el idioma o el modo ligero.";
+      await tvSave(next);state.settings=next;render();restoreStatus.textContent="Ajustes restaurados. Reinicia Epic Live si se ha cambiado el idioma o el modo ligero.";
     }catch(e){restoreStatus.textContent="No se pudieron guardar los ajustes.";}
     finally{recommended.disabled=reset.disabled=false;}
   }

@@ -211,7 +211,7 @@ if [ -x "$B/chrome" ]; then
 			done
 		done
 		[ $n = 0 ] && [ -f "$T/.started" ] && exit 0
-		[ $n = 1 ] && touch "$T/.started"
+		[ $n = 1 ] && [ ! -f "$T/.started" ] && touch "$T/.started"
 	done ) </dev/null >/dev/null 2>&1 &
 	rm -f "$T/.started"
 	# Memory guard (1.1.1): on a TV with about 250 MB free, one heavy page (a VPN sign-in, 2026-11-21) took the last
@@ -226,18 +226,41 @@ if [ -x "$B/chrome" ]; then
 	# so the loop ends with Chrome.
 	if ! grep -q 'guard=off' "$T/media.opts" 2>/dev/null; then
 		( GMB=12 GST=25 GSW=8000 GHI=100 n=0 lf= lu= lw= cool=0 near=0
+          # Reject incomplete / nonnumeric proc samples; missing is not zero free RAM.
+          uint() { case "$1" in ''|*[!0-9]*|0[0-9]*) return 1 ;; *) return 0 ;; esac; }
+          available_mb() {
+            av= total=
+            while read -r k v unit _; do
+              case "$k" in
+                MemAvailable:) [ "$unit" = kB ] && uint "$v" && av=$v ;;
+                MemTotal:) [ "$unit" = kB ] && uint "$v" && total=$v ;;
+              esac
+              [ -n "$av" ] && [ -n "$total" ] && break
+            done < "$1" || :
+            [ -n "$av" ] && [ -n "$total" ] && [ "$total" -gt 0 ] && [ "$av" -le "$total" ] || return 1
+            a=$((av / 1024))
+          }
+
 		  while sleep 1; do
 			kill -0 $$ 2>/dev/null || exit 0
-			a=0; while read -r k v _; do [ "$k" = MemAvailable: ] && { a=$((v / 1024)); break; }; done < /proc/meminfo
-			f=; while read -r k _ _ _ t; do [ "$k" = full ] && f=${t#total=}; done < /proc/pressure/memory
-			w=; while read -r k v; do [ "$k" = pswpin ] && { w=$v; break; }; done < /proc/vmstat
-			read -r u _ < /proc/uptime; u=${u%.*}${u#*.}   # centiseconds
-			s=0 sw=0
-			if [ -n "$lu" ] && [ "$u" -gt "$lu" ]; then
-				[ -n "$f" ] && [ -n "$lf" ] && s=$(( (f - lf) / ((u - lu) * 100) ))   # % of the time stalled
-				[ -n "$w" ] && [ -n "$lw" ] && sw=$(( (w - lw) * 100 / (u - lu) ))   # pages swapped in per second
-			fi
-			lf=$f lw=$w lu=$u
+            if ! available_mb /proc/meminfo; then
+              n=0 lf= lu= lw=
+              [ "$cool" -gt 0 ] && cool=$((cool - 1))
+              continue
+            fi
+            f=; while read -r k _ _ _ t; do [ "$k" = full ] && f=${t#total=}; done < /proc/pressure/memory
+            w=; while read -r k v; do [ "$k" = pswpin ] && { w=$v; break; }; done < /proc/vmstat
+            u=; read -r u _ < /proc/uptime
+            case "$u" in *.*) u=${u%.*}${u#*.} ;; *) u= ;; esac
+            uint "$u" || u=
+            uint "$f" || f=
+            uint "$w" || w=
+            s=0 sw=0
+            if [ -n "$u" ] && [ -n "$lu" ] && [ "$u" -gt "$lu" ]; then
+              [ -n "$f" ] && [ -n "$lf" ] && [ "$f" -ge "$lf" ] && s=$(( (f - lf) / ((u - lu) * 100) ))
+              [ -n "$w" ] && [ -n "$lw" ] && [ "$w" -ge "$lw" ] && sw=$(( (w - lw) * 100 / (u - lu) ))
+            fi
+            lf=$f lw=$w lu=$u
 			if [ "$a" -lt $GHI ] && { [ "$s" -ge $GST ] || [ "$sw" -ge $GSW ]; }; then n=$((n + 1)); else n=0; fi
 			[ $near -gt 0 ] && near=$((near - 1))
 			if [ $near = 0 ] && { [ "$s" -ge 10 ] || [ "$sw" -ge 4000 ]; }; then
@@ -352,12 +375,25 @@ if [ -x "$B/chrome" ]; then
 			[ -f "$T/$1" ] || return 0
 			cmp -s "$T/$1" "$CL/$1" || cp -f "$T/$1" "$CL/$1" 2>/dev/null
 		  }
+          save_tail_if_changed() {
+            [ -f "$T/$1" ] || return 0
+            # Snapshot only; never truncate a native log that may still be open.
+            # Compare before writing flash; keep the previous copy if read/write fails.
+            tail -c "$2" "$T/$1" > "$T/.lastlog-tail" 2>/dev/null || return 0
+            tail -n "$3" "$T/.lastlog-tail" > "$T/.lastlog-snapshot" 2>/dev/null || return 0
+            if ! cmp -s "$T/.lastlog-snapshot" "$CL/$1"; then
+              cp -f "$T/.lastlog-snapshot" "$CL/$1.new" 2>/dev/null &&
+                mv -f "$CL/$1.new" "$CL/$1" 2>/dev/null
+            fi
+            rm -f "$T/.lastlog-tail" "$T/.lastlog-snapshot"
+          }
 		  save() {
-			tail -n 400 "$T/browser.log" > "$CL/browser.log" 2>/dev/null; cp -f "$T/media.log" "$CL/media.log" 2>/dev/null
-			cp -f "$T/mem.txt" "$CL/mem.txt" 2>/dev/null
-			copy_small_if_changed guard.log; copy_small_if_changed session.txt; copy_small_if_changed country.txt
-		  }
-		  printf '%s KhronLive version=%s extension_refreshed=%s session_start\n' "$(date '+%F %T')" "$V" "$KL_EXT_REFRESH" > "$T/mem.txt"; m=0
+            save_tail_if_changed browser.log 131072 400
+            save_tail_if_changed media.log 262144 1500
+            copy_small_if_changed mem.txt
+            copy_small_if_changed guard.log; copy_small_if_changed session.txt; copy_small_if_changed country.txt
+          }
+		  printf '%s Epic Live version=%s extension_refreshed=%s session_start\n' "$(date '+%F %T')" "$V" "$KL_EXT_REFRESH" > "$T/mem.txt"; m=0
 		  while sleep 60; do
 			kill -0 $$ 2>/dev/null || break
 			echo "$(date '+%F %T') $(awk '/^(MemAvailable|SwapFree):/{printf "%s%s ", $1, $2}' /proc/meminfo)" >> "$T/mem.txt"

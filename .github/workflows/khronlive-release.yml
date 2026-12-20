@@ -1,4 +1,4 @@
-name: Build KhronLive 1.4.0
+name: Build Epic Live 1.5.0 and blue launcher
 on:
   push:
     branches: [chromium-lg]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: khronlive-1.4.0
+  group: khronlive-1.5.0
   cancel-in-progress: false
 jobs:
   build:
@@ -20,6 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5b2725f52608c0430373cc67d293e0450de5c877
+          path: launcher-base
           persist-credentials: false
       - name: Test overlay
         run: |
@@ -37,6 +42,7 @@ jobs:
           node tests/fault-080.js
           node tests/efficiency-090.js
           python3 tests/upgrade.py
+          python3 tests/refinement-150.py
           if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then python3 tests/hls-origin-lab.py --self-test; else echo "FFmpeg unavailable; lab HTTP test not run on this runner"; fi
           sh -n overlay/bin/run.sh
       - name: Verify upstream and package
@@ -53,9 +59,13 @@ jobs:
           python3 locale_pack.py original.ipk donor-en-US.pak donor-es.pak overlay/browser/locales/es.pak > dist/locale-info.json
           echo 'c43b53f0a550e04d534a3b48d8f18177f5f7d0640f02b4312442bba92ceb8185  overlay/browser/locales/es.pak' | sha256sum -c
           python3 repack.py original.ipk dist
+      - name: Test and package blue launcher
+        run: |
+          cp launcher/{app.js,appinfo.json,index.html,launcher.test.js,build.py,README_ES.md} "$GITHUB_WORKSPACE/launcher-base/EpicPlus-TV-webOS/"
+          python3 launcher/verify-build.py "$GITHUB_WORKSPACE/launcher-base/EpicPlus-TV-webOS" dist
       - name: Publish new prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create khronlive-v1.4.0 --target "$GITHUB_SHA" --prerelease --title "KhronLive 1.4.0" --notes-file README_ES.md dist/com.local.khronlive_1.4.0_arm.ipk dist/build-info.json dist/locale-info.json
+          gh release create khronlive-v1.5.0 --target "$GITHUB_SHA" --prerelease --title "Epic Live 1.5.0 and Epic+ TV launcher 0.6.0" --notes-file README_ES.md dist/com.local.khronlive_1.5.0_arm.ipk dist/build-info.json dist/locale-info.json dist/com.local.epicplus.tv_0.6.0_all.ipk dist/launcher-build-info.json

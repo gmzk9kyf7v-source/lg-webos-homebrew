@@ -1,0 +1,11 @@
+# Epic+ TV (web) 0.6.0 — lanzador azul de Epic Live
+
+Mismo identificador `com.local.epicplus.tv`, iconos azules originales del proyecto sin modificaciones y mismos ajustes locales (`start51`, `favorites51`). Actualiza sin desinstalar. Ahora abre exclusivamente Epic Live (`com.local.khronlive`), no Chromium original. Requiere Epic Live instalado; actualiza el navegador primero.
+
+- Inicio manual por defecto en instalaciones nuevas; se conserva el modo elegido en instalaciones existentes: manual, 2 s o cuenta atrás de 5, 10 o 15 s.
+- Pantalla completa, modo navegador, favoritos, conexión, diagnóstico y consulta del catálogo.
+- No instala otro navegador ni incorpora motor o reproductor propios.
+- El lanzador negro queda retirado del catálogo; sus archivos históricos se conservan. Puedes eliminarlo de tu televisión de forma opcional después de comprobar el azul.
+- Proyecto personal e independiente; sin afiliación oficial con el servicio ni garantía de acceso/compatibilidad universal.
+
+Pruebas: `node launcher.test.js` con catálogo de 0.6.0 y `python3 build.py`. El IPK conserva el formato original. Las funciones de navegación y reproducción dependen de Epic Live. Las pruebas locales simulan las llamadas de webOS; es necesaria la prueba en la TV.

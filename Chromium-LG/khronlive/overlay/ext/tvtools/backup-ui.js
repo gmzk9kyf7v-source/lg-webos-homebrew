@@ -4,7 +4,7 @@
   function reset(){pending=null;apply.textContent="Comprobar e importar";}
   text.oninput=reset;
   document.getElementById("backupPrepare").onclick=async function(){
-    try{var r=await tvLoad();text.value=klBackupExport(r.settings);reset();out.textContent="Copia preparada. Contiene solo ajustes de TV Tools; no contraseñas, favoritos ni extensiones.";}
+    try{var r=await tvLoad();text.value=klBackupExport(r.settings);reset();out.textContent="Copia preparada. Contiene solo ajustes de Epic Live Tools; no contraseñas, favoritos ni extensiones.";}
     catch(e){out.textContent="No se pudo preparar la copia.";}
   };
   document.getElementById("backupSave").onclick=async function(){
@@ -23,7 +23,7 @@
     apply.disabled=true;
     try{
       if(!pending||pending!==text.value){var r=await tvLoad(),preview=klBackupImport(text.value,r.settings);pending=text.value;out.textContent=preview.count+" ajustes válidos. Pulsa Confirmar para aplicarlos. No se modificarán otras extensiones ni el perfil.";apply.textContent="Confirmar importación";}
-      else {var current=await tvLoad(),next=klBackupImport(text.value,current.settings);await tvSave(next.settings);reset();out.textContent="Ajustes importados. Reinicia KhronLive si has cambiado el idioma o el modo ligero.";}
+      else {var current=await tvLoad(),next=klBackupImport(text.value,current.settings);await tvSave(next.settings);reset();out.textContent="Ajustes importados. Reinicia Epic Live si has cambiado el idioma o el modo ligero.";}
     }catch(e){reset();out.textContent="No se aplicó ningún ajuste: "+e.message;}
     finally{apply.disabled=false;}
   };

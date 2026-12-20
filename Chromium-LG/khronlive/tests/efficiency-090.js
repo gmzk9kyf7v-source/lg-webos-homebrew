@@ -3,7 +3,7 @@ const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),asse
 const EPOCH=Date.UTC(2026,11,19,10,0,0),baseMB=608,totalMB=1838,swapTotalMB=600,swapFreeMB=113;
 function make(root,config={}){
  const read=f=>fs.readFileSync(path.join(root,f),"utf8");
- let now=EPOCH,mem={availMB:baseMB,totalMB,swapTotalMB,swapFreeMB,cpuPercent:null,gpu:"unknown"};
+ let now=EPOCH,mem={sampledAt:EPOCH,availMB:baseMB,totalMB,swapTotalMB,swapFreeMB,cpuPercent:null,gpu:"unknown"};
  let settings={settingsVersion:7,profile:"live",tabLimit:0,discardMinutes:"auto",autoMonitor:true,autoRecovery:true,...config};
  let tabs=new Map(),session={},alarms=[],listeners=[],removed=[],discarded=[],calls={memoryReads:0,tabQueries:0,sessionReads:0,sessionWrites:0,sessionBytesWritten:0,alarmCreates:0};
  let fault=false,failRead=false,failQuality=false,probes=[],warnings=0;const ev={addListener(){}};
@@ -20,7 +20,7 @@ function make(root,config={}){
  function put(t){tabs.set(t.id,{active:false,pinned:false,audible:false,autoDiscardable:true,discarded:false,windowId:1,lastAccessed:now-120000,...t})}
  put({id:1,active:true,lastAccessed:now,video:{paused:false}});
  const drain=async()=>{await ctx.memorySerial;await new Promise(r=>setImmediate(r));};
- async function tick(offset,mb,extra={}){now=EPOCH+offset;mem={...mem,availMB:mb,...extra};await alarms[0]({name:"tvtools-discard"});await drain();}
+ async function tick(offset,mb,extra={}){now=EPOCH+offset;mem={...mem,sampledAt:now,availMB:mb,...extra};await alarms[0]({name:"tvtools-discard"});await drain();}
  async function send(msg){const r=await new Promise(resolve=>listeners.at(-1)(msg,{tab:{id:1},frameId:0},resolve));await drain();return r;}
  return {ctx,put,tick,send,drain,calls,session,discarded,removed,tabs,get now(){return now},set now(n){now=n},set fault(v){fault=v},set failRead(v){failRead=v},set failQuality(v){failQuality=v},probes};
 }

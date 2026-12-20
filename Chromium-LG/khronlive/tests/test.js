@@ -17,7 +17,7 @@ assert.equal(settings.tvEffective(s,true,"example.org",false,false).enabled,fals
 settings.tvApplyProfile(s,"economy");
 assert.equal(s.maxRes,720);assert.equal(s.maxBitrate,3);assert.equal(s.customUA,"custom");
 settings.tvApplyProfile(s,"quality");assert.equal(s.maxBitrate,0);assert.equal(s.pauseHidden,false);
-const ctx={console,Response,Headers,TextDecoder,TextEncoder,CustomEvent:class {constructor(type,o){this.type=type;this.detail=o?.detail}},location:{hostname:"example.org",pathname:"/"},performance:{getEntriesByType:()=>[]},localStorage:{getItem:()=>null},navigator:{mediaCapabilities:{decodingInfo:async()=>({supported:true,smooth:false,powerEfficient:false})}},document:{listeners:{},addEventListener(n,f){this.listeners[n]=f},dispatchEvent(e){this.listeners[e.type]?.(e)}},fetch:async()=>response,addEventListener(){}};
+const ctx={console,Response,Headers,TextDecoder,TextEncoder,setTimeout,clearTimeout,CustomEvent:class {constructor(type,o){this.type=type;this.detail=o?.detail}},location:{hostname:"example.org",pathname:"/"},performance:{getEntriesByType:()=>[]},localStorage:{getItem:()=>null},navigator:{mediaCapabilities:{decodingInfo:async()=>({supported:true,smooth:false,powerEfficient:false})}},document:{listeners:{},addEventListener(n,f){this.listeners[n]=f},dispatchEvent(e){this.listeners[e.type]?.(e)}},fetch:async()=>response,addEventListener(){}};
 ctx.window=ctx;ctx.top=ctx;
 let response;
 vm.createContext(ctx);

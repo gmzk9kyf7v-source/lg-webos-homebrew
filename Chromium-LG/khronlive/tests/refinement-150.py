@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile, subprocess, os, json
 root=Path(__file__).resolve().parents[1]
 s=(root/'overlay/bin/run.sh').read_text()
-guard=s[s.index('          uint() {'):s.index('\n\t\t  while sleep 1; do',s.index('          uint() {'))]
+guard=s[s.index('          uint() {'):s.index("\n\tif ! grep -q 'guard=off'",s.index('          uint() {'))]
 tail=s[s.index('copy_small_if_changed() {'):s.index('\n\t\t  printf',s.index('copy_small_if_changed() {'))]
 with tempfile.TemporaryDirectory(dir=root) as tmp:
  t=Path(tmp); p=t/'meminfo'
@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
  assert not list(flash.glob('*.new'))
  assert not list(ram.glob('.lastlog-*'))
 m=json.loads((root/'overlay/ext/tvtools/manifest.json').read_text())
-assert m['name']=='Epic Live Tools' and m['version']=='3.9.0'
+assert m['name']=='Epic Live Tools' and m['version']=='3.9.1'
 assert (root/'overlay/ext/tvtools'/m['background']['service_worker']).exists()
 assert 'KhronLive-TV-Tools' in (root/'overlay/ext/tvtools/backup.js').read_text()
 for f in ['icon.png','largeIcon.png','splash.png','ext/tvtools/icons/16.png','ext/tvtools/icons/32.png','ext/tvtools/icons/48.png','ext/tvtools/icons/128.png']:

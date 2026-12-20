@@ -5,7 +5,7 @@ var TV_GROUPS = [
   { id: "profile", title: "Perfil de reproducción", section: "browsing",
     help: "Directo estable: hasta 8 Mbps y recuperación automática. Rendimiento: 720p, 30 fps y dos pestañas cargadas. Calidad: sin límite adicional de bitrate. Ahorro: 720p, 30 fps y preferencia H.264. Personalizado: ajustes manuales.",
     options: [["live","Directo estable"],["performance","Rendimiento"],["quality","Calidad"],["economy","Ahorro"],["custom","Personalizado"]] },
-  {id:"browserLanguage",title:"Idioma de Chromium",section:"browsing",help:"Español de España o inglés. Cierra y vuelve a abrir el navegador para aplicar el idioma.",options:[["es","Español"],["en-US","English"]]},
+  {id:"browserLanguage",title:"Idioma de Epic Live",section:"browsing",help:"Español de España o inglés. Cierra y vuelve a abrir el navegador para aplicar el idioma.",options:[["es","Español"],["en-US","English"]]},
   {id:"autoHidePointer",title:"Ocultar puntero al ver vídeo",section:"browsing",help:"Oculta el puntero tras 4 s en pantalla completa. Mueve el Magic Remote o pulsa un botón para mostrarlo.",options:[[true,"Sí"],[false,"No"]]},
   {id:"immersive",title:"Pantalla completa inmersiva",section:"browsing",help:"Oculta las barras de desplazamiento de las webs en pantalla completa. El desplazamiento sigue disponible; al salir, las barras vuelven.",options:[[true,"Sí"],[false,"No"]]},
   {id:"pageDark",title:"Modo oscuro compatible",section:"browsing",help:"Solicita colores oscuros a controles y fondos compatibles; no fuerza el motor ni cambia todas las páginas.",options:[[false,"No"],[true,"Sí"]]},
@@ -118,6 +118,7 @@ function tvRender(root, state, opts) {
         b.setAttribute("aria-checked", selected ? "true" : "false");
         if (selected) b.classList.add("on");
         b.addEventListener("click", function () {
+          if (String(state.settings[g.id])===String(o[0])) return;
           if (g.id === "profile") tvApplyProfile(state.settings, o[0]);
           else {
             state.settings[g.id] = o[0];

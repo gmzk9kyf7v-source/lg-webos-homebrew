@@ -23,6 +23,8 @@ function liveCandidates(tabs,cfg,now,pressure,newTabId) {
 function liveCandidate(tabs,cfg,now,pressure,newTabId){return liveCandidates(tabs,cfg,now,pressure,newTabId)[0];}
 function readLiveMemory(j) {
   j=j||{};
+  var age=Date.now()-j.sampledAt;
+  if(!Number.isFinite(j.sampledAt)||j.sampledAt<=0||!Number.isFinite(age)||age<0||age>20000)j={};
   var n=(v,min)=>Number.isFinite(v)&&v>=min?Math.round(v):null;
   var total=n(j.swapTotalMB,0),free=n(j.swapFreeMB,0),ramTotal=n(j.totalMB,1),available=n(j.availMB,1);
   // Impossible, unverified or missing RAM values are not pressure signals; swap remains independent.

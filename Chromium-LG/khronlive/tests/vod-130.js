@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),fs=require("fs"),path=require("path"),vm=require("vm"),{webcrypto}=require("node:crypto");
 const base=path.join(__dirname,"../overlay/ext/tvtools"),read=f=>fs.readFileSync(path.join(base,f),"utf8");
-let videos=[],listeners=[],qReads=0,rangeReads=0,requests=[],responses=new Map(),onFetch=null;
+let videos=[],audios=[],listeners=[],qReads=0,rangeReads=0,requests=[],responses=new Map(),onFetch=null;
 const vod="#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXTINF:20,\n#EXT-X-BYTERANGE:2000@0\nstream.ts\n#EXT-X-ENDLIST\n";
 function response(url,body=vod,opt={}){
   return {ok:true,status:200,type:"cors",redirected:false,url,headers:{get:n=>n==="content-type"?"application/vnd.apple.mpegurl":null},
@@ -13,9 +13,10 @@ async function mockFetch(url,opt){
   let r=responses.get(url);if(r instanceof Error)throw r;
   return r||response(url);
 }
-const doc={visibilityState:"visible",addEventListener(){},dispatchEvent(){},querySelectorAll:s=>s==="video"?videos:[]};
-const win={};win.top=win;
-const ctx=vm.createContext({document:doc,window:win,location:{hostname:"test.invalid",origin:"https://test.invalid"},performance:{getEntriesByType:()=>[]},
+const events={},winEvents={};
+const doc={visibilityState:"visible",defaultView:{innerWidth:1920,innerHeight:1080,getComputedStyle:v=>v.style||{visibility:"visible",display:"block",opacity:"1"}},addEventListener(n,f){events[n]=f},removeEventListener(n,f){if(events[n]===f)delete events[n]},dispatchEvent(){},querySelectorAll:s=>s==="video"?videos:s==="audio"?audios:[]};
+const win={addEventListener(n,f){winEvents[n]=f},removeEventListener(n,f){if(winEvents[n]===f)delete winEvents[n]}};win.top=win;
+const ctx=vm.createContext({document:doc,window:win,navigator:{onLine:true},location:{hostname:"test.invalid",origin:"https://test.invalid"},performance:{getEntriesByType:()=>[]},
 chrome:{runtime:{id:"test-extension",getURL:n=>"chrome-extension://test-extension/"+n,onMessage:{addListener:f=>listeners.push(f)}},storage:{onChanged:{addListener(){}}}},
 URL,crypto:webcrypto,fetch:mockFetch,AbortController,TextDecoder,setTimeout,clearTimeout,localStorage:{getItem(){return null},setItem(){}},CustomEvent:class{},
 tvLoad:()=>new Promise(()=>{})});
@@ -28,7 +29,7 @@ function video(over={}){
     srcObject:null,mediaKeys:null,duration:20,currentTime:0,currentSrc:src,src,
     error:{code:4,message:exact},readyState:1,networkState:3,videoWidth:480,videoHeight:270,muted:false,volume:1,audioTracks:{length:1},loads:0,
     hasAttribute:n=>attributes.has(n),setAttribute:(n,val)=>attributes.set(n,val),removeAttribute:n=>attributes.delete(n),getAttribute:n=>attributes.get(n)||null,
-    querySelectorAll:()=>[],getBoundingClientRect:()=>({width:480,height:270}),
+    querySelectorAll:()=>[],getBoundingClientRect:()=>({left:0,top:0,width:480,height:270}),
     get buffered(){rangeReads++;return {length:0}},getVideoPlaybackQuality(){qReads++;return {totalVideoFrames:0,droppedVideoFrames:0}},
     load(){this.loads++},...over};
 }
@@ -43,6 +44,16 @@ let v=video();videos=[v];let s=stats();assert.equal(s.rangeOriginError,true);ass
 assert.equal(requests.length,0);
 assert.equal((await attempt(s.corsTicket,{id:"other-extension"})).started,false);
 assert.equal((await attempt(s.corsTicket)).started,true);assert.equal(v.loads,1);assert.equal(v.getAttribute("crossorigin"),"anonymous");assert.equal(v.src,src);assert.equal(v.currentSrc,src);assert.equal((await attempt(s.corsTicket)).started,false);assert.equal(stats().corsTicket,null);
+// A failed video hidden/offscreen cannot become a recovery target.
+for(const over of [
+ {style:{visibility:"hidden",display:"block",opacity:"1"}},
+ {style:{visibility:"visible",display:"block",opacity:"0"}},
+ {getBoundingClientRect:()=>({left:2500,top:1500,width:480,height:270})},
+ {getBoundingClientRect:()=>({left:1850,top:0,width:480,height:270})}
+]){v=video(over);videos=[v];assert.equal(stats().corsTicket,null);assert.equal(v.loads,0);}
+v=video();videos=[v];audios=[{paused:false}];assert.equal(stats().corsTicket,null);
+audios=[];s=stats();audios=[{paused:false}];assert.equal((await attempt(s.corsTicket)).started,false);assert.equal(v.loads,0);audios=[];
+v=video();videos=[v];s=stats();onFetch=()=>{doc.visibilityState="hidden";events.visibilitychange()};assert.equal((await attempt(s.corsTicket)).started,false);assert.equal(v.loads,0);assert(!events.visibilitychange);assert(!winEvents.pagehide);doc.visibilityState="visible";onFetch=null;
 for(const over of [
  {duration:Infinity},{duration:NaN},{error:null},{paused:false},{ended:true},{seeking:true},{currentTime:3},
  {mediaKeys:{}},{srcObject:{}},{currentSrc:"blob:sample",src:"blob:sample"},{currentSrc:"file:///video.m3u8",src:"file:///video.m3u8"},{currentSrc:"https://name:password@media.example.test/vod.m3u8",src:"https://name:password@media.example.test/vod.m3u8"},

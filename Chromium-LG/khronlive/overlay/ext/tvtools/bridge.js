@@ -95,16 +95,21 @@
   }
   // Automatic recovery uses the same lock as the manual popup. No IPC,
   // timer or media scans are added to the normal direct playback path.
-  function autoCanStart(v,src){
-    var media=getVideos();
-    if(!current||current.autoVodRetry!==true||navigator.onLine===false||document.visibilityState!=="visible"||
-       !media.includes(v)||media.some(x=>!x.paused)||media.filter(x=>KLVodRetry.source(x)).length!==1||
-       KLVodRetry.source(v)!==src)return false;
+  function otherPlayback(media){
+    if(media.some(x=>!x.paused))return true;
     var audio=Array.from(document.querySelectorAll("audio"));
     document.querySelectorAll("iframe").forEach(f=>{
       try{if(f.contentDocument)audio=audio.concat(Array.from(f.contentDocument.querySelectorAll("audio")));}catch(e){}
     });
-    return !audio.some(x=>!x.paused);
+    return audio.some(x=>!x.paused);
+  }
+  function canRetry(v,src,media){
+    return navigator.onLine!==false&&document.visibilityState==="visible"&&
+       !!v&&media.includes(v)&&!otherPlayback(media)&&
+       media.filter(x=>KLVodRetry.source(x)).length===1&&KLVodRetry.source(v)===src;
+  }
+  function autoCanStart(v,src){
+    return !!current&&current.autoVodRetry===true&&canRetry(v,src,getVideos());
   }
   var autoVod=typeof KLAutoVod!=="undefined"?KLAutoVod.install({
     enabled:()=>!!current&&current.autoVodRetry===true,
@@ -122,23 +127,28 @@
       // Only a trusted extension popup can explicitly request a one-shot reload.
       if(!sender||sender.id!==chrome.runtime.id||sender.tab||(sender.url&&sender.url!==chrome.runtime.getURL("popup.html"))){reply({started:false});return;}
       var candidate=retryCandidate;retryCandidate=null;
+      var video=candidate&&candidate.video.deref();
       function stillValid(){
         var media=getVideos(),age=candidate?Date.now()-candidate.at:Infinity;
         return !!(candidate&&msg.ticket===candidate.ticket&&age>=0&&age<=60000&&
-          media.includes(candidate.video)&&!media.some(v=>!v.paused)&&
-          media.filter(v=>KLVodRetry.source(v)).length===1&&KLVodRetry.source(candidate.video)===candidate.src);
+          canRetry(video,candidate.src,media));
       }
       if(retryBusy||!stillValid()){reply({started:false,reason:"changed"});return;}
       retryBusy=true;
+      var controller=new AbortController();
+      function hidden(){if(document.visibilityState!=="visible")controller.abort();}
+      function gone(){controller.abort();}
+      document.addEventListener("visibilitychange",hidden);
+      window.addEventListener("pagehide",gone);
       (async function(){
         try{
-          var verified=await KLVodRetry.verify(candidate.src);
+          var verified=await KLVodRetry.verify(candidate.src,controller.signal);
           if(!verified.ok){reply({started:false,reason:verified.reason});return;}
-          if(!stillValid()){reply({started:false,reason:"changed"});return;}
-          var started=KLVodRetry.retry(candidate.video,candidate.src);
+          if(controller.signal.aborted||!stillValid()){reply({started:false,reason:"changed"});return;}
+          var started=KLVodRetry.retry(video,candidate.src);
           reply({started:started,reason:started?null:"changed"});
         }catch(e){reply({started:false,reason:"unavailable"});}
-        finally{retryBusy=false;}
+        finally{document.removeEventListener("visibilitychange",hidden);window.removeEventListener("pagehide",gone);retryBusy=false;}
       })();
       return true;
     }
@@ -164,10 +174,10 @@
     if(eligible){
       media=media||getVideos();
       if(retryBusy)reason="busy";
-      else if(media.some(x=>!x.paused))reason="playing";
+      else if(otherPlayback(media))reason="playing";
       else if(media.filter(x=>KLVodRetry.source(x)).length!==1)reason="ambiguous";
       else{
-        ticket=retryTicket();if(ticket)retryCandidate={video:v,src:eligible,ticket:ticket,at:Date.now()};
+        ticket=typeof WeakRef==="function"?retryTicket():null;if(ticket)retryCandidate={video:new WeakRef(v),src:eligible,ticket:ticket,at:Date.now()};
         else reason="unavailable";
       }
     }

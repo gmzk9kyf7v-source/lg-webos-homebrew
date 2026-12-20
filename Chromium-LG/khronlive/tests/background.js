@@ -10,7 +10,7 @@ const chrome={
  tabs:{query:async()=>queried,get:async id=>current.get(id),sendMessage:async(id,msg)=>{assert.equal(msg.type,"khronlive-discard-probe");return video},discard:async id=>discarded.push(id),onCreated:event},
  windows:{onFocusChanged:event,get:async()=>({focused:true,state:"fullscreen"})},alarms:{create(){},onAlarm:{addListener:f=>alarms.push(f)}},declarativeNetRequest:{updateDynamicRules:async()=>{}}
 };
-const ctx=vm.createContext({chrome,console,fetch:async(url)=>({json:async()=>url.endsWith('mem.json')?{availMB:mb,totalMB:1837,swapTotalMB:600,swapFreeMB:113}:{}}),importScripts(...files){for(const f of files)vm.runInContext(read(f),ctx)},Date:class extends Date{static now(){return fakeNow}},URL,setTimeout,clearTimeout});
+const ctx=vm.createContext({chrome,console,fetch:async(url)=>({json:async()=>url.endsWith('mem.json')?{sampledAt:fakeNow,availMB:mb,totalMB:1837,swapTotalMB:600,swapFreeMB:113}:{}}),importScripts(...files){for(const f of files)vm.runInContext(read(f),ctx)},Date:class extends Date{static now(){return fakeNow}},URL,setTimeout,clearTimeout});
 vm.runInContext(read('bg.js'),ctx);
 (async()=>{
 settingsData={settings:{settingsVersion:3,uaMode:"tv"}};

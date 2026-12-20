@@ -2,9 +2,9 @@
 'use strict';
 const $=id=>document.getElementById(id), menu=$('menu'),panel=$('panel');
 const portal='https://epictvparaiphone.top/iphone/', browser='com.local.khronlive';
-const version='0.6.0',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
+const version='0.6.1',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
 const defaults={mode:0,delay:5,full:true}, modes=['Manual','Cuenta atrás','Rápido'];
-let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0;
+let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0,acceptedHandoff=false;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){return false;}}
 let prefs=read('start51',defaults), favorites=read('favorites51',[]);
@@ -33,10 +33,10 @@ function home(){
 function launch(url,full){
  stop();if(pending||Date.now()-lastOK<1000)return;
  if(typeof window.PalmServiceBridge!=='function'){last='Interfaz de webOS no disponible';say(last);return;}
- const id=++seq,t=Date.now();pending=true;attempts++;say('Abriendo Epic Live…');
+ const id=++seq,t=Date.now();acceptedHandoff=false;pending=true;attempts++;say('Abriendo Epic Live…');
  function finish(s,ok){
   if(id!==seq||!pending)return;
-  clearTimeout(wait);pending=false;bridge=null;if(ok)lastOK=Date.now();
+  clearTimeout(wait);pending=false;bridge=null;if(ok){lastOK=Date.now();acceptedHandoff=true;}
   last=s+' · '+(Date.now()-t)+' ms';say(last);
  }
  wait=setTimeout(()=>finish('Sin respuesta de webOS. Pulsa de nuevo para reintentar.'),10000);
@@ -74,10 +74,12 @@ function query(path,out,done){
  };
  try{x.open('GET',root+path+'?t='+Date.now());x.timeout=8000;x.send();}catch(e){fail();}
 }
-function manifestPath(r){
- const item=r.packages.find(p=>p.id==='com.local.epicplus.tv');
+function manifestPath(r,id='com.local.epicplus.tv'){
+ const item=r.packages.find(p=>p.id===id);
+ if(!item||typeof item.manifestUrl!=='string')throw Error();
  const path=item.manifestUrl.slice(root.length);
- if(item.manifestUrl!==root+path||!/^com\.local\.epicplus\.tv(_\d+\.\d+\.\d+)?\.manifest\.json$/.test(path))throw Error();
+ if(item.manifestUrl!==root+path||
+   path!==id+'.manifest.json'&&!new RegExp('^'+id.replace(/\./g,'\\.')+'_[0-9]+\\.[0-9]+\\.[0-9]+\\.manifest\\.json$').test(path))throw Error();
  return path;
 }
 function show(id,edit=false){
@@ -158,17 +160,24 @@ function show(id,edit=false){
    if(path.includes('_')&&path!=='com.local.epicplus.tv_'+r.version+'.manifest.json')throw Error();
    if(r.id!=='com.local.epicplus.tv'||!/^\d+\.\d+\.\d+$/.test(r.version))throw Error();
    const parts=r.version.split('.').map(Number),here=version.split('.').map(Number),i=parts.findIndex((v,j)=>v!==here[j]);
-   out.textContent='Instalada '+version+' · Catálogo '+r.version+'. '+(i>=0&&parts[i]>here[i]?'Actualiza desde Homebrew Channel.':'No se detectan versiones posteriores.');
+   const launchStatus='Lanzador instalado '+version+' · Catálogo '+r.version+'. '+(i>=0&&parts[i]>here[i]?'Actualiza desde Homebrew Channel.':'No se detectan versiones posteriores.');
+   let browserPath;
+   try{browserPath=manifestPath(catalog,browser);}catch(e){out.textContent=launchStatus+' Epic Live: no se pudo consultar.';return;}
+   query(browserPath,out,b=>{
+     if(b.id!==browser||!/^\d+\.\d+\.\d+$/.test(b.version)||
+       (browserPath.includes('_')&&browserPath!==browser+'_'+b.version+'.manifest.json'))throw Error();
+     out.textContent=launchStatus+' Epic Live en catálogo: '+b.version+'. Actualiza primero el navegador.';
+   });
    });
   });action('Volver a consultar',check);check();
  }else if(id==='diag'){
   node('p','Interfaz de webOS · '+(typeof window.PalmServiceBridge==='function'?'Disponible':'No disponible'));
   node('p','Aperturas solicitadas · '+attempts+' — '+last);
   node('p','El resultado indica si webOS aceptó la solicitud. La reproducción depende del portal.');
-  node('p','TV Tools · Resolución Auto o 1080p, máximo 3 pestañas y modo Lite en Auto.');
+  node('p','Para comprobar el vídeo y la memoria, abre Epic Live Tools dentro del navegador.');
  }else{
   node('p','Epic+ TV (web) '+version+' · '+innerWidth+' × '+innerHeight+' píxeles de interfaz · '+navigator.language);
-  const v=document.createElement('video');node('p','Motor del lanzador · MSE '+(window.MediaSource?'disponible':'no detectado')+' · MP4 H.264 '+(v.canPlayType('video/mp4; codecs="avc1.42E01E"')?'compatible según el navegador':'sin confirmar'));
+  node('p','El lanzador no reproduce vídeo ni utiliza un motor multimedia propio.');
   node('p','La barra de navegación depende del estado de Epic Live. Usa el botón azul para abrir Configuración.');
  }
  action('Volver',home);panel.querySelector('button').focus();
@@ -191,7 +200,7 @@ document.addEventListener('keydown',e=>{
  const next=(!active&&Math.abs(step)===1)?i-i%2+(i%2+step+2)%2:(i+step+controls.length)%controls.length; controls[next].focus();
 });
 // webOS may deliver relaunch before the launcher becomes visible.
-let needsStart=true, returning=false, leftForBrowser=false;
+let needsStart=true, returning=false;
 function foreground(){
  if(document.hidden)return;
  refreshClock();
@@ -201,13 +210,14 @@ function foreground(){
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
   clearTimeout(minute);clearTimeout(wait);stop();cancelNetwork();returning=true;
-  leftForBrowser=pending||Date.now()-lastOK<1500;
+  const leftForBrowser=pending||acceptedHandoff;
+  acceptedHandoff=false;
   if(!leftForBrowser)needsStart=true;
   // A return from Epic Live alone must not trigger an automatic reopening loop.
   if(pending){seq++;pending=false;bridge=null;last='El lanzador pasó a segundo plano';}
  }else foreground();
 });
-document.addEventListener('webOSRelaunch',()=>{needsStart=true;foreground();});
+document.addEventListener('webOSRelaunch',()=>{acceptedHandoff=false;needsStart=true;foreground();});
 document.addEventListener('webOSLaunch',foreground);
 foreground();
 }());

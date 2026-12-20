@@ -21,7 +21,7 @@ for(const html of [popup,options])for(const m of html.matchAll(/<script src="([^
 const button={disabled:false,focus(){},addEventListener(n,f){this.click=f}},out={textContent:""},trial={hidden:true},retry={addEventListener(n,f){this.click=f}},document={getElementById:id=>({stats:button,statsout:out,corsTrial:trial,corsRetry:retry}[id]),activeElement:button};
 const errorSample={videoId:1,width:1920,height:1080,paused:true,ready:1,networkState:3,errorCode:4,rangeOriginError:true,muted:false,volume:100,audioTracks:1,corsTicket:"test-ticket",buffer:0,position:0,total:null,dropped:null};
 let samples=0,retries=0,answer={started:true};
-const d=vm.createContext({document,chrome:{tabs:{query:async()=>[{id:1}],sendMessage:async(id,msg)=>{assert.equal(id,1);if(msg.type==="khronlive-vod-cors"){retries++;assert.equal(msg.ticket,"test-ticket");return answer}samples++;return errorSample}},runtime:{getURL:n=>n}},fetch:async()=>({json:async()=>({availMB:390,swapFreeMB:0,swapTotalMB:600})}),setTimeout,Date});
+const d=vm.createContext({document,chrome:{tabs:{query:async()=>[{id:1}],sendMessage:async(id,msg)=>{assert.equal(id,1);if(msg.type==="khronlive-vod-cors"){retries++;assert.equal(msg.ticket,"test-ticket");return answer}samples++;return errorSample}},runtime:{getURL:n=>n}},fetch:async()=>({json:async()=>({sampledAt:Date.now(),totalMB:1838,availMB:390,swapFreeMB:0,swapTotalMB:600})}),setTimeout,Date});
 for(const f of ["memory.js","diagnostics.js"])vm.runInContext(read(f),d);
 (async()=>{
  await button.click();

@@ -9,9 +9,9 @@ async function environment(over={}){
   let body=vod,fetchMode="cors",defer=null,observers=[];
   function on(map,n,f){(map[n]||(map[n]=[])).push(f);}
   function emit(type,ev={},map=events){for(const f of map[type]||[])f({type,isTrusted:true,...ev});}
-  const doc={visibilityState:"visible",addEventListener(n,f){on(events,n,f)},dispatchEvent(){},
+  const doc={visibilityState:"visible",defaultView:{innerWidth:1920,innerHeight:1080,getComputedStyle:v=>v.style||{visibility:"visible",display:"block",opacity:"1"}},addEventListener(n,f){on(events,n,f)},removeEventListener(n,f){events[n]=(events[n]||[]).filter(x=>x!==f)},dispatchEvent(){},
     querySelectorAll(s){scans++;return s==="video"?videos:s==="audio"?audios:[]}};
-  const win={addEventListener(n,f){on(winEvents,n,f)}};win.top=over.frame?{}:win;
+  const win={addEventListener(n,f){on(winEvents,n,f)},removeEventListener(n,f){winEvents[n]=(winEvents[n]||[]).filter(x=>x!==f)}};win.top=over.frame?{}:win;
   const navigator={onLine:true};
   class Observer{
     constructor(fn){this.fn=fn;this.stopped=false;observers.push(this);}

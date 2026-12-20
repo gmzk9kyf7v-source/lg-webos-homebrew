@@ -224,9 +224,6 @@ if [ -x "$B/chrome" ]; then
 	# renderer's tabs show "Aw, Snap!" and can be reloaded; the TV keeps working. Kills, and near misses (at most one line
 	# per 5 s), go to $T/guard.log. media.opts "guard=off" turns it off. $$ becomes Chrome's pid after the exec below,
 	# so the loop ends with Chrome.
-	if ! grep -q 'guard=off' "$T/media.opts" 2>/dev/null; then
-		( GMB=12 GST=25 GSW=8000 GHI=100 n=0 lf= lu= lw= cool=0 near=0
-          # Reject incomplete / nonnumeric proc samples; missing is not zero free RAM.
           uint() { case "$1" in ''|*[!0-9]*|0[0-9]*) return 1 ;; *) return 0 ;; esac; }
           available_mb() {
             av= total=
@@ -240,6 +237,10 @@ if [ -x "$B/chrome" ]; then
             [ -n "$av" ] && [ -n "$total" ] && [ "$total" -gt 0 ] && [ "$av" -le "$total" ] || return 1
             a=$((av / 1024))
           }
+
+	if ! grep -q 'guard=off' "$T/media.opts" 2>/dev/null; then
+		( GMB=12 GST=25 GSW=8000 GHI=100 n=0 lf= lu= lw= cool=0 near=0
+          # Reject incomplete / nonnumeric proc samples; missing is not zero free RAM.
 
 		  while sleep 1; do
 			kill -0 $$ 2>/dev/null || exit 0
@@ -318,13 +319,15 @@ if [ -x "$B/chrome" ]; then
 	# below 100 MB available. Chrome's extension API (system.memory) reports MemFree + Cached on Linux, about 1 GB on a
 	# 1.2 GB TV that has 150 MB available, so this loop writes MemAvailable, MemTotal and swap capacity/free every 5 s to $T/mem.json (RAM, written to a
 	# temporary file and renamed), and $EXT/mem.json links to it.
+	rm -f "$T/mem.json" "$T/mem.json.tmp"
 	ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null
 	( while sleep 5; do
 		kill -0 $$ 2>/dev/null || exit 0
 		a=null; mt=null; st=null; sf=null
-	while read -r k v _; do
+	while read -r k v unit _; do
+		[ "$unit" = kB ] || continue
 		case "$k" in MemAvailable:|MemTotal:|SwapTotal:|SwapFree:) ;; *) continue ;; esac
-		case "$v" in ''|*[!0-9]*) continue ;; esac
+		uint "$v" || continue
 		case "$k" in
 			MemAvailable:) a=$((v / 1024)) ;;
 			MemTotal:) mt=$((v / 1024)) ;;
@@ -336,7 +339,8 @@ if [ -x "$B/chrome" ]; then
 	cpu=null # CPU history measured externally on Mac
 	gpu=unknown; [ "$CN_GPU" = off ] && gpu=off
 	[ -n "$CN_GPU" ] && [ "$CN_GPU" != off ] && gpu=enabled
-	echo "{\"availMB\": $a, \"totalMB\": $mt, \"swapTotalMB\": $st, \"swapFreeMB\": $sf, \"cpuPercent\": $cpu, \"gpu\": \"$gpu\"}" > "$T/mem.json.tmp" && mv -f "$T/mem.json.tmp" "$T/mem.json"
+	sampled=$(date +%s); if uint "$sampled" && [ "$sampled" != 0 ]; then sampled=${sampled}000; else sampled=null; fi
+	echo "{\"sampledAt\": ${sampled}, \"availMB\": $a, \"totalMB\": $mt, \"swapTotalMB\": $st, \"swapFreeMB\": $sf, \"cpuPercent\": $cpu, \"gpu\": \"$gpu\"}" > "$T/mem.json.tmp" && mv -f "$T/mem.json.tmp" "$T/mem.json"
 	  done ) </dev/null >/dev/null 2>&1 &
 	# GPU check: the launcher sets CN_GPU=off on TVs where its GPU check fails; Chrome then draws in software.
 	GPU_OFF=; [ "$CN_GPU" = off ] && GPU_OFF=--disable-gpu
@@ -388,6 +392,10 @@ if [ -x "$B/chrome" ]; then
             rm -f "$T/.lastlog-tail" "$T/.lastlog-snapshot"
           }
 		  save() {
+            # Measure RAM log sizes during the existing snapshot only; no truncation.
+            for log in browser.log media.log; do
+                [ -f "$T/$log" ] && bytes=$(stat -c %s "$T/$log" 2>/dev/null) && printf '%s %s bytes=%s\n' "$(date '+%F %T')" "$log" "$bytes" >> "$T/mem.txt"
+            done
             save_tail_if_changed browser.log 131072 400
             save_tail_if_changed media.log 262144 1500
             copy_small_if_changed mem.txt
@@ -430,8 +438,8 @@ if [ -x "$B/chrome" ]; then
 	done
 	grep -q 'js=lite' "$T/media.opts" 2>/dev/null && LITE_SET=on
 	grep -q 'js=full' "$T/media.opts" 2>/dev/null && LITE_SET=off
-	FREE=0; while read -r k v _; do [ "$k" = MemAvailable: ] && { FREE=$((v / 1024)); break; }; done < /proc/meminfo
-	LOWMEM=false; [ "$FREE" -lt 200 ] && LOWMEM=true
+	FREE=null; LOWMEM=false
+	if available_mb /proc/meminfo; then FREE=$a; [ "$FREE" -lt 200 ] && LOWMEM=true; fi
 	# a media.opts override sets TV Tools' page tweaks too (its Auto follows "lowmem"), so js=lite / js=full switch
 	# both parts of lite mode (before: js=full left the page tweaks to free memory, tests were not comparable)
 	grep -q 'js=lite' "$T/media.opts" 2>/dev/null && LOWMEM=true

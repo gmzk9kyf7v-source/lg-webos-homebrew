@@ -37,7 +37,20 @@ var KLVodRetry=(function(){
       if(!["http:","https:"].includes(url.protocol)||url.username||url.password||url.hash||!/\.m3u8$/i.test(url.pathname))return no("not-hls");
       if(tried.get(v)===url.href)return no("tried");
       if(!rangeError(v)&&![3,4].includes(v.error.code))return no("other-error");
-      var r=v.getBoundingClientRect();if(!(r.width>=160&&r.height>=90))return no("hidden");
+      // Inspect a failed candidate only, never scan geometry during healthy live.
+      function visible(el){
+        var w=el.ownerDocument.defaultView,r=el.getBoundingClientRect();
+        if(!w||!r||![r.left,r.top,r.width,r.height,w.innerWidth,w.innerHeight].every(Number.isFinite))return false;
+        var style=w.getComputedStyle(el);
+        if(style.display==="none"||style.visibility!=="visible"||Number(style.opacity)===0)return false;
+        return Math.min(r.left+r.width,w.innerWidth)-Math.max(r.left,0)>=160&&
+               Math.min(r.top+r.height,w.innerHeight)-Math.max(r.top,0)>=90;
+      }
+      if(!visible(v))return no("hidden");
+      // The manual diagnostic may inspect one same-origin iframe. Require it
+      // to be visible too. Cross-origin inaccessible frames remain untouched.
+      var frame=v.ownerDocument.defaultView.frameElement;
+      if(frame&&!visible(frame))return no("hidden");
       return {reason:null,src:url.href,early:early};
     }catch(e){return no("inaccessible");}
   }

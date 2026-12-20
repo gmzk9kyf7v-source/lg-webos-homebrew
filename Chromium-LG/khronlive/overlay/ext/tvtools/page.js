@@ -30,34 +30,42 @@
     var cached = localStorage.getItem(KEY);
     if (cached) cfg = Object.assign(cfg, JSON.parse(cached));
   } catch (e) { /* no storage here: defaults */ }
-  // Turned off for this site (cached from the last visit): leave the page completely untouched.
-  // Keep the configuration listener alive after a site preference changes.
+  // Keep the native navigator descriptors in Desktop mode, even after a
+  // delayed bridge update. Install the compatibility getters only when needed.
+  var uaOriginals=null;
+  function syncUA(){
+    var NP=window.Navigator&&Navigator.prototype;
+    if(!NP)return;
+    if(!cfg.ua){
+      if(uaOriginals){
+        for(var name in uaOriginals){
+          var entry=uaOriginals[name],d=Object.getOwnPropertyDescriptor(NP,name);
+          if(d&&d.get===entry.get)try{Object.defineProperty(NP,name,entry.original);}catch(e){}
+        }
+        uaOriginals=null;
+      }
+      return;
+    }
+    if(uaOriginals)return;
+    uaOriginals={};
+    ["userAgent","appVersion","userAgentData"].forEach(function(name){
+      var d=Object.getOwnPropertyDescriptor(NP,name);
+      if(!d||!d.get||!d.configurable)return;
+      var getter=function(){
+        if(!cfg.ua)return d.get.call(this);
+        if(name==="userAgent")return cfg.ua;
+        if(name==="appVersion")return cfg.ua.replace(/^Mozilla\//,"");
+        return undefined;
+      };
+      try{Object.defineProperty(NP,name,{configurable:true,enumerable:d.enumerable,get:getter});
+        uaOriginals[name]={original:d,get:getter};}catch(e){}
+    });
+  }
+  syncUA();
   document.addEventListener("tvtools-config", function (ev) {
-    try { cfg = Object.assign(cfg, JSON.parse(ev.detail)); } catch (e) {}
+    try { var before=cfg.ua;cfg=Object.assign(cfg,JSON.parse(ev.detail));if(before!==cfg.ua)syncUA(); } catch(e){}
   });
   document.dispatchEvent(new CustomEvent("tvtools-hello"));
-
-  // USER AGENT: the network requests get it from a declarativeNetRequest rule (bg.js); scripts read it here.
-  // With a TV or custom user agent, navigator.userAgentData is hidden so sites go by the user agent string.
-  (function () {
-    var NP = window.Navigator && Navigator.prototype;
-    if (!NP || !cfg.ua) return;   // Desktop version: Chromium's own navigator, unchanged
-    var dUA = Object.getOwnPropertyDescriptor(NP, "userAgent");
-    var dAV = Object.getOwnPropertyDescriptor(NP, "appVersion");
-    var dUD = Object.getOwnPropertyDescriptor(NP, "userAgentData");
-    if (dUA && dUA.get) {
-      Object.defineProperty(NP, "userAgent", { configurable: true, enumerable: dUA.enumerable,
-        get: function () { return cfg.ua || dUA.get.call(this); } });
-    }
-    if (dAV && dAV.get) {
-      Object.defineProperty(NP, "appVersion", { configurable: true, enumerable: dAV.enumerable,
-        get: function () { return cfg.ua ? cfg.ua.replace(/^Mozilla\//, "") : dAV.get.call(this); } });
-    }
-    if (dUD && dUD.get) {
-      Object.defineProperty(NP, "userAgentData", { configurable: true, enumerable: dUD.enumerable,
-        get: function () { return cfg.ua ? undefined : dUD.get.call(this); } });
-    }
-  })();
 
   // A challenge or error page (Cloudflare's interstitial is a 403/503 on the site's own URL): no other changes.
   try {
@@ -220,18 +228,29 @@
   function readManifest(r) {
     var reader;
     try { reader = r.clone().body.getReader(); } catch(e) { return Promise.resolve(null); }
-    var decoder = new TextDecoder(), size = 0, text = "";
-    function stop() { try { reader.cancel().catch(function(){}); } catch(e) {} return null; }
-    function next() {
-      return reader.read().then(function(x) {
-        if (x.done) return text + decoder.decode();
-        size += x.value.byteLength;
-        if (size > 1048576) return stop();
-        text += decoder.decode(x.value,{stream:true});
-        return next();
-      },stop);
-    }
-    return next();
+    return new Promise(function(resolve){
+      var decoder=new TextDecoder(),size=0,text="",done=false;
+      // Only the optional inspection is timed; the original fetch/response is
+      // not aborted. A slow or oversized clone fails open without filtering.
+      var timer=setTimeout(function(){finish(null,true);},1500);
+      function finish(value,cancel){
+        if(done)return;done=true;clearTimeout(timer);
+        if(cancel)try{Promise.resolve(reader.cancel()).catch(function(){});}catch(e){}
+        text="";resolve(value);
+      }
+      function next(){
+        if(done)return;
+        Promise.resolve().then(function(){return reader.read();}).then(function(x){
+          if(done)return;
+          if(x.done){finish(text+decoder.decode(),false);return;}
+          size+=x.value.byteLength;
+          if(size>1048576){finish(null,true);return;}
+          text+=decoder.decode(x.value,{stream:true});
+          next();
+        }).catch(function(){finish(null,true);});
+      }
+      next();
+    });
   }
 
   // fetch()

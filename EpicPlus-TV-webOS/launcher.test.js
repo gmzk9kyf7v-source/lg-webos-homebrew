@@ -27,7 +27,7 @@ let h=boot();h.tick(60000);assert.equal(h.calls.length,0);h.key(40);h.key(40);as
 h.els.prefs.onclick();h.btn(0);
 for(let delay of [5,10,15]){
  h=boot();h.tick(delay*1000-1);assert.equal(h.calls.length,0);h.key(39);h.tick(30000);assert.equal(h.calls.length,0);
- h=boot();h.tick(delay*1000);assert.equal(h.calls.length,1);assert.equal(h.calls[0].body.params.fullscreen,true);
+ h=boot();h.tick(delay*1000);assert.equal(h.calls.length,1);assert.equal(h.calls[0].body.params.fullscreen,true);assert.equal(h.calls[0].body.id,'com.local.khronlive');
  h=boot();h.els.prefs.onclick();h.btn(1);
 }
 h.btn(0);h=boot();h.tick(2000);assert.equal(h.calls.length,1);
@@ -66,11 +66,12 @@ h.btn(2);assert.equal(JSON.parse(storage.get('favorites51')).length,1);h.btn(2);
 assert(!/flecha|Reactivar teclado/i.test(src+html));
 h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/Comprobación 1/);h.btn(1);assert.match(h.els.panel.children[1].textContent,/Comprobación 2/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.5\.4/);
+h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.6\.0/);
 h=boot(false,true);for(const id of ['net','update']){h.els[id].onclick();assert.match(h.els.panel.children[1].textContent,/No se pudo/)}
 h=boot();delete h.ctx.window.PalmServiceBridge;h.key(404);assert.match(h.els.status.textContent,/no disponible/);
 h=boot();h.key(404);h.calls[0].reply('oops');assert.match(h.els.status.textContent,/no válida/);
 h=boot();h.ctx.localStorage.setItem=()=>{throw Error()};h.key(406);h.btn(0);assert.match(h.els.status.textContent,/temporal/);
 storage.set('favorites51',JSON.stringify(Array.from({length:12},(_,i)=>'https://example.org/'+i)));
 h=boot();h.key(405);h.btn(0);assert.match(h.els.status.textContent,/Quita/);h.btn(1);assert.equal(h.calls[0].body.params.target,'https://example.org/0');
-console.log('PASS launcher, timers, lifecycle, controls, favorites, draft, catalog, connection, failures');
+assert(!src.includes('io.github.sarahahzub.chromium'));
+console.log('PASS Epic Live launcher, timers, lifecycle, controls, favorites, draft, catalog, connection, failures');

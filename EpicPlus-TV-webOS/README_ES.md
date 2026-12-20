@@ -1,13 +1,11 @@
-# Epic+ TV (web) 0.5.4
+# Epic+ TV (web) 0.6.0 — lanzador azul de Epic Live
 
-El lanzador conserva los ajustes y favoritos de la 0.5.3. Inicio manual de fábrica. En Configuración, pulsa Inicio para alternar Manual, Cuenta atrás (5, 10 o 15 segundos) y Rápido (2 segundos). Se aplica al siguiente arranque o relanzamiento explícito de webOS. El botón rojo cancela la espera. Mover el puntero ya no la cancela. Al volver directamente de Chromium sin un nuevo evento de relanzamiento se intenta evitar un bucle de aperturas.
+Mismo identificador `com.local.epicplus.tv`, iconos azules originales del proyecto sin modificaciones y mismos ajustes locales (`start51`, `favorites51`). Actualiza sin desinstalar. Ahora abre exclusivamente Epic Live (`com.local.khronlive`), no Chromium original. Requiere Epic Live instalado; actualiza el navegador primero.
 
-En Favoritos, elige Añadir enlace para crear un campo de texto. Prueba con ThinQ abierto. Si el móvil no muestra el teclado, vuelve a abrir ThinQ con el campo activo o usa el teclado del televisor. Volver conserva el borrador en memoria hasta que guardes, descartes o cierres el proceso. Quitar pide confirmación. Se admiten hasta 12 enlaces HTTPS sin credenciales de hasta 1024 caracteres.
+- Inicio manual por defecto en instalaciones nuevas; se conserva el modo elegido en instalaciones existentes: manual, 2 s o cuenta atrás de 5, 10 o 15 s.
+- Pantalla completa, modo navegador, favoritos, conexión, diagnóstico y consulta del catálogo.
+- No instala otro navegador ni incorpora motor o reproductor propios.
+- El lanzador negro queda retirado del catálogo; sus archivos históricos se conservan. Puedes eliminarlo de tu televisión de forma opcional después de comprobar el azul.
+- Proyecto personal e independiente; sin afiliación oficial con el servicio ni garantía de acceso/compatibilidad universal.
 
-Actualizaciones sigue el mismo manifiesto que Homebrew Channel. El reloj se detiene en segundo plano.
-
-Conexión consulta el catálogo GitHub al entrar y muestra el número de comprobación y su hora si tiene éxito. Medir velocidad abre Fast.com en Chromium. El menú ya no tiene la opción Continuar sesión.
-
-Teclas de color si webOS las entrega: rojo para menú, verde para abrir, amarillo para favoritos y azul para configuración. El acceso al portal y la reproducción siguen dependiendo de Chromium y del servicio.
-
-Ejecutar node launcher.test.js y python3 build.py en esta carpeta. Validación simulada, pendiente de prueba con televisor y teléfono.
+Pruebas: `node launcher.test.js` con catálogo de 0.6.0 y `python3 build.py`. El IPK conserva el formato original. Las funciones de navegación y reproducción dependen de Epic Live. Las pruebas locales simulan las llamadas de webOS; es necesaria la prueba en la TV.

@@ -1,0 +1,16 @@
+{
+  "id": "com.local.epicplus.tv",
+  "version": "0.6.0",
+  "type": "web",
+  "title": "Epic+ TV (web)",
+  "appDescription": "Lanzador de Epic Live a pantalla completa con inicio manual, temporizador, favoritos y diagnóstico. Requiere Epic Live instalado. Actualiza sin desinstalar.",
+  "shortDescription": "Lanzador azul: abre Epic Live; conserva favoritos y ajustes.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.0/com.local.epicplus.tv_0.6.0_all.ipk",
+  "ipkHash": {
+    "sha256": "6ea528e1e96869394e1568708ef62f5e914137acecbed08abe99c8a70a5185ff"
+  },
+  "ipkSize": 9238
+}

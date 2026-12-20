@@ -1,8 +1,8 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id), menu=$('menu'),panel=$('panel');
-const portal='https://epictvparaiphone.top/iphone/', browser='io.github.sarahahzub.chromium';
-const version='0.5.4',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
+const portal='https://epictvparaiphone.top/iphone/', browser='com.local.khronlive';
+const version='0.6.0',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
 const defaults={mode:0,delay:5,full:true}, modes=['Manual','Cuenta atrás','Rápido'];
 let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}
@@ -33,7 +33,7 @@ function home(){
 function launch(url,full){
  stop();if(pending||Date.now()-lastOK<1000)return;
  if(typeof window.PalmServiceBridge!=='function'){last='Interfaz de webOS no disponible';say(last);return;}
- const id=++seq,t=Date.now();pending=true;attempts++;say('Abriendo Chromium…');
+ const id=++seq,t=Date.now();pending=true;attempts++;say('Abriendo Epic Live…');
  function finish(s,ok){
   if(id!==seq||!pending)return;
   clearTimeout(wait);pending=false;bridge=null;if(ok)lastOK=Date.now();
@@ -44,11 +44,11 @@ function launch(url,full){
   bridge=new window.PalmServiceBridge();
   bridge.onservicecallback=raw=>{
    try{const r=JSON.parse(raw);if(r.returnValue===true)finish('webOS aceptó la apertura',true);
-   else finish('Comprueba la instalación de Chromium. Código '+String(r.errorCode||'desconocido').slice(0,40));}
+   else finish('Comprueba la instalación de Epic Live. Código '+String(r.errorCode||'desconocido').slice(0,40));}
    catch(e){finish('Respuesta de webOS no válida. Vuelve a intentarlo.');}
   };
   bridge.call('luna://com.webos.applicationManager/launch',JSON.stringify({id:browser,params:url?{target:url,fullscreen:full}:{}}));
- }catch(e){finish('Error al abrir Chromium. Vuelve a intentarlo.');}
+ }catch(e){finish('Error al abrir Epic Live. Vuelve a intentarlo.');}
 }
 function start(){
  home();if(!prefs.mode||document.hidden)return;
@@ -140,7 +140,7 @@ function show(id,edit=false){
   });
  }else if(id==='net'){
   const out=node('p','');out.setAttribute('role','status');
-  node('p','La prueba de velocidad se abre en Chromium y consume datos.');
+  node('p','La prueba de velocidad se abre en Epic Live y consume datos.');
   action('Medir velocidad en Fast.com',()=>launch('https://fast.com/es/',false));
   let checks=0;
   function check(){
@@ -169,7 +169,7 @@ function show(id,edit=false){
  }else{
   node('p','Epic+ TV (web) '+version+' · '+innerWidth+' × '+innerHeight+' píxeles de interfaz · '+navigator.language);
   const v=document.createElement('video');node('p','Motor del lanzador · MSE '+(window.MediaSource?'disponible':'no detectado')+' · MP4 H.264 '+(v.canPlayType('video/mp4; codecs="avc1.42E01E"')?'compatible según el navegador':'sin confirmar'));
-  node('p','La barra de navegación depende del estado de Chromium. Usa el botón azul para abrir Configuración.');
+  node('p','La barra de navegación depende del estado de Epic Live. Usa el botón azul para abrir Configuración.');
  }
  action('Volver',home);panel.querySelector('button').focus();
 }
@@ -203,7 +203,7 @@ document.addEventListener('visibilitychange',()=>{
   clearTimeout(minute);clearTimeout(wait);stop();cancelNetwork();returning=true;
   leftForBrowser=pending||Date.now()-lastOK<1500;
   if(!leftForBrowser)needsStart=true;
-  // A return from Chromium alone must not trigger an automatic reopening loop.
+  // A return from Epic Live alone must not trigger an automatic reopening loop.
   if(pending){seq++;pending=false;bridge=null;last='El lanzador pasó a segundo plano';}
  }else foreground();
 });

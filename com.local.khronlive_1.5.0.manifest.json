@@ -1,0 +1,16 @@
+{
+  "id": "com.local.khronlive",
+  "version": "1.5.0",
+  "type": "native",
+  "title": "Epic Live",
+  "appDescription": "Antes KhronLive. Navegador independiente basado en WebOS-Chromium 1.1.26. Lecturas de búfer solo ante necesidad, protección de memoria validada, copias de registros limitadas, recuperación HLS conservada y nuevo icono azul Play. Mismo ID y perfil; actualización sin desinstalar. Pruebas automatizadas completadas; pendiente de validar en LG real.",
+  "shortDescription": "Refinamiento de directo, HLS bajo demanda y nuevo icono azul Play.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive/icon-1.5.0.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/chromium-lg/Chromium-LG/khronlive",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.0/com.local.khronlive_1.5.0_arm.ipk",
+  "ipkHash": {
+    "sha256": "245e507beba63f6ae85929607d7c9715e3cb7113fe070b401d540ed36b56f989"
+  },
+  "ipkSize": 118622912
+}

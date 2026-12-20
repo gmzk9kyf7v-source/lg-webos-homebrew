@@ -10,8 +10,8 @@
       "id": "com.local.khronlive",
       "title": "Epic Live",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive/icon-1.5.0.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_1.5.3.manifest.json",
-      "shortDescription": "HLS, protección RAM y ajustes fiables."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_1.5.4.manifest.json",
+      "shortDescription": "Optimización HLS, fluidez y trabajo auxiliar."
     },
     {
       "id": "com.local.epicplus.tv",

@@ -1,5 +1,11 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const src=fs.readFileSync(__dirname+'/app.js','utf8'),html=fs.readFileSync(__dirname+'/index.html','utf8');
+const catalog=JSON.parse(fs.readFileSync(__dirname+'/../repo.json','utf8'));
+const browserEntry=catalog.packages.find(p=>p.id==='com.local.khronlive');
+assert(browserEntry);
+const browserManifestPath=browserEntry.manifestUrl.split('/').pop();
+const browserManifest=JSON.parse(fs.readFileSync(__dirname+'/../'+browserManifestPath,'utf8'));
+assert.equal(browserManifest.id,'com.local.khronlive');assert.match(browserManifest.version,/^\d+\.\d+\.\d+$/);
 const storage=new Map();
 function boot(hidden=false,offline=false){
  const events={},els={},calls=[],timers=new Map();let now=50000,num=0;
@@ -71,10 +77,10 @@ h.btn(2);assert.equal(JSON.parse(storage.get('favorites51')).length,1);h.btn(2);
 assert(!/flecha|Reactivar teclado/i.test(src+html));
 h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/Comprobación 1/);h.btn(1);assert.match(h.els.panel.children[1].textContent,/Comprobación 2/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.6\.3/);assert.match(h.els.panel.children[1].textContent,/Epic Live en catálogo: 1\.5\.3/);
+h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.6\.3/);assert(h.els.panel.children[1].textContent.includes('Epic Live en catálogo: '+browserManifest.version));
 h=boot();
 const XHR=h.ctx.XMLHttpRequest;
-h.ctx.XMLHttpRequest=class extends XHR{send(){if(this.url.includes('khronlive_1.5.3'))return this.onerror();super.send()}};
+h.ctx.XMLHttpRequest=class extends XHR{send(){if(this.url.includes(browserManifestPath))return this.onerror();super.send()}};
 h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Lanzador instalado 0\.6\.3/);assert.match(h.els.panel.children[1].textContent,/Epic Live: no se pudo consultar/);
 h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error()}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/No se pudo consultar/);
 h=boot(false,true);for(const id of ['net','update']){h.els[id].onclick();assert.match(h.els.panel.children[1].textContent,/No se pudo/)}

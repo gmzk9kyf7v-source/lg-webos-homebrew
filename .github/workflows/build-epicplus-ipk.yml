@@ -27,7 +27,7 @@ jobs:
           info=json.loads((app/'appinfo.json').read_text())
           catalog=json.loads(pathlib.Path('repo.json').read_text())
           entry=next(x for x in catalog['packages'] if x['id']==info['id'])
-          # The paired Epic Live workflow is the only publisher of IPKs.
+          # The canonical release is independently versioned; browser-only updates retain the launcher IPK.
           manifest_path=entry['manifestUrl'].rsplit('/',1)[1]
           manifest=json.loads(pathlib.Path(manifest_path).read_text())
           assert manifest['id']==info['id'] and manifest['version']==info['version']
@@ -46,7 +46,7 @@ jobs:
               assert all(m.mode==(0o755 if m.isdir() else 0o644) for m in f.getmembers())
           print('Verified canonical launcher, no duplicate publication')
           PY
-      - name: Verify published Epic Live IPK and paired catalog
+      - name: Verify published Epic Live IPK and independent catalog
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -59,7 +59,9 @@ jobs:
           launch_manifest=json.loads(pathlib.Path(launcher['manifestUrl'].rsplit('/',1)[1]).read_text())
           assert manifest['id']==browser['id'] and browser['manifestUrl'].endswith(browser['id']+'_'+manifest['version']+'.manifest.json')
           assert launch_manifest['id']==launcher['id'] and launcher['manifestUrl'].endswith(launcher['id']+'_'+launch_manifest['version']+'.manifest.json')
-          assert manifest['ipkUrl'].rsplit('/',1)[0]==launch_manifest['ipkUrl'].rsplit('/',1)[0]
+          # A browser-only release must not replace the independently released launcher.
+          assert launch_manifest['ipkUrl'].startswith('https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v')
+          assert launch_manifest['ipkUrl'].endswith('/'+launch_manifest['id']+'_'+launch_manifest['version']+'_all.ipk')
           assert manifest['ipkUrl']=='https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v'+manifest['version']+'/'+manifest['id']+'_'+manifest['version']+'_arm.ipk'
           size=0; digest=hashlib.sha256(); package=pathlib.Path('verified-browser.ipk')
           with urllib.request.urlopen(manifest['ipkUrl'],timeout=120) as response, package.open('wb') as out:

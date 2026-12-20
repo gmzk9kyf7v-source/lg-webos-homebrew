@@ -1,10 +1,13 @@
-name: Validate Epic+ TV launcher
+name: Validate Epic Live and Epic+ TV catalog
 on:
   push:
     branches: [main]
     paths:
       - "EpicPlus-TV-webOS/**"
       - ".github/workflows/build-epicplus-ipk.yml"
+      - "repo.json"
+      - "com.local.khronlive_*.manifest.json"
+      - "com.local.epicplus.tv*.manifest.json"
 permissions:
   contents: read
 jobs:
@@ -42,4 +45,38 @@ jobs:
                   assert f.extractfile(prefix+k).read()==(app/k).read_bytes()
               assert all(m.mode==(0o755 if m.isdir() else 0o644) for m in f.getmembers())
           print('Verified canonical launcher, no duplicate publication')
+          PY
+      - name: Verify published Epic Live IPK and paired catalog
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, pathlib, subprocess, tarfile, tempfile, urllib.request
+          catalog=json.loads(pathlib.Path('repo.json').read_text())
+          assert len(catalog['packages'])==len({x['id'] for x in catalog['packages']})==catalog['paging']['itemsTotal']
+          browser=next(x for x in catalog['packages'] if x['id']=='com.local.khronlive')
+          launcher=next(x for x in catalog['packages'] if x['id']=='com.local.epicplus.tv')
+          manifest=json.loads(pathlib.Path(browser['manifestUrl'].rsplit('/',1)[1]).read_text())
+          launch_manifest=json.loads(pathlib.Path(launcher['manifestUrl'].rsplit('/',1)[1]).read_text())
+          assert manifest['id']==browser['id'] and browser['manifestUrl'].endswith(browser['id']+'_'+manifest['version']+'.manifest.json')
+          assert launch_manifest['id']==launcher['id'] and launcher['manifestUrl'].endswith(launcher['id']+'_'+launch_manifest['version']+'.manifest.json')
+          assert manifest['ipkUrl'].rsplit('/',1)[0]==launch_manifest['ipkUrl'].rsplit('/',1)[0]
+          assert manifest['ipkUrl']=='https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v'+manifest['version']+'/'+manifest['id']+'_'+manifest['version']+'_arm.ipk'
+          size=0; digest=hashlib.sha256(); package=pathlib.Path('verified-browser.ipk')
+          with urllib.request.urlopen(manifest['ipkUrl'],timeout=120) as response, package.open('wb') as out:
+              while chunk:=response.read(1024*1024):
+                  size+=len(chunk)
+                  assert size<=manifest['ipkSize']
+                  digest.update(chunk);out.write(chunk)
+          assert size==manifest['ipkSize'] and digest.hexdigest()==manifest['ipkHash']['sha256']
+          assert subprocess.check_output(['ar','t',str(package)]).decode().splitlines()==['debian-binary','control.tar.gz','data.tar.gz']
+          prefix='usr/palm/applications/'+manifest['id']+'/'
+          with tempfile.TemporaryFile() as data:
+              subprocess.run(['ar','p',str(package),'data.tar.gz'],stdout=data,check=True)
+              data.seek(0)
+              with tarfile.open(fileobj=data,mode='r:gz') as archive:
+                  appinfo=json.load(archive.extractfile(prefix+'appinfo.json'))
+                  packageinfo=json.load(archive.extractfile('usr/palm/packages/'+manifest['id']+'/packageinfo.json'))
+          assert appinfo['id']==packageinfo['id']==manifest['id'] and appinfo['version']==packageinfo['version']==manifest['version']
+          assert appinfo['type']=='native'
+          print('Verified both published packages and matching catalog')
           PY

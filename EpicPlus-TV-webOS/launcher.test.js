@@ -23,7 +23,7 @@ function boot(hidden=false,offline=false){
  function tick(d){let end=now+d;for(;;){let item=[...timers].sort((a,b)=>a[1].at-b[1].at).find(([,e])=>e.at<=end);if(!item)break;timers.delete(item[0]);now=item[1].at;item[1].f()}now=end}
  return {timers,ctx,els,events,calls,doc,tick,key:k=>events.keydown({keyCode:k,target:doc.activeElement,preventDefault(){}}),btn:i=>els.panel.querySelectorAll()[i].onclick()};
 }
-let h=boot();h.tick(60000);assert.equal(h.calls.length,0);h.key(40);h.key(40);assert.equal(h.doc.activeElement,h.els.prefs);
+let h=boot();assert(html.includes('<span>0.6.2</span>'));h.doc.activeElement=null;h.key(37);assert.equal(h.doc.activeElement,h.els.open);h.tick(60000);assert.equal(h.calls.length,0);h.key(40);h.key(40);assert.equal(h.doc.activeElement,h.els.prefs);
 h.els.prefs.onclick();h.btn(0);
 for(let delay of [5,10,15]){
  h=boot();h.tick(delay*1000-1);assert.equal(h.calls.length,0);h.key(39);h.tick(30000);assert.equal(h.calls.length,0);
@@ -71,7 +71,12 @@ h.btn(2);assert.equal(JSON.parse(storage.get('favorites51')).length,1);h.btn(2);
 assert(!/flecha|Reactivar teclado/i.test(src+html));
 h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/Comprobación 1/);h.btn(1);assert.match(h.els.panel.children[1].textContent,/Comprobación 2/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.6\.1/);assert.match(h.els.panel.children[1].textContent,/Epic Live en catálogo: 1\.5\.1/);
+h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.6\.2/);assert.match(h.els.panel.children[1].textContent,/Epic Live en catálogo: 1\.5\.2/);
+h=boot();
+const XHR=h.ctx.XMLHttpRequest;
+h.ctx.XMLHttpRequest=class extends XHR{send(){if(this.url.includes('khronlive_1.5.2'))return this.onerror();super.send()}};
+h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Lanzador instalado 0\.6\.2/);assert.match(h.els.panel.children[1].textContent,/Epic Live: no se pudo consultar/);
+h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error()}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/No se pudo consultar/);
 h=boot(false,true);for(const id of ['net','update']){h.els[id].onclick();assert.match(h.els.panel.children[1].textContent,/No se pudo/)}
 h=boot();delete h.ctx.window.PalmServiceBridge;h.key(404);assert.match(h.els.status.textContent,/no disponible/);
 h=boot();h.key(404);h.calls[0].reply('oops');assert.match(h.els.status.textContent,/no válida/);

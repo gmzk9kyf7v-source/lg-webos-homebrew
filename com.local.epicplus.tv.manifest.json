@@ -1,16 +1,16 @@
 {
   "id": "com.local.epicplus.tv",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "type": "web",
   "title": "Epic+ TV (web)",
-  "appDescription": "Lanzador azul de Epic Live a pantalla completa con inicio manual o temporizador, favoritos, diagnóstico y versiones del catálogo. Corrige el retorno tras una apertura lenta. Requiere Epic Live instalado. Actualiza sin desinstalar.",
-  "shortDescription": "Lanzador azul para Epic Live: retorno corregido, favoritos conservados.",
+  "appDescription": "Lanzador azul para Epic Live. Corrige el número de versión visible, el foco del mando y los fallos parciales de consulta del catálogo. Conserva favoritos y preferencias. Requiere Epic Live instalado. Actualiza sin desinstalar.",
+  "shortDescription": "Lanzador azul: foco, versión y consulta del catálogo corregidos.",
   "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
   "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-webOS",
   "rootRequired": false,
-  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.1/com.local.epicplus.tv_0.6.1_all.ipk",
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.2/com.local.epicplus.tv_0.6.2_all.ipk",
   "ipkHash": {
-    "sha256": "4c0b27b499cb4b9acee4e7d467778cfa995c6cb52a2ee038682e2dc2d286dfad"
+    "sha256": "b4572244201dd2451766a5f99dba3208986e39e02cbe687fd4b0b29194485156"
   },
-  "ipkSize": 9322
+  "ipkSize": 9396
 }

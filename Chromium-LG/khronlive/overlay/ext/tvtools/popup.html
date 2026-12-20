@@ -28,6 +28,10 @@
   <section class="card"><h2>Diagnóstico de vídeo</h2>
     <button id="stats">Comprobar vídeo ahora</button>
     <div class="help" id="statsout" role="status">Consulta manual. Para mediciones prolongadas utiliza Resource Monitor en el Mac.</div>
+    <div id="corsTrial" hidden>
+      <p class="help">Prueba HLS autorizada: solicita CORS anónimo con el reproductor actual. Reinicia solo el vídeo fallido; no cambia las protecciones. Si no funciona, recarga la página.</p>
+      <button id="corsRetry">Reintentar HLS autorizado (prueba)</button>
+    </div>
   </section>
   <div id="groups"></div>
   <div class="links"><button id="more">Todos los ajustes</button></div>

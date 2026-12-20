@@ -78,8 +78,8 @@ var KLView=(function(){
   }
   function snapshot(v,r){
     var position=v.currentTime,buffer=0,seekRoom=0,start=null,frames=null;
-    try{for(var i=0;i<v.buffered.length;i++)if(position>=v.buffered.start(i)&&position<=v.buffered.end(i))buffer=v.buffered.end(i)-position;}catch(e){}
-    try{if(v.seekable.length){start=v.seekable.start(0);for(var i=0;i<v.seekable.length;i++)if(position>=v.seekable.start(i)&&position<=v.seekable.end(i))seekRoom=v.seekable.end(i)-position;}}catch(e){}
+    try{var ranges=v.buffered;for(var i=0,n=ranges.length;i<n;i++){var a=ranges.start(i),b=ranges.end(i);if(position>=a&&position<=b)buffer=b-position;}}catch(e){}
+    try{var ranges=v.seekable,n=ranges.length;if(n){start=ranges.start(0);for(var i=0;i<n;i++){var a=i===0?start:ranges.start(i),b=ranges.end(i);if(position>=a&&position<=b)seekRoom=b-position;}}}catch(e){}
     try{var q=v.getVideoPlaybackQuality();frames=q.totalVideoFrames;}catch(e){}
     return {id:ids.get(v),position:Number.isFinite(position)?position:null,frames:Number.isFinite(frames)?frames:null,
       start:Number.isFinite(start)?start:null,infinite:v.duration===Infinity,visible:intersecting&&!!r,paused:v.paused,seeking:v.seeking,ended:v.ended,error:!!v.error,

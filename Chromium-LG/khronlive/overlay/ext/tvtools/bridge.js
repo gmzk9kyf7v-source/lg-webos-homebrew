@@ -72,26 +72,65 @@
     if (v.muted && r.width < 320 && r.height < 180 && !(ua && ua.isActive)) v.pause();
   }
 
-  var videoIds=new WeakMap(),nextVideoId=0;
-  chrome.runtime.onMessage.addListener(function (msg, sender, reply) {
-    if (!msg || msg.type !== "khronlive-stats") return;
-    var v = typeof KLView!=="undefined"&&KLView.visibleVideo?KLView.visibleVideo():null;
-    if(!v){
-      var media = Array.from(document.querySelectorAll("video"));
-      document.querySelectorAll("iframe").forEach(function (f) {
-        try { if (f.contentDocument) media = media.concat(Array.from(f.contentDocument.querySelectorAll("video"))); } catch (e) {}
-      });
-      // Existing preference: playing first, then largest. Only scan if no active view video.
-      media.sort(function(a,b) { return Number(b.paused) * -1 + Number(a.paused) || b.videoWidth*b.videoHeight-a.videoWidth*a.videoHeight; });
-      v=media[0];
+  var videoIds=new WeakMap(),nextVideoId=0,retryCandidate=null;
+  function getVideos(){
+    var media=Array.from(document.querySelectorAll("video"));
+    document.querySelectorAll("iframe").forEach(function(f){
+      try{if(f.contentDocument)media=media.concat(Array.from(f.contentDocument.querySelectorAll("video")));}catch(e){}
+    });
+    return media;
+  }
+  function pickVideo(media){
+    // Preserve playing-first, then largest, with stable DOM order on ties.
+    var best=null,area=0;
+    for(var v of media){
+      var size=v.videoWidth*v.videoHeight;
+      if(!best||Number(v.paused)<Number(best.paused)||(v.paused===best.paused&&size>area)){best=v;area=size;}
     }
-    if (!v) { reply(null); return; }
-    var buf = 0, q = null;
-    try { for (var i=0;i<v.buffered.length;i++) if (v.currentTime>=v.buffered.start(i) && v.currentTime<=v.buffered.end(i)) buf=v.buffered.end(i)-v.currentTime; } catch(e) {}
-    try { if (v.getVideoPlaybackQuality) q = v.getVideoPlaybackQuality(); } catch(e) {}
+    return best;
+  }
+  function retryTicket(){
+    try{return Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,"0")).join("");}catch(e){return null;}
+  }
+  chrome.runtime.onMessage.addListener(function (msg, sender, reply) {
+    if(!msg)return;
+    if(msg.type==="khronlive-discard-probe"){
+      // Same candidate scope as the old probe, but no geometry, frame or range reads.
+      var media=getVideos();
+      reply(media.length?{paused:!media.some(v=>!v.paused)}:null);return;
+    }
+    if(msg.type==="khronlive-vod-cors"){
+      // Only a trusted extension popup can explicitly request a one-shot reload.
+      if(!sender||sender.id!==chrome.runtime.id||sender.tab||(sender.url&&sender.url!==chrome.runtime.getURL("popup.html"))){reply({started:false});return;}
+      var candidate=retryCandidate;retryCandidate=null;
+      var media=getVideos();
+      if(!candidate||msg.ticket!==candidate.ticket||Date.now()-candidate.at>60000||Date.now()<candidate.at||
+         media.some(v=>!v.paused)||media.filter(v=>KLVodRetry.source(v)).length!==1||!media.includes(candidate.video)){
+        reply({started:false});return;
+      }
+      reply({started:KLVodRetry.retry(candidate.video,candidate.src)});return;
+    }
+    if(msg.type!=="khronlive-stats")return;
+    retryCandidate=null;
+    var media=null,v=typeof KLView!=="undefined"&&KLView.visibleVideo?KLView.visibleVideo():null;
+    if(!v){media=getVideos();v=pickVideo(media);}
+    if(!v){reply(null);return;}
+    var buf=0,q=null;
+    try{var ranges=v.buffered;for(var i=0,n=ranges.length;i<n;i++){var a=ranges.start(i),b=ranges.end(i);if(v.currentTime>=a&&v.currentTime<=b)buf=b-v.currentTime;}}catch(e){}
+    try{if(v.getVideoPlaybackQuality)q=v.getVideoPlaybackQuality();}catch(e){}
     if(!videoIds.has(v))videoIds.set(v,++nextVideoId);
-    reply({videoId:videoIds.get(v),width:v.videoWidth,height:v.videoHeight,paused:v.paused,ready:v.readyState,networkState:Number.isInteger(v.networkState)?v.networkState:null,errorCode:v.error&&Number.isInteger(v.error.code)&&v.error.code>=1&&v.error.code<=4?v.error.code:null,rangeOriginError:!!(v.error&&typeof v.error.message==="string"&&v.error.message.includes("Range requests are not allowed for cross-origin content")),buffer:Math.round(buf*10)/10,
-      position:Number.isFinite(v.currentTime)?v.currentTime:null,total:q?q.totalVideoFrames:null,dropped:q?q.droppedVideoFrames:null});
+    var eligible=KLVodRetry.source(v),ticket=null;
+    if(eligible){
+      media=media||getVideos();
+      if(!media.some(x=>!x.paused)&&media.filter(x=>KLVodRetry.source(x)).length===1){
+        ticket=retryTicket();if(ticket)retryCandidate={video:v,src:eligible,ticket:ticket,at:Date.now()};
+      }
+    }
+    var trackCount=null;
+    try{if(v.audioTracks&&Number.isInteger(v.audioTracks.length))trackCount=v.audioTracks.length;}catch(e){}
+    reply({videoId:videoIds.get(v),width:v.videoWidth,height:v.videoHeight,paused:v.paused,ready:v.readyState,networkState:Number.isInteger(v.networkState)?v.networkState:null,errorCode:v.error&&Number.isInteger(v.error.code)&&v.error.code>=1&&v.error.code<=4?v.error.code:null,rangeOriginError:KLVodRetry.rangeError(v),buffer:Math.round(buf*10)/10,
+      position:Number.isFinite(v.currentTime)?v.currentTime:null,total:q?q.totalVideoFrames:null,dropped:q?q.droppedVideoFrames:null,
+      muted:v.muted===true,volume:Number.isFinite(v.volume)?Math.round(v.volume*100):null,audioTracks:trackCount,corsTicket:ticket});
   });
   function applyLite(on) {
     on = on && current.profile !== "live";

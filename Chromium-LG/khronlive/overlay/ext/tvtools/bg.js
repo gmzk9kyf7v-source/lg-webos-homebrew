@@ -6,13 +6,23 @@ importScripts("settings.js", "memory.js");
 // run.sh writes hw.json next to this file: {"hardware": true} when the TV's hardware decoder is in use, plus
 // "h264": true when it decodes only H.264 (webOS 4, NDL API 1), and "lowmem" / "freeMB": whether the TV had less than
 // 200 MB free when the browser started (Lite mode "Auto" is then on) and how much.
+async function klStoreHardwareFlags(values) {
+  // On mature profiles the worker can restart frequently. Avoid redundant persistent writes.
+  var changed=values;
+  try {
+    var old=await chrome.storage.local.get(Object.keys(values));
+    changed=Object.fromEntries(Object.entries(values).filter(([key,value])=>old[key]!==value));
+  }catch(e){} // if the read failed, keep the previous full-write fallback
+  if(Object.keys(changed).length)await chrome.storage.local.set(changed);
+}
 fetch(chrome.runtime.getURL("hw.json"))
   .then(function (r) { return r.json(); })
   .then(function (j) {
-    return chrome.storage.local.set({ hardware: j.hardware !== false, hwH264: j.h264 === true, lowMem: j.lowmem === true,
-                                      freeMB: typeof j.freeMB === "number" ? j.freeMB : null });
+    return klStoreHardwareFlags({ hardware: j.hardware !== false, hwH264: j.h264 === true, lowMem: j.lowmem === true,
+                                  freeMB: typeof j.freeMB === "number" ? j.freeMB : null });
   })
-  .catch(function () { return chrome.storage.local.set({ hardware: true, hwH264: false, lowMem: false, freeMB: null }); });
+  .catch(function () { return klStoreHardwareFlags({ hardware: true, hwH264: false, lowMem: false, freeMB: null }); })
+  .catch(function(e){console.warn("TV Tools: hardware flags",e);});
 
 // USER AGENT for network requests (page.js covers navigator.userAgent). One dynamic rule: the TV or custom user
 // agent on every request, except to and from the sites set to "desktop version". Client hints that would still say
@@ -119,7 +129,7 @@ async function tryDiscard(id) {
   try {
     var t=await chrome.tabs.get(id);
     if(!canDiscard(t))return "skip";
-    var probe=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-stats"},{frameId:0}),350);
+    var probe=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-discard-probe"},{frameId:0}),350);
     // Distinguish an explicit "no video" response from a timeout, missing receiver or malformed answer.
     if(!probe.ok||(probe.value!==null&&(!probe.value||probe.value.paused!==true)))return "skip";
     t=await chrome.tabs.get(id);if(!canDiscard(t))return "skip";

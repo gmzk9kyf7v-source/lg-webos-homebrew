@@ -3,11 +3,11 @@ const base=path.join(__dirname,'../overlay/ext/tvtools');
 const read=f=>fs.readFileSync(path.join(base,f),'utf8');
 let fakeNow=Date.now();
 let storageReads=[],storageWrites=[];
-let discarded=[],settingsData={},queried=[],current=new Map(),session={},mb=200,video=null,alarms=[],msgs=[];
+let localWrites=[],discarded=[],settingsData={},queried=[],current=new Map(),session={},mb=200,video=null,alarms=[],msgs=[];
 const event={addListener(){}};
 const chrome={
- runtime:{getURL:n=>'chrome-extension://test/'+n,onMessage:{addListener:f=>msgs.push(f)},onStartup:event},storage:{local:{get:async()=>settingsData,set:async()=>{}},session:{get:async k=>{const keys=Array.isArray(k)?k:[k];storageReads.push([...keys]);return Object.fromEntries(keys.map(x=>[x,session[x]]));},set:async data=>{storageWrites.push(Object.keys(data));Object.assign(session,data)}},onChanged:event},
- tabs:{query:async()=>queried,get:async id=>current.get(id),sendMessage:async()=>video,discard:async id=>discarded.push(id),onCreated:event},
+ runtime:{getURL:n=>'chrome-extension://test/'+n,onMessage:{addListener:f=>msgs.push(f)},onStartup:event},storage:{local:{get:async()=>settingsData,set:async data=>{localWrites.push({...data});Object.assign(settingsData,data)}},session:{get:async k=>{const keys=Array.isArray(k)?k:[k];storageReads.push([...keys]);return Object.fromEntries(keys.map(x=>[x,session[x]]));},set:async data=>{storageWrites.push(Object.keys(data));Object.assign(session,data)}},onChanged:event},
+ tabs:{query:async()=>queried,get:async id=>current.get(id),sendMessage:async(id,msg)=>{assert.equal(msg.type,"khronlive-discard-probe");return video},discard:async id=>discarded.push(id),onCreated:event},
  windows:{onFocusChanged:event,get:async()=>({focused:true,state:"fullscreen"})},alarms:{create(){},onAlarm:{addListener:f=>alarms.push(f)}},declarativeNetRequest:{updateDynamicRules:async()=>{}}
 };
 const ctx=vm.createContext({chrome,console,fetch:async(url)=>({json:async()=>url.endsWith('mem.json')?{availMB:mb,totalMB:1837,swapTotalMB:600,swapFreeMB:113}:{}}),importScripts(...files){for(const f of files)vm.runInContext(read(f),ctx)},Date:class extends Date{static now(){return fakeNow}},URL,setTimeout,clearTimeout});
@@ -76,5 +76,14 @@ chrome.storage.session.set=async()=>{throw Error("unavailable")};
 await ctx.sessionWriteMany({fallbackA:1,fallbackB:2});let fallback=await ctx.sessionReadMany(["fallbackA","fallbackB"]);
 assert.equal(fallback.fallbackA,1);assert.equal(fallback.fallbackB,2);
 chrome.storage.session.get=getSession;chrome.storage.session.set=setSession;
+// Only changed hardware keys are synchronized on worker wake.
+await new Promise(r=>setImmediate(r));
+settingsData={hardware:true,hwH264:false,lowMem:false,freeMB:300};localWrites=[];
+await ctx.klStoreHardwareFlags({hardware:true,hwH264:false,lowMem:false,freeMB:300});
+assert.equal(localWrites.length,0);
+await ctx.klStoreHardwareFlags({hardware:true,hwH264:false,lowMem:false,freeMB:299});
+assert.deepEqual(localWrites,[{freeMB:299}]);
+await ctx.klStoreHardwareFlags({hardware:true,hwH264:false,lowMem:false,freeMB:299});
+assert.equal(localWrites.length,1);
 console.log("PASS: rollback preferences, memory hysteresis, discard cooldown, active/pinned/audible/playing protection, no periodic video telemetry, preserved session budget");
 })().catch(err=>{console.error(err);process.exit(1)});

@@ -65,6 +65,11 @@ var TV_GROUPS = [
   }
 ];
 
+// Hide rarely used presets in the compact menu without modifying saved profiles.
+function tvVisibleOptions(group,settings,opts){
+  if(!opts.compact||group.id!=="profile")return group.options;
+  return group.options.filter(o=>["live","economy","custom",settings.profile].includes(o[0]));
+}
 function tvAutoText(id, hw, h264hw, lowMem, freeMB, settings) {
   h264hw = hw && h264hw === true;
   if (id === "discardMinutes") {
@@ -106,7 +111,7 @@ function tvRender(root, state, opts) {
       var seg = tvEl("div", "seg");
       seg.setAttribute("role", "radiogroup");
       seg.setAttribute("aria-label", g.title);
-      g.options.forEach(function (o) {
+      tvVisibleOptions(g,state.settings,opts).forEach(function (o) {
         var b = tvEl("button", "opt", o[1]);
         var selected = String(state.settings[g.id]) === String(o[0]);
         b.setAttribute("role", "radio");

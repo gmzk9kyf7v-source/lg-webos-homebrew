@@ -397,6 +397,16 @@ async function klRecordQuality(sample,now,pending,initial){
   var value=klQualityBucket(start,sample.quality,sample.timing,current);
   if(pending)pending.klQualityCurrent=value;else await sessionWrite("klQualityCurrent",value);
 }
+// Same-tab frame requests arriving together share one lookup; discard immediately after settlement.
+var klFullscreenPending=new Map();
+function klFullscreenState(tabId){
+  if(klFullscreenPending.has(tabId))return klFullscreenPending.get(tabId);
+  var p=Promise.resolve().then(async()=>{
+    var t=await chrome.tabs.get(tabId),w=await chrome.windows.get(t.windowId);
+    return {fullscreen:w.state==="fullscreen"};
+  }).finally(()=>{if(klFullscreenPending.get(tabId)===p)klFullscreenPending.delete(tabId);});
+  klFullscreenPending.set(tabId,p);return p;
+}
 var KL_FRESH_MS=75000;
 async function klActivePlayback(tabs,record){
   try{
@@ -445,7 +455,7 @@ chrome.runtime.onMessage.addListener(function(msg,sender,reply){
         });
         decision(false);return;
       }
-      if(msg.type==="kl-fullscreen"){var t=await chrome.tabs.get(sender.tab.id),w=await chrome.windows.get(t.windowId);reply({fullscreen:w.state==="fullscreen"});return;}
+      if(msg.type==="kl-fullscreen"){reply(await klFullscreenState(sender.tab.id));return;}
       var sample=klCleanSample(msg.sample);if(!sample){decision(false);return;}
       await queueMemory(async function(){
         try{

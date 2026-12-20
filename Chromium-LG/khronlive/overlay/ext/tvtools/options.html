@@ -37,17 +37,6 @@
       <div class="help" id="backupStatus" role="status"></div>
     </section>
     <section class="card">
-      <h2>Comparar estabilidad entre sesiones</h2>
-      <p class="help">Compara un informe JSON de KhronLive 0.6.0 o posterior con los datos actuales. No modifica ajustes. Para una comparación útil, usa el mismo canal, perfil y duración.</p>
-      <label for="compareFile" class="label">Abrir informe anterior</label>
-      <input id="compareFile" type="file" accept=".json,application/json">
-      <label for="compareText" class="label">O pega el informe anterior</label>
-      <textarea id="compareText" rows="4" spellcheck="false"></textarea>
-      <button id="compareRun" type="button">Comparar con esta sesión</button>
-      <div id="compareStatus" class="help" role="status"></div>
-      <div id="compareResult" hidden></div>
-    </section>
-    <section class="card">
       <h2>Restaurar ajustes recomendados</h2>
       <p class="help">Recupera el perfil Directo estable y la automatización. Conserva idioma, agente de usuario, listas de webs, tema y extensiones.</p>
       <button id="recommended">Restaurar Directo estable</button>
@@ -60,7 +49,5 @@
   <script src="options.js"></script>
   <script src="backup.js"></script>
   <script src="backup-ui.js"></script>
-  <script src="report.js"></script>
-  <script src="comparison.js"></script>
 </body>
 </html>

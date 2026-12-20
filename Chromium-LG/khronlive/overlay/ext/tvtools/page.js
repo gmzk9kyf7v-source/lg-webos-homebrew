@@ -120,8 +120,11 @@
     return [smallest];
   }
 
+  // Only the five fixed manifest attribute names call this helper; reuse their non-global regexes.
+  var attrPatterns=Object.create(null);
   function attr(line, name) {
-    var m = new RegExp("[,:]" + name + "=(\"[^\"]*\"|[^,]*)").exec(line);
+    var matcher=attrPatterns[name]||(attrPatterns[name]=new RegExp("[,:]" + name + "=(\"[^\"]*\"|[^,]*)"));
+    var m=matcher.exec(line);
     return m ? m[1].replace(/^"|"$/g, "") : "";
   }
 

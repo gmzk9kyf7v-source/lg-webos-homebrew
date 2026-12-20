@@ -1,4 +1,4 @@
-name: Build KhronLive 1.0.0
+name: Build KhronLive 1.1.0
 on:
   push:
     branches: [chromium-lg]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: khronlive-1.0.0
+  group: khronlive-1.1.0
   cancel-in-progress: false
 jobs:
   build:
@@ -27,6 +27,7 @@ jobs:
           node tests/test.js
           node tests/background.js
           node tests/bridge-100.js
+          node tests/refinement-110.js
           node tests/live.js
           node tests/view.js
           node tests/backup.js
@@ -59,4 +60,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create khronlive-v1.0.0 --target "$GITHUB_SHA" --prerelease --title "KhronLive 1.0.0" --notes-file README_ES.md dist/com.local.khronlive_1.0.0_arm.ipk dist/build-info.json dist/locale-info.json
+          gh release create khronlive-v1.1.0 --target "$GITHUB_SHA" --prerelease --title "KhronLive 1.1.0" --notes-file README_ES.md dist/com.local.khronlive_1.1.0_arm.ipk dist/build-info.json dist/locale-info.json

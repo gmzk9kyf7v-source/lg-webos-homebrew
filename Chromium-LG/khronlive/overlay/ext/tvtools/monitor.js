@@ -51,7 +51,7 @@
       reportText.value=data;reportText.hidden=false;
       try{
         var url=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=document.createElement("a");
-        a.href=url;a.download="khronlive-informe-1.0.0.json";document.body.appendChild(a);a.click();a.remove();
+        a.href=url;a.download="khronlive-informe-1.1.0.json";document.body.appendChild(a);a.click();a.remove();
         setTimeout(()=>URL.revokeObjectURL(url),1000);
         reportStatus.textContent="Descarga solicitada. También puedes copiar el informe de abajo.";
       }catch(e){reportStatus.textContent="Puedes copiar el informe de abajo.";}

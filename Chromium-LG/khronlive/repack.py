@@ -4,7 +4,7 @@ import argparse, copy, gzip, hashlib, io, json, pathlib, re, subprocess, tarfile
 ROOT=pathlib.Path(__file__).resolve().parent
 OLD='io.github.sarahahzub.chromium'
 NEW='com.local.khronlive'
-VERSION='1.0.0'
+VERSION='1.1.0'
 SHA='613dced7405d2719acff841bb31634a1786f222d021b51f77d2fb085089b66a7'
 APP=f'usr/palm/applications/{NEW}/'
 PKG=f'usr/palm/packages/{NEW}/'
@@ -53,7 +53,7 @@ def main():
     with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as inp:
         names={m.name.replace(OLD,NEW) for m in inp}
     extras=[(APP+k,v) for k,v in sorted(overlay.items()) if APP+k not in names]
-    assert all(n in {APP+'ext/tvtools/'+suffix for suffix in ('diagnostics.js','memory.js','monitor.js','worker-030.js','live-policy.js','live-view.js','live-view.css','backup.js','backup-ui.js','worker-040.js','worker-050.js','worker-060.js','worker-070.js','worker-080.js','worker-090.js','worker-100.js','quality.js','monitor-store.js','comparison.js','report.js','summary.js')} | {APP+'browser/locales/es.pak'} for n,_ in extras),extras
+    assert all(n in {APP+'ext/tvtools/'+suffix for suffix in ('diagnostics.js','memory.js','monitor.js','worker-030.js','live-policy.js','live-view.js','live-view.css','backup.js','backup-ui.js','worker-040.js','worker-050.js','worker-060.js','worker-070.js','worker-080.js','worker-090.js','worker-100.js','worker-110.js','quality.js','monitor-store.js','report.js','summary.js')} | {APP+'browser/locales/es.pak'} for n,_ in extras),extras
     data_gz=pack_tar(raw,data,extras)
     assert replaced | {n[len(APP):] for n,_ in extras} == set(overlay)
     def control(m,b):

@@ -53,6 +53,16 @@ current.set(1,{id:1,active:true,windowId:1});
 let sender={tab:{id:1},frameId:0};
 function request(msg){return new Promise(resolve=>msgs.at(-1)(msg,sender,resolve))}
 assert.equal((await request({type:"kl-fullscreen"})).fullscreen,true);
+// Simultaneous frames share one async lookup; sequential calls must see the latest window state.
+const savedGet=chrome.windows.get;let fullLookups=0,fullState="fullscreen";
+chrome.windows.get=async()=>{fullLookups++;return {focused:true,state:fullState}};
+const results=await Promise.all(Array.from({length:8},()=>request({type:"kl-fullscreen"})));
+assert(results.every(x=>x.fullscreen===true));assert.equal(fullLookups,1);
+fullState="normal";assert.equal((await request({type:"kl-fullscreen"})).fullscreen,false);assert.equal(fullLookups,2);
+chrome.windows.get=async()=>{throw Error("window closed")};assert.equal((await request({type:"kl-fullscreen"})).fullscreen,false);
+chrome.windows.get=savedGet;assert.equal((await request({type:"kl-fullscreen"})).fullscreen,true);
+assert.equal(ctx.klFullscreenPending.size,0);
+
 let s={status:"stalled",live:true,online:true,area:600000,playedMs:60000,attempts:1,reason:"buffered-stall",buffer:2,ready:3};
 assert.equal((await request({type:"kl-live-sample",sample:{...s,online:false},recover:true})).recover,false);
 assert.equal((await request({type:"kl-live-sample",sample:{...s,reason:"buffer-starved",buffer:0},recover:true})).recover,false);

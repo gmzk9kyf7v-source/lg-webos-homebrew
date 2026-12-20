@@ -29,7 +29,7 @@ var KLView=(function(){
     if(pointerTimer===null&&!pointerHidden)pointerTimer=setTimeout(checkPointer,Math.max(1,4000-(Date.now()-lastPointer)));
   }
   function pointerActivity(e){
-    if(!cfg||!cfg.autoHidePointer||e&&!e.isTrusted)return;
+    if(!cfg||!cfg.autoHidePointer||!activeVideo||e&&!e.isTrusted)return;
     lastPointer=Date.now();showPointer();schedulePointer();
   }
   function applyStyles(){
@@ -45,14 +45,20 @@ var KLView=(function(){
     chrome.runtime.sendMessage({type:"kl-fullscreen"}).then(function(r){windowFull=!!(r&&r.fullscreen);applyStyles();}).catch(function(){windowFull=false;applyStyles();});
   }
   function scheduleFullscreen(){clearTimeout(resizeTimer);resizeTimer=setTimeout(syncFullscreen,150);}
-  function candidate(v){
-    if(!v||!v.isConnected||v.tagName!=="VIDEO"||v.paused||v.ended||document.visibilityState!=="visible")return false;
+  function viewEnabled(){return cfg&&(cfg.autoRecovery||cfg.autoMonitor||cfg.autoHidePointer);}
+  function measure(v){
+    if(!v||!v.isConnected||v.tagName!=="VIDEO"||v.paused||v.ended||document.visibilityState!=="visible")return null;
     var r=v.getBoundingClientRect(),width=Math.min(window.innerWidth,r.right)-Math.max(0,r.left),height=Math.min(window.innerHeight,r.bottom)-Math.max(0,r.top);
-    return width>=320&&height>=180&&width*height>=window.innerWidth*window.innerHeight*.22&&getComputedStyle(v).visibility!=="hidden";
+    return width>=320&&height>=180&&width*height>=window.innerWidth*window.innerHeight*.22&&getComputedStyle(v).visibility!=="hidden"?r:null;
   }
+  function candidate(v){return !!measure(v);}
   function choose(){
-    var vids=Array.from(document.querySelectorAll("video")).filter(candidate);
-    return vids.sort((a,b)=>{var x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return y.width*y.height-x.width*x.height})[0]||null;
+    if(!viewEnabled()||document.visibilityState!=="visible")return null;
+    var best=null,area=-1;
+    for(var v of document.querySelectorAll("video")){
+      var r=measure(v);if(r&&r.width*r.height>area){best=v;area=r.width*r.height;}
+    }
+    return best;
   }
   function clear(){
     if(activeVideo&&lastReport)chrome.runtime.sendMessage({type:"kl-live-end"}).catch(()=>{});
@@ -72,23 +78,30 @@ var KLView=(function(){
     }
     clock=setTimeout(tick,KL_SAMPLE_MS);
   }
-  function snapshot(v){
+  function snapshot(v,r){
     var position=v.currentTime,buffer=0,seekRoom=0,start=null,frames=null,dropped=null;
     try{for(var i=0;i<v.buffered.length;i++)if(position>=v.buffered.start(i)&&position<=v.buffered.end(i))buffer=v.buffered.end(i)-position;}catch(e){}
     try{if(v.seekable.length){start=v.seekable.start(0);for(var i=0;i<v.seekable.length;i++)if(position>=v.seekable.start(i)&&position<=v.seekable.end(i))seekRoom=v.seekable.end(i)-position;}}catch(e){}
     try{var q=v.getVideoPlaybackQuality();frames=q.totalVideoFrames;dropped=q.droppedVideoFrames;}catch(e){}
-    var net=navigator.connection||{},r=v.getBoundingClientRect();
+    var net=navigator.connection||{},bounds=r||v.getBoundingClientRect();
     return {id:ids.get(v),position:Number.isFinite(position)?position:null,frames:Number.isFinite(frames)?frames:null,dropped:Number.isFinite(dropped)?dropped:null,
-      start:Number.isFinite(start)?start:null,infinite:v.duration===Infinity,visible:intersecting&&candidate(v),paused:v.paused,seeking:v.seeking,ended:v.ended,error:!!v.error,
+      start:Number.isFinite(start)?start:null,infinite:v.duration===Infinity,visible:intersecting&&!!r,paused:v.paused,seeking:v.seeking,ended:v.ended,error:!!v.error,
       recent:Date.now()-lastInput<15000,ready:v.readyState,buffer:Math.max(0,buffer),seekRoom:Math.max(0,seekRoom),
-      width:v.videoWidth,height:v.videoHeight,area:Math.max(0,Math.round(r.width*r.height)),
+      width:v.videoWidth,height:v.videoHeight,area:Math.max(0,Math.round(bounds.width*bounds.height)),
       online:navigator.onLine!==false,rtt:Number.isFinite(net.rtt)?net.rtt:null,downlink:Number.isFinite(net.downlink)?net.downlink:null};
   }
   function tick(){
     clock=null;
     var v=activeVideo,gen=generation;
-    if(!cfg||!v||!candidate(v)||(v.currentSrc||v.src||"")!==source){clear();arm(choose());return;}
-    var s=snapshot(v),now=Date.now();
+    var bounds=viewEnabled()&&measure(v);
+    if(!bounds||(v.currentSrc||v.src||"")!==source){clear();arm(choose());return;}
+    if(!intersecting){
+      // An iframe can be clipped by ancestors even if its own viewport is visible.
+      // Reset adjacency/quality only, retain cooldown/attempts and last reported identity.
+      if(policy)policy={...policy,at:0,progress:0,stallSince:0,stableMs:0,bufferOkay:0,request:false};
+      quality=null;schedulePointer();clock=setTimeout(tick,KL_SAMPLE_MS);return;
+    }
+    var s=snapshot(v,bounds),now=Date.now();
     policy=klAdvance(policy,s,now,cfg.autoRecovery&&s.online);
     var sent=policy,reason=klObservation(s,sent.status);
     if(cfg.autoMonitor)quality=klQualityStep(quality,s,sent,now);else quality=null;
@@ -109,7 +122,7 @@ var KLView=(function(){
         online:s.online,rtt:s.rtt,downlink:s.downlink,reason:reason,ready:s.ready,quality:q,timing:timing
       },recover:sent.request}).then(function(reply){
         if(!sent.request||!reply||!reply.recover||!cfg||!cfg.autoRecovery||gen!==generation||activeVideo!==v||policy!==sent)return;
-        var newest=snapshot(v);
+        var newest=snapshot(v,measure(v));
         if((v.currentSrc||v.src||"")!==source||!newest.visible||newest.paused||newest.seeking||newest.error||newest.ended||newest.recent||!klBuffered(newest)||Math.abs(newest.position-s.position)>.25)return;
         try{
           if(klSafeNudge(newest))v.currentTime=newest.position+.25;
@@ -148,5 +161,5 @@ var KLView=(function(){
   document.addEventListener("fullscreenchange",scheduleFullscreen);
   window.addEventListener("resize",scheduleFullscreen);
   document.addEventListener("DOMContentLoaded",()=>{syncFullscreen();if(!activeVideo)arm(choose());},{once:true});
-  return {configure:function(c){cfg=c;syncFullscreen();if(!c.autoRecovery&&!c.autoMonitor&&!c.autoHidePointer)clear();else if(!activeVideo)arm(choose());}};
+  return {visibleVideo:function(){return candidate(activeVideo)?activeVideo:null;},configure:function(c){cfg=c;syncFullscreen();if(!c.autoRecovery&&!c.autoMonitor&&!c.autoHidePointer)clear();else if(!activeVideo)arm(choose());}};
 })();

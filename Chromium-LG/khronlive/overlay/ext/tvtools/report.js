@@ -7,7 +7,7 @@ function klReportNumbers(value,keys){
 }
 function klBuildReport(m,now){
   var end=m.running?now:m.ended||now,summary=m.summary||{},trend=m.trend||{},last=m.last,p=m.playback,q=m.qualitySummary;
-  var report={format:"KhronLive-stability",formatVersion:1,appVersion:"1.0.0",exportedAt:new Date(now).toISOString(),
+  var report={format:"KhronLive-stability",formatVersion:1,appVersion:"1.1.0",exportedAt:new Date(now).toISOString(),
     sessionMinutes:Number.isFinite(m.started)?Math.max(0,Math.floor((end-m.started)/60000)):null,
     monitorRunning:m.running===true,
     coverage:"Solo muestras observadas; 24 h redondeadas a intervalos de cinco minutos. FPS estimados mediante diferencias de contadores. El tiempo de cambio de fuente no equivale al tiempo desde la selección del canal.",
@@ -42,24 +42,4 @@ function klQualityText(s,p){
 // Keep focus only if the asynchronous action displaced it; never take it from another control.
 function klRestoreFocus(doc,button,hadFocus){
   if(hadFocus&&button&&!button.disabled&&(doc.activeElement===button||!doc.activeElement||doc.activeElement===doc.body||doc.activeElement===doc.documentElement))button.focus();
-}
-
-// Compare only allowlisted numbers from a user-selected 0.6+ report; never import settings or render raw text.
-function klParseComparable(text){
-  if(typeof text!=="string"||text.length>64000)throw Error("El informe es demasiado grande.");
-  var a=JSON.parse(text);
-  if(!a||a.format!=="KhronLive-stability"||a.formatVersion!==1||typeof a.appVersion!=="string"||!/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(a.appVersion)||!a.resources||!a.quality)throw Error("No es un informe de estabilidad compatible.");
-  function valid(v,max){return Number.isFinite(v)&&v>=0&&v<=max?v:null;}
-  var r=a.resources,q=a.quality;
-  if(!Number.isFinite(r.samples)||r.samples<=0)throw Error("El informe no contiene muestras de recursos.");
-  return {version:a.appVersion,samples:valid(r.samples,1e7),span:valid(r.span,1e7),cpuMean:valid(r.cpuMean,100),ramMin:valid(r.ramMin,65536),swapMax:valid(r.swapMax,65536),
-    interruptions:valid(r.interruptions,1e7),recoveries:valid(r.recoveries,1e7),dropPercent:valid(q.dropPercent,100),fps:valid(q.fps,240),observedMs:valid(q.observedMs,1e12)};
-}
-function klCompareReports(previous,current){
-  var a=klParseComparable(previous),b=klParseComparable(current);
-  var fields=[["span","Minutos entre muestras"," min"],["samples","Muestras de recursos",""],["cpuMean","CPU media de muestras"," %"],
-    ["ramMin","RAM mínima"," MiB"],["swapMax","Swap máxima"," MiB"],["interruptions","Interrupciones observadas",""],["recoveries","Recuperaciones autorizadas",""],
-    ["dropPercent","Fotogramas perdidos"," %"],["fps","FPS presentados estimados",""],["observedMs","Minutos válidos de calidad"," min"]];
-  var render=(v,k,u)=>v===null?"Sin dato":(k==="observedMs"?Math.round(v/60000*10)/10:v)+u;
-  return {previous:a.version,current:b.version,rows:fields.map(([k,label,unit])=>({label:label,previous:render(a[k],k,unit),current:render(b[k],k,unit)}))};
 }

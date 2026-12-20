@@ -69,10 +69,3 @@ body.page .hint, body.page .help, body.page .status { font-size: 16px; }
 #reportText { display:block; width:100%; min-height:80px; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
 #reportText:focus { outline:2px solid var(--focus); }
 
-#compareFile { display:block; max-width:100%; margin:8px 0 16px; }
-#compareText { display:block; width:100%; min-height:90px; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; margin:4px 0 12px; font:inherit; }
-#compareText:focus, #compareFile:focus { outline:2px solid var(--focus); }
-#compareResult { margin-top:12px; overflow-x:auto; }
-#compareResult table { border-collapse:collapse; width:100%; text-align:left; font-size:16px; }
-#compareResult th, #compareResult td { padding:8px 6px; border-bottom:1px solid var(--line); }
-#compareResult td:nth-child(2),#compareResult td:nth-child(3) { text-align:right; }

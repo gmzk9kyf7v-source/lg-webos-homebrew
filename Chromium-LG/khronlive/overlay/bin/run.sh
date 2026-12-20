@@ -308,6 +308,7 @@ if [ -x "$B/chrome" ]; then
 			SwapTotal:) st=$((v / 1024)) ;;
 			SwapFree:) sf=$((v / 1024)) ;;
 		esac
+		[ "$a" != null ] && [ "$mt" != null ] && [ "$st" != null ] && [ "$sf" != null ] && break
 	done < /proc/meminfo
 	cpu=null
 	read -r k u n sy id iw irq sirq steal _ < /proc/stat
@@ -357,9 +358,14 @@ if [ -x "$B/chrome" ]; then
 	CL=$S/lastlog
 	if [ "$S" != "$T" ]; then
 		rm -rf "$CL.prev"; [ -d "$CL" ] && mv "$CL" "$CL.prev"; mkdir -p "$CL"
-		( save() {
+		( copy_small_if_changed() {
+			[ -f "$T/$1" ] || return 0
+			cmp -s "$T/$1" "$CL/$1" || cp -f "$T/$1" "$CL/$1" 2>/dev/null
+		  }
+		  save() {
 			tail -n 400 "$T/browser.log" > "$CL/browser.log" 2>/dev/null; cp -f "$T/media.log" "$CL/media.log" 2>/dev/null
-			cp -f "$T/mem.txt" "$CL/mem.txt" 2>/dev/null; cp -f "$T/guard.log" "$CL/guard.log" 2>/dev/null; cp -f "$T/session.txt" "$CL/session.txt" 2>/dev/null; cp -f "$T/country.txt" "$CL/country.txt" 2>/dev/null
+			cp -f "$T/mem.txt" "$CL/mem.txt" 2>/dev/null
+			copy_small_if_changed guard.log; copy_small_if_changed session.txt; copy_small_if_changed country.txt
 		  }
 		  printf '%s KhronLive version=%s extension_refreshed=%s session_start\n' "$(date '+%F %T')" "$V" "$KL_EXT_REFRESH" > "$T/mem.txt"; m=0
 		  while sleep 60; do
@@ -367,7 +373,7 @@ if [ -x "$B/chrome" ]; then
 			rss=0
 			for c in /proc/[0-9]*; do
 				[ "$c/exe" -ef "$B/chrome" ] || continue
-				while read -r k v _; do [ "$k" = VmRSS: ] && rss=$((rss + v)); done < "$c/status"
+				while read -r k v _; do [ "$k" = VmRSS: ] && { rss=$((rss + v)); break; }; done < "$c/status"
 			done
 			echo "$(date '+%F %T') chrome_rss_kb=$rss $(awk '/^(MemAvailable|SwapFree):/{printf "%s%s ", $1, $2}' /proc/meminfo)" >> "$T/mem.txt"
 			[ "$(wc -l < "$T/mem.txt")" -gt 1500 ] && { tail -n 1000 "$T/mem.txt" > "$T/mem.tmp"; mv -f "$T/mem.tmp" "$T/mem.txt"; }

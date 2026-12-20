@@ -1,0 +1,27 @@
+const assert=require("node:assert/strict"),fs=require("fs"),path=require("path"),vm=require("vm");
+const base=path.join(__dirname,"../overlay/ext/tvtools"),read=f=>fs.readFileSync(path.join(base,f),"utf8");
+const ctx=vm.createContext({});
+vm.runInContext(read("settings.js"),ctx);vm.runInContext(read("ui.js"),ctx);
+const group=ctx.TV_GROUPS.find(g=>g.id==="profile");
+let opts=(profile,compact)=>Array.from(ctx.tvVisibleOptions(group,{profile},{compact}),x=>x[0]);
+assert.deepEqual(opts("live",true),["live","economy","custom"]);
+assert.deepEqual(opts("quality",true),["live","quality","economy","custom"]);
+assert.deepEqual(opts("performance",true),["live","performance","economy","custom"]);
+assert.equal(opts("live",false).length,5);
+const popup=read("popup.html"),options=read("options.html");
+assert.equal((popup.match(/id="stats"/g)||[]).length,1);
+assert.equal((popup.match(/id="monitorOut"/g)||[]).length,1);
+assert(!options.includes("compareFile"));assert(!fs.existsSync(path.join(base,"comparison.js")));
+for(const html of [popup,options])for(const m of html.matchAll(/<script src="([^"]+)"/g))assert(fs.existsSync(path.join(base,m[1])));
+const button={disabled:false,focus(){},addEventListener(n,f){this.click=f}},out={textContent:""},document={getElementById:id=>id==="stats"?button:out,activeElement:button};
+const errorSample={videoId:1,width:1920,height:1080,paused:true,ready:1,networkState:3,errorCode:4,buffer:0,position:0,total:null,dropped:null};
+let samples=0;
+const d=vm.createContext({document,chrome:{tabs:{query:async()=>[{id:1}],sendMessage:async()=>{samples++;return errorSample}},runtime:{getURL:n=>n}},fetch:async()=>({json:async()=>({availMB:390,swapFreeMB:100,swapTotalMB:600})}),setTimeout,Date});
+for(const f of ["memory.js","report.js","diagnostics.js"])vm.runInContext(read(f),d);
+(async()=>{
+ await button.click();
+ assert.equal(samples,1);assert(!button.disabled);
+ assert.match(out.textContent,/Error HTML5 4/);assert.match(out.textContent,/Estado de carga: 1/);
+ assert(!out.textContent.includes("https://"));
+ console.log("PASS: compact profiles, advanced compatibility, no comparator, single diagnostics card, private on-demand HTML5 error");
+})().catch(err=>{console.error(err);process.exit(1)});

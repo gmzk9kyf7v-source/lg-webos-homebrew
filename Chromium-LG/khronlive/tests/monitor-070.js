@@ -43,11 +43,9 @@ assert.equal(c.gapCount,2);assert.equal(c.gapMaxMs,300001);assert.equal(c.lastSa
 assert.match(ctx.klCoverageText(c),/no demuestran un corte/i);
 const empty=ctx.klCoverage(ctx.klStoreCombined(null,[],100),100);assert.equal(empty.lastSampleAgeMs,null);
 let rollback=ctx.klStoreSample(g,500,900000,1,"normal",0,mem,playing);assert.equal(rollback.state.current.clockBack,1);
-const oldReport={format:"KhronLive-stability",formatVersion:1,appVersion:"0.6.0",resources:{samples:100,span:120,cpuMean:20,ramMin:450,swapMax:100,interruptions:2,recoveries:1},quality:{dropPercent:1.5,fps:49,observedMs:600000},url:"DO_NOT_RETURN"};
-const currentReport=ctx.klBuildReport({running:true,started:0,summary:s2,trend:{state:"normal"},qualitySummary:{total:3000,dropped:30,observedMs:60000,fps:49.5,dropPercent:1},coverage:c},end);
-const comp=ctx.klCompareReports(JSON.stringify(oldReport),currentReport);
-assert.equal(comp.previous,"0.6.0");assert.equal(comp.current,"1.0.0");assert.equal(comp.rows.length,10);assert(!JSON.stringify(comp).includes("DO_NOT_RETURN"));assert.equal(JSON.parse(currentReport).samplingCoverage.gapCount,2);
-assert.throws(()=>ctx.klCompareReports("x",currentReport));assert.throws(()=>ctx.klCompareReports(JSON.stringify({...oldReport,appVersion:"<script>"}),currentReport));
-assert.throws(()=>ctx.klCompareReports(JSON.stringify({...oldReport,resources:{samples:0}}),currentReport));
-assert.equal(ctx.klParseComparable(JSON.stringify({...oldReport,resources:{...oldReport.resources,cpuMean:999}})).cpuMean,null);
-console.log("PASS: 48h identical summary, split archive, bounded storage, migration, gap detection, report comparison and privacy.");
+const currentReport=ctx.klBuildReport({running:true,started:0,summary:{...s2,url:"DO_NOT_RETURN"},trend:{state:"normal"},qualitySummary:{total:3000,dropped:30,observedMs:60000,fps:49.5,dropPercent:1},coverage:c},end);
+assert.equal(JSON.parse(currentReport).appVersion,"1.1.0");
+assert.equal(JSON.parse(currentReport).samplingCoverage.gapCount,2);
+assert(!currentReport.includes("DO_NOT_RETURN"));
+assert.equal(typeof ctx.klCompareReports,"undefined");
+console.log("PASS: 48h identical summary, split archive, bounded storage, migration, gap detection, report export and privacy.");

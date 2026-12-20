@@ -75,17 +75,22 @@
   var videoIds=new WeakMap(),nextVideoId=0;
   chrome.runtime.onMessage.addListener(function (msg, sender, reply) {
     if (!msg || msg.type !== "khronlive-stats") return;
-    var media = Array.from(document.querySelectorAll("video"));
-    document.querySelectorAll("iframe").forEach(function (f) {
-      try { if (f.contentDocument) media = media.concat(Array.from(f.contentDocument.querySelectorAll("video"))); } catch (e) {}
-    });
-    media.sort(function(a,b) { return Number(b.paused) * -1 + Number(a.paused) || b.videoWidth*b.videoHeight-a.videoWidth*a.videoHeight; });
-    var v = media[0]; if (!v) { reply(null); return; }
+    var v = typeof KLView!=="undefined"&&KLView.visibleVideo?KLView.visibleVideo():null;
+    if(!v){
+      var media = Array.from(document.querySelectorAll("video"));
+      document.querySelectorAll("iframe").forEach(function (f) {
+        try { if (f.contentDocument) media = media.concat(Array.from(f.contentDocument.querySelectorAll("video"))); } catch (e) {}
+      });
+      // Existing preference: playing first, then largest. Only scan if no active view video.
+      media.sort(function(a,b) { return Number(b.paused) * -1 + Number(a.paused) || b.videoWidth*b.videoHeight-a.videoWidth*a.videoHeight; });
+      v=media[0];
+    }
+    if (!v) { reply(null); return; }
     var buf = 0, q = null;
     try { for (var i=0;i<v.buffered.length;i++) if (v.currentTime>=v.buffered.start(i) && v.currentTime<=v.buffered.end(i)) buf=v.buffered.end(i)-v.currentTime; } catch(e) {}
     try { if (v.getVideoPlaybackQuality) q = v.getVideoPlaybackQuality(); } catch(e) {}
     if(!videoIds.has(v))videoIds.set(v,++nextVideoId);
-    reply({videoId:videoIds.get(v),width:v.videoWidth,height:v.videoHeight,paused:v.paused,ready:v.readyState,buffer:Math.round(buf*10)/10,
+    reply({videoId:videoIds.get(v),width:v.videoWidth,height:v.videoHeight,paused:v.paused,ready:v.readyState,networkState:Number.isInteger(v.networkState)?v.networkState:null,errorCode:v.error&&Number.isInteger(v.error.code)&&v.error.code>=1&&v.error.code<=4?v.error.code:null,buffer:Math.round(buf*10)/10,
       position:Number.isFinite(v.currentTime)?v.currentTime:null,total:q?q.totalVideoFrames:null,dropped:q?q.droppedVideoFrames:null});
   });
   function applyLite(on) {

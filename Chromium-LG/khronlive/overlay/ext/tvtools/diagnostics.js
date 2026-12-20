@@ -21,9 +21,11 @@ document.getElementById("stats").addEventListener("click", async function () {
         v=n;
       }
     }
+    var error=v&&({1:"reproducción abortada",2:"error de red",3:"error de decodificación",4:"fuente o formato no admitido"}[v.errorCode]);
+    var detail=v?" · Estado de carga: "+(v.ready??"sin dato")+" · Estado de red: "+(v.networkState??"sin dato")+(error?" · Error HTML5 "+v.errorCode+": "+error:""):"";
     out.textContent = mem + (!v ? "No se detecta vídeo accesible en esta pestaña." :
       (v.width+" × "+v.height+" · "+state+
-      " · Búfer: "+v.buffer+" s"+(v.total===null?"":" · Fotogramas perdidos: "+v.dropped+" / "+v.total)));
+      " · Búfer: "+v.buffer+" s"+(v.total===null?"":" · Fotogramas perdidos: "+v.dropped+" / "+v.total)+detail));
   } catch(e) { out.textContent = "Diagnóstico no disponible en esta página."; }
   finally { btn.disabled=false; klRestoreFocus(document,btn,hadFocus); }
 });

@@ -5,7 +5,12 @@ const base=path.join(__dirname,"../overlay/ext/tvtools"),read=f=>fs.readFileSync
   let t=Date.now(),ctx=vm.createContext({Date:class extends Date{static now(){return t}}});
   vm.runInContext(read("memory.js"),ctx);
   const m={sampledAt:t,availMB:40,totalMB:1838,swapTotalMB:599,swapFreeMB:0};
-  assert.equal(ctx.readLiveMemory(m).mb,40);t+=20001;
+  assert.equal(ctx.readLiveMemory(m).mb,40);
+  assert.equal(ctx.readLiveMemory({...m,availMB:0}).mb,0);
+  assert.equal(ctx.liveMemoryState(0).state,"critical");
+  assert.equal(ctx.readLiveMemory({...m,availMB:-1}).mb,null);
+  assert.equal(ctx.liveMemoryState(null).state,"unknown");
+  t+=20001;
   assert.equal(ctx.readLiveMemory(m).mb,null);assert.equal(ctx.readLiveMemory(m).swapUsedMB,null);
   assert.equal(ctx.readLiveMemory({...m,sampledAt:t+100}).mb,null);
   assert.equal(ctx.readLiveMemory({...m,sampledAt:undefined}).mb,null);

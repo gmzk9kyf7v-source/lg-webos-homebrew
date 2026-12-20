@@ -42,8 +42,8 @@ document.getElementById("stats").addEventListener("click", async function () {
   try {
     var tabs = await chrome.tabs.query({active:true,currentWindow:true});
     var mm = await fetch(chrome.runtime.getURL("mem.json"),{cache:"no-store"}).then(r=>r.json()).catch(()=>null);
-    var mem = mm && typeof mm.availMB === "number" ? "Memoria disponible: "+mm.availMB+" MB. " : "Memoria no disponible. ";
     var mmParsed=readLiveMemory(mm);
+    var mem = mmParsed.mb!==null ? "Memoria disponible: "+mmParsed.mb+" MB. " : "Memoria no disponible o muestra caducada. ";
     if(mmParsed.swapUsedMB!==null){mem+="Swap ocupada: "+mmParsed.swapUsedMB+" / "+mmParsed.swapTotalMB+" MB. ";if(mmParsed.swapTotalMB>0&&mmParsed.swapUsedMB/mmParsed.swapTotalMB>=.95)mem+="Swap casi llena; no confirma falta de RAM ni fuga. ";}
     var v = tabs.length ? await chrome.tabs.sendMessage(tabs[0].id,{type:"khronlive-stats"},{frameId:0}).catch(()=>null) : null;
     var state = "Estado no confirmado";

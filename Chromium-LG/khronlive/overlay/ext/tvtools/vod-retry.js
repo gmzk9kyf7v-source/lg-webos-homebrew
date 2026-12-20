@@ -68,7 +68,19 @@ var KLVodRetry=(function(){
     if(!master){
       if(!lines.includes("#EXT-X-ENDLIST")||lines.some(x=>/^#EXT-X-PLAYLIST-TYPE:/.test(x)&&x!=="#EXT-X-PLAYLIST-TYPE:VOD"))fail("not-vod");
       // Require actual media entries; an empty playlist isn't proof of VOD.
-      if(!lines.some(x=>/^#EXTINF:[0-9]/.test(x))||!lines.some(x=>!x.startsWith("#")))fail("not-playlist");
+      var pending=false,segments=0;
+      for(var i=1;i<lines.length;i++){
+        var line=lines[i];
+        if(line==="#EXT-X-ENDLIST"){if(pending||i!==lines.length-1)fail("not-playlist");}
+        else if(line.startsWith("#EXTINF:")){
+          if(pending||!/^#EXTINF:[0-9]+(?:\.[0-9]+)?,/.test(line))fail("not-playlist");
+          pending=true;
+        }else if(!line.startsWith("#")){
+          if(!pending)fail("not-playlist");
+          pending=false;segments++;
+        }
+      }
+      if(pending||!segments)fail("not-playlist");
       return {kind:"vod"};
     }
     var refs=[];
@@ -105,8 +117,10 @@ var KLVodRetry=(function(){
     var cancel=()=>ctrl.abort();
     if(external){if(external.aborted)ctrl.abort();else external.addEventListener("abort",cancel,{once:true});}
     async function read(url){
+      if(ctrl.signal.aborted)fail("timeout");
       if(++count>MAX_FILES)fail("limit");
       var r=await fetch(url,{mode:"cors",credentials:"omit",redirect:"error",cache:"no-store",signal:ctrl.signal});
+      if(ctrl.signal.aborted)fail("timeout");
       if(!r.ok||r.status!==200||!["cors","basic"].includes(r.type)||r.redirected||r.url!==url)fail("cors");
       // A basic response is valid only for the actual document origin.
       if(r.type==="basic"&&new URL(url).origin!==location.origin)fail("cors");
@@ -117,13 +131,14 @@ var KLVodRetry=(function(){
       try{
         while(true){
           var part=await reader.read();
+          if(ctrl.signal.aborted)fail("timeout");
           if(part.done){done=true;break;}
           size+=part.value.byteLength;total+=part.value.byteLength;
           if(size>MAX_FILE||total>MAX_TOTAL)fail("limit");
           out+=decoder.decode(part.value,{stream:true});
         }
         return classify(out+decoder.decode());
-      }finally{if(!done)try{await reader.cancel();}catch(e){}}
+      }finally{if(!done)try{Promise.resolve(reader.cancel()).catch(()=>{});}catch(e){}}
     }
     try{
       var main=await read(src);
@@ -137,6 +152,7 @@ var KLVodRetry=(function(){
         }
         for(var url of seen){if((await read(url)).kind!=="vod")fail("not-vod");}
       }
+      if(ctrl.signal.aborted)fail("timeout");
       return {ok:true};
     }catch(e){
       var known=["cors","not-playlist","not-vod","protected","limit"];

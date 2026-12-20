@@ -2,6 +2,7 @@
 var KLView=(function(){
   var cfg=null,resizeTimer=null,windowFull=false,activeVideo=null,clock=null,policy=null;
   var pointerTimer=null,lastPointer=0,pointerHidden=false;
+  var fullscreenSeq=0;
   var ids=new WeakMap(),nextId=0,lastInput=0,generation=0,source=null,io=null,intersecting=false;
   function fullscreenLocal(){
     if(document.fullscreenElement)return true;
@@ -14,7 +15,7 @@ var KLView=(function(){
     pointerHidden=false;
   }
   function pointerEligible(){
-    return cfg&&cfg.autoHidePointer===true&&isFull()&&intersecting&&activeVideo&&!activeVideo.paused&&!activeVideo.ended&&document.visibilityState==="visible";
+    return cfg&&cfg.autoHidePointer===true&&isFull()&&intersecting&&activeVideo&&!activeVideo.paused&&!activeVideo.ended&&!activeVideo.error&&document.visibilityState==="visible";
   }
   function checkPointer(){
     pointerTimer=null;
@@ -39,16 +40,18 @@ var KLView=(function(){
     schedulePointer();
   }
   function syncFullscreen(){
+    var seq=++fullscreenSeq;
     applyStyles();
     if(!cfg||(!cfg.immersive&&!cfg.autoHidePointer)){windowFull=false;applyStyles();return;}
-    chrome.runtime.sendMessage({type:"kl-fullscreen"}).then(function(r){windowFull=!!(r&&r.fullscreen);applyStyles();}).catch(function(){windowFull=false;applyStyles();});
+    chrome.runtime.sendMessage({type:"kl-fullscreen"}).then(function(r){if(seq!==fullscreenSeq)return;windowFull=!!(r&&r.fullscreen);applyStyles();}).catch(function(){if(seq!==fullscreenSeq)return;windowFull=false;applyStyles();});
   }
   function scheduleFullscreen(){clearTimeout(resizeTimer);resizeTimer=setTimeout(syncFullscreen,150);}
   function viewEnabled(){return cfg&&(cfg.autoRecovery||cfg.autoHidePointer);}
   function measure(v){
-    if(!v||!v.isConnected||v.tagName!=="VIDEO"||v.paused||v.ended||document.visibilityState!=="visible")return null;
+    if(!v||!v.isConnected||v.tagName!=="VIDEO"||v.paused||v.ended||v.error||document.visibilityState!=="visible")return null;
     var r=v.getBoundingClientRect(),width=Math.min(window.innerWidth,r.right)-Math.max(0,r.left),height=Math.min(window.innerHeight,r.bottom)-Math.max(0,r.top);
-    return width>=320&&height>=180&&width*height>=window.innerWidth*window.innerHeight*.22&&getComputedStyle(v).visibility!=="hidden"?r:null;
+    var style=getComputedStyle(v);
+    return width>=320&&height>=180&&width*height>=window.innerWidth*window.innerHeight*.22&&style.visibility==="visible"&&style.display!=="none"&&Number(style.opacity)!==0?r:null;
   }
   function candidate(v){return !!measure(v);}
   function choose(){
@@ -119,7 +122,7 @@ var KLView=(function(){
       },recover:true}).then(function(reply){
         if(!reply||!reply.recover||!cfg||!cfg.autoRecovery||gen!==generation||activeVideo!==v||policy!==sent)return;
         var newest=snapshot(v,measure(v));
-        if((v.currentSrc||v.src||"")!==source||!newest.visible||newest.paused||newest.seeking||newest.error||newest.ended||newest.recent||!klBuffered(newest)||Math.abs(newest.position-s.position)>.25)return;
+        if((v.currentSrc||v.src||"")!==source||!newest.visible||newest.paused||newest.seeking||newest.error||newest.ended||newest.recent||!klBuffered(newest)||!Number.isFinite(newest.position)||Math.abs(newest.position-s.position)>.25)return;
         try{
           if(klSafeNudge(newest))v.currentTime=newest.position+.25;
           var result=v.play();if(result&&result.catch)result.catch(()=>{});
@@ -137,7 +140,7 @@ var KLView=(function(){
     }else if(e.target===activeVideo){clear();if(e.type==="seeked")arm(choose());}
     else if(e.type==="seeked")arm(choose());
   }
-  ["play","playing","pause","ended","emptied","seeked"].forEach(n=>document.addEventListener(n,onMedia,true));
+  ["play","playing","pause","ended","emptied","seeked","error"].forEach(n=>document.addEventListener(n,onMedia,true));
   ["pointerdown","keydown","touchstart"].forEach(n=>document.addEventListener(n,e=>{if(e.isTrusted)lastInput=Date.now();},true));
   ["pointermove","pointerdown","keydown","touchstart","focusin"].forEach(n=>document.addEventListener(n,pointerActivity,true));
   document.addEventListener("visibilitychange",()=>{clear();if(document.visibilityState==="visible"){syncFullscreen();arm(choose());}});

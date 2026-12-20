@@ -128,12 +128,15 @@
     return [smallest];
   }
 
-  // Only the five fixed manifest attribute names call this helper; reuse their non-global regexes.
-  var attrPatterns=Object.create(null);
+  // Parse quoted commas without treating their contents as additional attributes.
   function attr(line, name) {
-    var matcher=attrPatterns[name]||(attrPatterns[name]=new RegExp("[,:]" + name + "=(\"[^\"]*\"|[^,]*)"));
-    var m=matcher.exec(line);
-    return m ? m[1].replace(/^"|"$/g, "") : "";
+    var input=line.slice(line.indexOf(":")+1),matcher=/([A-Z0-9-]+)=("[^"]*"|[^,]*)(,|$)/gy,m,found="";
+    while(matcher.lastIndex<input.length){
+      var pos=matcher.lastIndex;m=matcher.exec(input);
+      if(!m||matcher.lastIndex<=pos)return "";
+      if(m[1]===name)found=m[2].replace(/^"|"$/g,"");
+    }
+    return found;
   }
 
   function filterHls(text) {
@@ -150,8 +153,9 @@
         };
         if (!v.iframe) {
           for (var j = i + 1; j < lines.length; j++) {
-            if (lines[j].indexOf("#EXT-X-STREAM-INF:") === 0 || lines[j].indexOf("#EXT-X-I-FRAME-STREAM-INF:") === 0) break;
-            if (lines[j] && lines[j].charAt(0) !== "#") { v.uri = j; break; }
+            var next=lines[j].trim();
+            if (next.startsWith("#EXT")) break;
+            if (next && next.charAt(0) !== "#") { v.uri = j; break; }
           }
         }
         if (!v.iframe && v.uri < 0) return text;
@@ -229,7 +233,7 @@
     var reader;
     try { reader = r.clone().body.getReader(); } catch(e) { return Promise.resolve(null); }
     return new Promise(function(resolve){
-      var decoder=new TextDecoder(),size=0,text="",done=false;
+      var decoder=new TextDecoder("utf-8",{fatal:true}),size=0,text="",done=false;
       // Only the optional inspection is timed; the original fetch/response is
       // not aborted. A slow or oversized clone fails open without filtering.
       var timer=setTimeout(function(){finish(null,true);},1500);
@@ -274,8 +278,10 @@
           Object.defineProperties(nr, {
             url: { value: r.url }, redirected: { value: r.redirected }, type: { value: r.type }
           });
+          // The replaced body is no longer needed; never await cancellation of a tee.
+          if(r.body)try{Promise.resolve(r.body.cancel()).catch(function(){});}catch(e){}
           return nr;
-        }, function () { return r; });
+        }).catch(function () { return r; });
       });
     };
   }

@@ -38,5 +38,7 @@ async function advance(n){let end=now+n;for(;;){let x=[...timers].sort((a,b)=>a[
   v.paused=true;event("pause");v.paused=false;ctx.KLView.configure({immersive:true,autoRecovery:false,autoHidePointer:true});event("play");
   qualityReads=0;await advance(60000);assert.equal(qualityReads,0);
   v.paused=true;event("pause");assert(!classes.has("kl-pointer-hidden-040"));
+  v.paused=false;event("play");await advance(4000);v.error={code:4};event("error");
+  assert(!classes.has("kl-pointer-hidden-040"));await advance(10000);assert(!classes.has("kl-pointer-hidden-040"));
   console.log("PASS: pointer hide/restore, one geometry per visible tick, zero stable buffer reads/IPC, buffered recovery, offline and invisible protection");
 })().catch(err=>{console.error(err);process.exit(1)});

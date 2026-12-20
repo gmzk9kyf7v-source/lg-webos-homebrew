@@ -33,6 +33,16 @@ let t=await result.text();assert(!t.includes("high.m3u8"));assert(t.includes("mi
 config({maxHeight:360,maxBitrate:1000000});response=res(master);t=await(await ctx.fetch()).text();assert(t.includes("low.m3u8"));assert(!t.includes("mid.m3u8"));
 config({enabled:false});response=res(master);assert.equal(await ctx.fetch(),response);
 config({enabled:true,maxHeight:1080,maxBitrate:8000000});response=res(master);assert(!(await(await ctx.fetch()).text()).includes("high.m3u8"));
+// A comma inside a quoted attribute cannot supply another BANDWIDTH.
+const quoted=master.replace('BANDWIDTH=12000000,RESOLUTION','X-NOTE="label,BANDWIDTH=9",BANDWIDTH=12000000,RESOLUTION');
+response=res(quoted);t=await(await ctx.fetch()).text();assert(!t.includes("high.m3u8"));
+const broken=master.replace("high.m3u8","#EXT-X-KEY:METHOD=NONE\nwrong.m3u8");
+response=res(broken);assert.equal(await ctx.fetch(),response);
+// Filter exceptions fail open; no network response is lost.
+const NativeResponse=ctx.Response;response=res(master);
+ctx.Response=class{constructor(){throw Error("injected replacement failure")}};
+assert.equal(await ctx.fetch(),response);ctx.Response=NativeResponse;
+assert.equal(await response.text(),master);
 const media="#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\nsegment.ts\n";response=res(media);assert.equal(await ctx.fetch(),response);
 const caps=await ctx.navigator.mediaCapabilities.decodingInfo({video:{height:720,width:1280,bitrate:2500000}});assert.equal(caps.smooth,false);assert.equal(caps.powerEfficient,false);
 let bytesRead=0;

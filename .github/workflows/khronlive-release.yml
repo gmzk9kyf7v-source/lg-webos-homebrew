@@ -1,4 +1,4 @@
-name: Build Epic Live 1.5.1 and blue launcher
+name: Build Epic Live 1.5.2 and blue launcher
 on:
   push:
     branches: [chromium-lg]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: khronlive-1.5.1
+  group: khronlive-1.5.2
   cancel-in-progress: false
 jobs:
   build:
@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 513dad93edee1076cb9c32d4d2a956997930cacb
+          ref: abd19b0c1739afb576554d2a957688ab243e79cf
           path: launcher-base
           persist-credentials: false
       - name: Test overlay
@@ -69,4 +69,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create khronlive-v1.5.1 --target "$GITHUB_SHA" --prerelease --title "Epic Live 1.5.1 and Epic+ TV launcher 0.6.1" --notes-file README_ES.md dist/com.local.khronlive_1.5.1_arm.ipk dist/build-info.json dist/locale-info.json dist/com.local.epicplus.tv_0.6.1_all.ipk dist/launcher-build-info.json
+          gh release create khronlive-v1.5.2 --target "$GITHUB_SHA" --prerelease --title "Epic Live 1.5.2 and Epic+ TV launcher 0.6.2" --notes-file README_ES.md dist/com.local.khronlive_1.5.2_arm.ipk dist/build-info.json dist/locale-info.json dist/com.local.epicplus.tv_0.6.2_all.ipk dist/launcher-build-info.json

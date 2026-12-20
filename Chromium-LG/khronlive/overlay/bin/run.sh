@@ -249,7 +249,7 @@ if [ -x "$B/chrome" ]; then
               [ "$cool" -gt 0 ] && cool=$((cool - 1))
               continue
             fi
-            f=; while read -r k _ _ _ t; do [ "$k" = full ] && f=${t#total=}; done < /proc/pressure/memory
+            f=; if [ -r /proc/pressure/memory ]; then while read -r k _ _ _ t; do [ "$k" = full ] && f=${t#total=}; done < /proc/pressure/memory; fi
             w=; while read -r k v; do [ "$k" = pswpin ] && { w=$v; break; }; done < /proc/vmstat
             u=; read -r u _ < /proc/uptime
             case "$u" in *.*) u=${u%.*}${u#*.} ;; *) u= ;; esac
@@ -279,7 +279,7 @@ if [ -x "$B/chrome" ]; then
 				[ "$r" -gt "$bk" ] && { bk=$r; big=${c#/proc/}; }
 			done
 			[ -n "$big" ] || continue
-			kill -9 "$big" 2>/dev/null
+			[ "/proc/$big/exe" -ef "$B/chrome" ] && grep -q -- '--type=renderer' "/proc/$big/cmdline" 2>/dev/null && ! grep -q -- '--extension-process' "/proc/$big/cmdline" 2>/dev/null && kill -9 "$big" 2>/dev/null || continue
 			echo "$(date '+%F %T') killed renderer $big ($((bk / 1024)) MB RAM+swap): MemAvailable $a MB, stall $s%, swap-in $sw pages/s, $n s" >> "$T/guard.log"
 			n=0 cool=10
 		  done ) </dev/null >/dev/null 2>&1 &
@@ -377,7 +377,8 @@ if [ -x "$B/chrome" ]; then
 		rm -rf "$CL.prev"; [ -d "$CL" ] && mv "$CL" "$CL.prev"; mkdir -p "$CL"
 		( copy_small_if_changed() {
 			[ -f "$T/$1" ] || return 0
-			cmp -s "$T/$1" "$CL/$1" || cp -f "$T/$1" "$CL/$1" 2>/dev/null
+			cmp -s "$T/$1" "$CL/$1" || { cp -f "$T/$1" "$CL/$1.new" 2>/dev/null && mv -f "$CL/$1.new" "$CL/$1" 2>/dev/null; }
+			rm -f "$CL/$1.new"
 		  }
           save_tail_if_changed() {
             [ -f "$T/$1" ] || return 0

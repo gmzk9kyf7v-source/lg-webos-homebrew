@@ -15,5 +15,11 @@ const wait=()=>new Promise(r=>setImmediate(r));
  cfg(false);await wait();assert.equal(classes.size,0);
  cfg(false,true);await wait();assert(classes.has("kl-dark-030"));
  cfg(false,false);await wait();assert.equal(classes.size,0);
+ // Two fullscreen lookups may settle out of order; the older reply must not win.
+ doc.fullscreenElement=null;let replies=[];ctx.chrome.runtime.sendMessage=()=>new Promise(resolve=>replies.push(resolve));
+ cfg(true);cfg(true);
+ replies[1]({fullscreen:false});await wait();
+ replies[0]({fullscreen:true});await wait();assert(!classes.has("kl-immersive-030"));
+ cfg(true);cfg(false);replies[2]({fullscreen:true});await wait();assert(!classes.has("kl-immersive-030"));
  console.log("PASS immersive fullscreen exit, scrolling preserved, dark reversible");
 })().catch(err=>{console.error(err);process.exit(1)});

@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id), menu=$('menu'),panel=$('panel');
 const portal='https://epictvparaiphone.top/iphone/', browser='com.local.khronlive';
-const version='0.6.1',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
+const version='0.6.2',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
 const defaults={mode:0,delay:5,full:true}, modes=['Manual','Cuenta atrás','Rápido'];
 let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0,acceptedHandoff=false;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}
@@ -25,7 +25,7 @@ function refreshClock(){
 }
 function labels(){$('profile').textContent='Inicio · '+modes[prefs.mode];$('view').textContent=prefs.full?'Pantalla completa':'Modo navegador';}
 function stop(){if(timer!==null){clearTimeout(timer);timer=null;say('Inicio automático cancelado. Elige una opción.');}}
-function cancelNetwork(){if(request){const old=request;request=null;old.abort();}}
+function cancelNetwork(){if(request){const old=request;request=null;try{old.abort();}catch(e){}}}
 function home(){
  stop();cancelNetwork();const previous=active;active='';panel.hidden=true;panel.textContent='';menu.hidden=false;labels();
  say('Elige una opción y pulsa OK.');$(previous||'open').focus();
@@ -65,9 +65,11 @@ function start(){
 function node(tag,text){const n=document.createElement(tag);n.textContent=text;panel.appendChild(n);return n;}
 function action(title,fn){const n=node('button',title);n.onclick=fn;return n;}
 function save(p){prefs=p;labels();say(write('start51',prefs)?'Guardado para el próximo inicio.':'Sin almacenamiento. Cambio temporal.');}
-function query(path,out,done){
- cancelNetwork();const x=request=new XMLHttpRequest();out.textContent='Comprobando…';
- function fail(){if(request!==x)return;request=null;out.textContent='No se pudo consultar GitHub. Comprueba la red o inténtalo más tarde.';}
+function query(path,out,done,fallback=''){
+ cancelNetwork();out.textContent='Comprobando…';
+ const errorText='No se pudo consultar GitHub. Comprueba la red o inténtalo más tarde.';
+ let x;try{x=request=new XMLHttpRequest();}catch(e){out.textContent=fallback||errorText;return;}
+ function fail(){if(request!==x)return;request=null;out.textContent=fallback||errorText;}
  x.onerror=x.ontimeout=fail;
  x.onload=()=>{if(request!==x)return;if(x.status!==200)return fail();
   try{done(JSON.parse(x.responseText));if(request===x)request=null;}catch(e){fail();}
@@ -167,7 +169,7 @@ function show(id,edit=false){
      if(b.id!==browser||!/^\d+\.\d+\.\d+$/.test(b.version)||
        (browserPath.includes('_')&&browserPath!==browser+'_'+b.version+'.manifest.json'))throw Error();
      out.textContent=launchStatus+' Epic Live en catálogo: '+b.version+'. Actualiza primero el navegador.';
-   });
+   },launchStatus+' Epic Live: no se pudo consultar.');
    });
   });action('Volver a consultar',check);check();
  }else if(id==='diag'){
@@ -194,10 +196,12 @@ document.addEventListener('keydown',e=>{
  if(k===405&&active==='fav'&&editing){e.preventDefault();show('fav');return;}
  if(k===404||k===405||k===406){e.preventDefault();if(k===404)launch(portal,prefs.full);else show(k===405?'fav':'prefs');return;}
  if(![37,38,39,40].includes(k))return;
- if(e.target.tagName==='INPUT'&&(k===37||k===39))return;
+ if(e.target&&e.target.tagName==='INPUT'&&(k===37||k===39))return;
  e.preventDefault();const controls=Array.from((active?panel:menu).querySelectorAll('button,input')).filter(n=>!n.hidden);
- const i=controls.indexOf(document.activeElement),step=k===37?-1:k===39?1:(k===38?-1:1)*(active?1:2);
- const next=(!active&&Math.abs(step)===1)?i-i%2+(i%2+step+2)%2:(i+step+controls.length)%controls.length; controls[next].focus();
+ if(!controls.length)return;
+ const i=controls.indexOf(document.activeElement);if(i<0){controls[0].focus();return;}
+ const step=k===37?-1:k===39?1:(k===38?-1:1)*(active?1:2);
+ const next=(!active&&Math.abs(step)===1)?i-i%2+(i%2+step+2)%2:(i+step+controls.length)%controls.length; (controls[next]||controls[0]).focus();
 });
 // webOS may deliver relaunch before the launcher becomes visible.
 let needsStart=true, returning=false;

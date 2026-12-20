@@ -93,6 +93,17 @@ await reject(vod.replace("TYPE:VOD","TYPE:EVENT"),{},"not-vod");
 await reject(vod.replace("#EXTINF","#EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n#EXTINF"),{},"protected");
 await reject("x".repeat(132000),{},"limit");
 await reject("not a manifest",{},"not-playlist");
+await reject(vod.replace("#EXT-X-ENDLIST","#EXT-X-ENDLIST\nextra.ts"),{},"not-playlist");
+await reject(vod.replace("#EXTINF:20,","#EXTINF:20,\n#EXTINF:20,"),{},"not-playlist");
+await reject(vod.replace("stream.ts",""),{},"not-playlist");
+await reject(vod.replace("stream.ts","stream.ts\nextra.ts"),{},"not-playlist");
+// Cancelling an over-limit reader must not await a potentially never settling tee.
+let cancelled=0;
+v=early();videos=[v];responses=new Map([[src,response(src,vod,{body:{getReader:()=>({read:async()=>({done:false,value:new Uint8Array(132000)}),cancel:()=>{cancelled++;return new Promise(()=>{})}})}})]]);
+let bounded=await Promise.race([attempt(stats().corsTicket),new Promise(resolve=>setTimeout(()=>resolve({reason:"hung"}),100))]);
+assert.equal(bounded.reason,"limit");assert.equal(cancelled,1);assert.equal(v.loads,0);
+const alreadyAborted=new AbortController();alreadyAborted.abort();requests=[];
+assert.equal((await ctx.KLVodRetry.verify(src,alreadyAborted.signal)).reason,"changed");assert.equal(requests.length,0);
 await reject(vod,{headers:{get:()=>"text/html"}},"not-playlist");
 v=early();videos=[v];responses=new Map([[src,new Error("secret URL or browser CORS error")]]);s=await attempt(stats().corsTicket);assert.equal(s.reason,"cors");assert(!JSON.stringify(s).includes("secret"));assert.equal(v.loads,0);
 // A master may contain separate audio and video; all referenced playlists must be VOD.

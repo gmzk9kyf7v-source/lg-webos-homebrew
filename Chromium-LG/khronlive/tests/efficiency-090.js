@@ -5,14 +5,14 @@ function make(root,config={}){
  const read=f=>fs.readFileSync(path.join(root,f),"utf8");
  let now=EPOCH,mem={availMB:baseMB,totalMB,swapTotalMB,swapFreeMB,cpuPercent:null,gpu:"unknown"};
  let settings={settingsVersion:7,profile:"live",tabLimit:0,discardMinutes:"auto",autoMonitor:true,autoRecovery:true,...config};
- let tabs=new Map(),session={},alarms=[],listeners=[],removed=[],discarded=[],calls={memoryReads:0,tabQueries:0,sessionReads:0,sessionWrites:0,sessionBytesWritten:0};
+ let tabs=new Map(),session={},alarms=[],listeners=[],removed=[],discarded=[],calls={memoryReads:0,tabQueries:0,sessionReads:0,sessionWrites:0,sessionBytesWritten:0,alarmCreates:0};
  let fault=false,failRead=false,failQuality=false,probes=[],warnings=0;const ev={addListener(){}};
  const chrome={runtime:{getURL:n=>"chrome-extension://test/"+n,onMessage:{addListener:f=>listeners.push(f)},onStartup:ev},
    storage:{local:{get:async()=>({settings,hardware:true,lowMem:false}),set:async()=>{}},session:{get:async keys=>{calls.sessionReads++;if(failRead&&keys.includes("liveMemoryState"))throw Error("injected snapshot failure");return Object.fromEntries(keys.map(k=>[k,session[k]]))},set:async vals=>{calls.sessionWrites++;calls.sessionBytesWritten+=Buffer.byteLength(JSON.stringify(vals));if(fault&&Object.hasOwn(vals,"klRecoveryBudget"))throw Error("injected");if(failQuality&&Object.hasOwn(vals,"klQualityCurrent"))throw Error("quality quota");Object.assign(session,vals)}},onChanged:ev},
    tabs:{query:async()=>{calls.tabQueries++;return [...tabs.values()].map(t=>({...t}))},get:async id=>({...tabs.get(id)}),sendMessage:async id=>{probes.push(id);if(tabs.get(id)?.probeFails)throw Error("no receiver");return tabs.get(id)?.video||null},
      discard:async id=>{if(tabs.has(id)&&!tabs.get(id).discarded){discarded.push(id);tabs.get(id).discarded=true;}},remove:async ids=>{for(const id of ids){removed.push(id);tabs.delete(id)}},onCreated:ev},
    windows:{get:async()=>({focused:true,state:"fullscreen"}),getAll:async()=>[{focused:true}],onFocusChanged:ev},
-   alarms:{create(){},onAlarm:{addListener:f=>alarms.push(f)}},declarativeNetRequest:{updateDynamicRules:async()=>{}}
+   alarms:{get:async()=>config.existingAlarm?{name:"tvtools-discard",periodInMinutes:0.5}:undefined,create(){calls.alarmCreates++},onAlarm:{addListener:f=>alarms.push(f)}},declarativeNetRequest:{updateDynamicRules:async()=>{}}
  };
  const ctx=vm.createContext({chrome,console:{log(){},warn(){warnings++}},URL,Date:class extends Date{static now(){return now}},setTimeout,clearTimeout,fetch:async url=>({json:async()=>{if(url.endsWith("mem.json")){calls.memoryReads++;return mem}return {hardware:true}}}),importScripts(...files){for(const f of files)vm.runInContext(read(f),ctx)}});
  vm.runInContext(read("bg.js"),ctx);
@@ -70,7 +70,21 @@ const out={};
    q.now=EPOCH+60000;q.failQuality=true;
    await q.send({type:"kl-live-sample",sample:{...p,playedMs:120000,quality:{total:1800,dropped:0,ms:60000,n:6,level:"normal"}},recover:false});
    assert.equal(q.session.klPlayback.at,EPOCH+60000);assert(q.ctx.klHealthSnapshot().pendingKeys>0);assert(q.ctx.klHealthSnapshot().storageWritesFailed>0);
-   out.extra="PASS: bounded candidate selection, protected silent video, invalid snapshot, independent playback record on quality failure";
+   // Startup grace applies only to routine age-based unloading; critical RAM remains protected.
+   const start=make(root);start.put({id:2,lastAccessed:EPOCH-3600000,video:{paused:true}});
+   await start.tick(0,379);assert.equal(start.session.klBootStarted,EPOCH);assert.equal(start.discarded.length,0);
+   await start.tick(60000,379);assert.equal(start.discarded.length,0);
+   await start.tick(90000,379);assert.deepEqual(start.discarded,[2]);assert.equal(start.ctx.klHealthSnapshot().bootDeferred,2);
+   const existing=make(root,{existingAlarm:true});await existing.drain();assert.equal(existing.calls.alarmCreates,0);
+   const overlap=make(root);await Promise.all([overlap.tick(0,379),overlap.tick(0,379)]);
+   assert.equal(overlap.calls.memoryReads,1);assert.equal(overlap.ctx.klHealthSnapshot().alarmCoalesced,1);
+   // Low memory denies an auxiliary recovery without consuming its global retry budget.
+   const pressure=make(root);await pressure.tick(0,45);
+   const request={type:"kl-live-sample",sample:{status:"stalled",live:true,online:true,reason:"buffered-stall",buffer:3,ready:3,playedMs:60000,area:600000},recover:true};
+   assert.equal((await pressure.send(request)).recover,false);assert.equal(pressure.session.klRecoveryBudget,undefined);
+   assert.equal(pressure.ctx.klHealthSnapshot().recoveryPressureDenied,1);
+   await pressure.tick(30000,379);assert.equal((await pressure.send(request)).recover,true);
+   out.extra="PASS: bounded selection, startup grace, pressure bypass, coalesced alarms, low-memory recovery denial and diagnostic isolation";
  }
  console.log(JSON.stringify(out,null,2));
 })().catch(err=>{console.error(err);process.exit(1)});

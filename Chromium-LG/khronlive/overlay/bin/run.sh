@@ -267,6 +267,7 @@ if [ -x "$B/chrome" ]; then
 	# KhronLive 0.3.0: update only the packaged TV Tools directory. The new worker URL
 	# registers its own code; never erase the shared Service Worker store or user extensions.
 	EXT=$S/ext/tvtools
+	KL_EXT_REFRESH=0
 	V=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$D/appinfo.json")
 	X=$(ls -lnR "$D/ext/tvtools" 2>/dev/null | tr -s ' ' | tr '\n' ';')
 	if [ "$(cat "$S/ext/.version" 2>/dev/null)" != "$V $X" ] || [ ! -f "$EXT/manifest.json" ]; then
@@ -281,6 +282,7 @@ if [ -x "$B/chrome" ]; then
 			if [ ! -e "$EXT" ] || mv "$EXT" "$OLDEXT"; then
 				if mv "$NEWEXT" "$EXT"; then
 					echo "$V $X" > "$S/ext/.version"
+					KL_EXT_REFRESH=1
 					rm -rf "$OLDEXT"
 				else
 					[ ! -d "$OLDEXT" ] || mv "$OLDEXT" "$EXT"
@@ -359,7 +361,7 @@ if [ -x "$B/chrome" ]; then
 			tail -n 400 "$T/browser.log" > "$CL/browser.log" 2>/dev/null; cp -f "$T/media.log" "$CL/media.log" 2>/dev/null
 			cp -f "$T/mem.txt" "$CL/mem.txt" 2>/dev/null; cp -f "$T/guard.log" "$CL/guard.log" 2>/dev/null; cp -f "$T/session.txt" "$CL/session.txt" 2>/dev/null; cp -f "$T/country.txt" "$CL/country.txt" 2>/dev/null
 		  }
-		  : > "$T/mem.txt"; m=0
+		  printf '%s KhronLive version=%s extension_refreshed=%s session_start\n' "$(date '+%F %T')" "$V" "$KL_EXT_REFRESH" > "$T/mem.txt"; m=0
 		  while sleep 60; do
 			kill -0 $$ 2>/dev/null || break
 			rss=0

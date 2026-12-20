@@ -3,11 +3,13 @@
 (function () {
   var KEY = "__tvtools_cfg";
   var host = location.hostname;
-  var current = null;
+  var current = null, currentJSON = null, refreshSeq = 0;
 
   function push(cfg) {
-    current = cfg;
     var json = JSON.stringify(cfg);
+    // Identical refreshes need neither another page event nor another view configuration.
+    if(json===currentJSON)return;
+    current=cfg;currentJSON=json;
     // page.js reads this cache synchronously at document_start on the next visit to this site.
     try { if (localStorage.getItem(KEY) !== json) localStorage.setItem(KEY, json); } catch (e) { /* sandboxed frames, storage off */ }
     document.dispatchEvent(new CustomEvent("tvtools-config", { detail: json }));
@@ -16,7 +18,8 @@
   }
 
   function refresh() {
-    tvLoad().then(function (r) { push(tvEffective(r.settings, r.hardware, host, r.hwH264, r.lowMem)); }).catch(function () {});
+    var seq=++refreshSeq;
+    tvLoad().then(function (r) { if(seq===refreshSeq)push(tvEffective(r.settings, r.hardware, host, r.hwH264, r.lowMem)); }).catch(function () {});
   }
 
   refresh();
@@ -24,7 +27,7 @@
     if (area === "local" && (changes.settings || changes.hardware || changes.hwH264 || changes.lowMem)) refresh();
   });
   // page.js asks again if it started after our first event.
-  document.addEventListener("tvtools-hello", function () { if (current) push(current); });
+  document.addEventListener("tvtools-hello", function () { if (currentJSON!==null) document.dispatchEvent(new CustomEvent("tvtools-config", {detail:currentJSON})); });
 
   // Cloudflare's challenge page in the tab: bg.js switches the site to the Desktop version (Chromium's own user
   // agent) and reloads it. Cloudflare's frame always sees Chromium's user agent, and the check failed when the site's

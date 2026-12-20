@@ -11,7 +11,7 @@ const cfg={discard:{minutes:15,onLowMemory:true},tabLimit:3};
 assert.equal(ctx.liveCandidate(tabs,cfg,now,"low",-1).id,6);assert.equal(ctx.liveCandidate(tabs.filter(t=>t.id!==6),cfg,now,"critical",-1),undefined);
 const playing={status:"playing",live:true,reason:"none"},buffering={status:"buffering",live:true,reason:"buffer-starved"},offline={status:"stalled",live:true,reason:"offline"};
 const results=[];
-for(const mode of ["stable","pressure","network","gaps","missing-counters"]){
+for(const mode of ["stable","pressure","network","gaps","missing-counters","measured-range"]){
  let oldMon=ctx.klMonitorNew(0,true),newMon=ctx.klStoreNew(0,true),archive=[],pressure=null,events=[],n=0;
  let maxCurrent=0,maxArchive=0,previousReason="none";
  for(let t=0;t<=72*3600000;t+=30000){
@@ -19,6 +19,8 @@ for(const mode of ["stable","pressure","network","gaps","missing-counters"]){
   if(mode==="gaps"&&cycle>=1800000&&cycle<2160000)continue;
   let avail=base.mb,swapFree=measured.swapFreeKB/1024;
   if(mode==="pressure"){if(cycle>=3000000&&cycle<3300000){avail=85;swapFree=50;}else if(cycle>=3300000&&cycle<3480000){avail=45;swapFree=15;}else avail=base.mb-Math.round(50*(cycle/3600000));}
+  // Deterministic stress replay within the rounded measured 0.9.0 CSV extrema, not a physical 72 h run.
+  if(mode==="measured-range"){avail=360+Math.floor(41*(cycle/3600000));swapFree=97+Math.floor(2*(cycle/3600000));}
   let p=mode==="network"&&cycle>=1800000&&cycle<1860000?offline:mode==="network"&&cycle>=1860000&&cycle<1920000?buffering:playing;
   if(p.reason!==previousReason&&p.reason==="offline")events=ctx.klAddEventBucket(events,"offline",t);
   if(p.reason!==previousReason&&p.reason==="none")events=ctx.klAddEventBucket(events,"resumed",t);
@@ -41,4 +43,4 @@ for(const mode of ["stable","pressure","network","gaps","missing-counters"]){
 }
 console.log("Perfil de entrada medido (no mediciones actuales):",JSON.stringify(measured),JSON.stringify(base));
 console.log(JSON.stringify(results,null,2));
-console.log("PASS: cinco escenarios 72h simuladas, valores de RAM/swap iniciales de la LG, límites, equivalencia de resumen, datos ausentes e intervalos.");
+console.log("PASS: seis escenarios 72h simuladas, valores de RAM/swap iniciales de la LG, límites, equivalencia de resumen, datos ausentes e intervalos.");

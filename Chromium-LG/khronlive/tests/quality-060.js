@@ -40,7 +40,7 @@ assert.equal(history.length,288);assert.equal(current.total,3000);
 let s=ctx.klQualitySummary([...history,current],48*3600000);
 assert.equal(s.total,1441*3000);assert.equal(s.dropped,1441*30);assert.equal(s.dropPercent,1);assert.equal(s.fps,49.5);assert.equal(s.changes,145);assert.equal(s.changeMeanMs,2000);
 let report=ctx.klBuildReport({running:true,started:0,buckets:[],eventBuckets:[],qualitySummary:{...s,url:"https://private.example/token",id:"PRIVATE_ID"},playback:{width:1920,height:1080,live:true,online:true,status:"playing",url:"https://secret.example",customUA:"PRIVATE_UA"},last:{mb:500,cpu:20,pressure:"normal",cookie:"PRIVATE_COOKIE"},settings:{password:"PRIVATE_PASSWORD"},events:[{name:"PRIVATE_EVENT"}]},48*3600000);
-const r=JSON.parse(report);assert.equal(r.appVersion,"0.9.0");assert.equal(r.quality.fps,49.5);assert.equal(r.latestPlayback.width,1920);
+const r=JSON.parse(report);assert.equal(r.appVersion,"1.0.0");assert.equal(r.quality.fps,49.5);assert.equal(r.latestPlayback.width,1920);
 assert(!report.includes("PRIVATE_"));assert(!report.includes("https://"));assert(!report.includes("cookie"));assert(!report.includes("password"));
 let focused=0,button={disabled:false,focus(){focused++}},body={},other={},doc={activeElement:body,body};
 ctx.klRestoreFocus(doc,button,true);assert.equal(focused,1);

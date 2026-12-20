@@ -7,13 +7,13 @@ function klReportNumbers(value,keys){
 }
 function klBuildReport(m,now){
   var end=m.running?now:m.ended||now,summary=m.summary||{},trend=m.trend||{},last=m.last,p=m.playback,q=m.qualitySummary;
-  var report={format:"KhronLive-stability",formatVersion:1,appVersion:"0.9.0",exportedAt:new Date(now).toISOString(),
+  var report={format:"KhronLive-stability",formatVersion:1,appVersion:"1.0.0",exportedAt:new Date(now).toISOString(),
     sessionMinutes:Number.isFinite(m.started)?Math.max(0,Math.floor((end-m.started)/60000)):null,
     monitorRunning:m.running===true,
     coverage:"Solo muestras observadas; 24 h redondeadas a intervalos de cinco minutos. FPS estimados mediante diferencias de contadores. El tiempo de cambio de fuente no equivale al tiempo desde la selección del canal.",
     resources:klReportNumbers(summary,["samples","span","ramMin","ramMax","cpuMean","cpuMax","swapMax","pressure","liveSamples","playing","stalled","discards","stable","watch","recoveries","interruptions","frames","offline","resumed"]),
     samplingCoverage:{...klReportNumbers(m.coverage,["gapCount","gapSpanMs","gapMaxMs","lastSampleAgeMs","clockBack"]),partial:!!(m.coverage&&m.coverage.partial)},
-    internalHealth:{scope:"current-worker",...klReportNumbers(m.health,["workerStarted","storageReadsFailed","storageWritesFailed","monitorErrors","invalidRam","recoveryAllowed","recoveryDenied","pendingKeys"])},
+    internalHealth:{scope:"current-worker",...klReportNumbers(m.health,["workerStarted","storageReadsFailed","storageWritesFailed","monitorErrors","invalidRam","recoveryAllowed","recoveryDenied","pendingKeys","bootDeferred","alarmCoalesced","recoveryPressureDenied"])},
     memoryTrend:{state:["unknown","watch","ram-down","swap-up","normal"].includes(trend.state)?trend.state:"unknown",...klReportNumbers(trend,["ramDrop","swapRise"])},
     quality:klReportNumbers(q,["total","dropped","observedMs","intervals","dropPercent","fps","degradedReports","dropReports","starts","startMeanMs","startMaxMs","changes","changeMeanMs","changeMaxMs"]),
     latestResources:last?{...klReportNumbers(last,["mb","swapUsed","swapTotal","cpu","loaded"]),pressure:["normal","watch","low","critical","unknown"].includes(last.pressure)?last.pressure:"unknown"}:null,
@@ -25,7 +25,7 @@ function klHealthText(h){
   var n=k=>Number.isFinite(h[k])&&h[k]>=0?h[k]:"sin dato";
   return "Salud interna (worker actual; se reinicia si Chromium lo suspende) · lecturas fallidas: "+n("storageReadsFailed")+
     " · escrituras fallidas: "+n("storageWritesFailed")+" · errores de diagnóstico: "+n("monitorErrors")+" · RAM no válida: "+n("invalidRam")+
-    " · recuperaciones autorizadas: "+n("recoveryAllowed")+" · solicitudes rechazadas: "+n("recoveryDenied")+" · registros pendientes en RAM: "+n("pendingKeys")+".";
+    " · recuperaciones autorizadas: "+n("recoveryAllowed")+" · solicitudes rechazadas: "+n("recoveryDenied")+" · registros pendientes en RAM: "+n("pendingKeys")+" · ciclos diferidos al inicio: "+n("bootDeferred")+" · alarmas duplicadas omitidas: "+n("alarmCoalesced")+" · recuperaciones omitidas por RAM: "+n("recoveryPressureDenied")+".";
 }
 function klQualityText(s,p){
   if(!s)return "Sin datos de fluidez. Esperando directo confirmado.";

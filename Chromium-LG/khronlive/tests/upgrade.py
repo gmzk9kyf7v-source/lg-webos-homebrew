@@ -9,21 +9,21 @@ assert 'rm -rf "$S/ext"' not in script and 'rm -rf "$S/ubol"' not in script
 manifest=json.loads((root/'overlay/ext/tvtools/manifest.json').read_text())
 digest=hashlib.sha256(base64.b64decode(manifest['key'])).hexdigest()[:32]
 assert ''.join(chr(ord('a')+int(c,16)) for c in digest)=='ikkplgnegbekkbamfelhaeahnaddgnma'
-assert manifest['background']['service_worker']=='worker-090.js'
+assert manifest['background']['service_worker']=='worker-100.js'
 part=script[script.index('\tEXT=$S/ext/tvtools'):script.index('\t# Free memory for TV Tools')]
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     t=Path(tmp);s=t/'stored';d=t/'package'
     for f in ('profile/Default/Extensions/my-blocker/1.0/manifest.json','profile/Default/Local Extension Settings/my-blocker/00001.ldb','profile/Default/Service Worker/Database/LOG','profile/Default/Bookmarks','profile/Default/Preferences','ext/other-extension/keep','ubol/keep'):
         p=s/f;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('preserve:'+f)
     files={p:p.read_bytes() for p in s.rglob('*') if p.is_file()}
-    old=s/'ext/tvtools';old.mkdir();(old/'manifest.json').write_text('{"version":"3.2.0"}')
-    (s/'ext/.version').write_text('0.8.0 old')
+    old=s/'ext/tvtools';old.mkdir();(old/'manifest.json').write_text('{"version":"3.3.0"}')
+    (s/'ext/.version').write_text('0.9.0 old')
     shutil.copytree(root/'overlay/ext/tvtools',d/'ext/tvtools')
-    (d/'appinfo.json').write_text('{"version": "0.9.0"}')
+    (d/'appinfo.json').write_text('{"version": "1.0.0"}')
     for _ in range(2):
         subprocess.run(['sh','-c',part],env={'S':str(s),'D':str(d),'PATH':'/usr/bin:/bin'},check=True)
         assert all(p.read_bytes()==b for p,b in files.items())
-        assert (old/'worker-090.js').is_file()
-        assert json.loads((old/'manifest.json').read_text())['version']=='3.3.0'
-        assert (s/'ext/.version').read_text().startswith('0.9.0 ')
+        assert (old/'worker-100.js').is_file()
+        assert json.loads((old/'manifest.json').read_text())['version']=='3.4.0'
+        assert (s/'ext/.version').read_text().startswith('1.0.0 ')
 print('PASS: upgrade preserves blocker, settings, bookmarks, service workers, extension ID and profile')

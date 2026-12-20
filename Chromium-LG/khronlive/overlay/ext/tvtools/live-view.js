@@ -29,7 +29,7 @@ var KLView=(function(){
     if(pointerTimer===null&&!pointerHidden)pointerTimer=setTimeout(checkPointer,Math.max(1,4000-(Date.now()-lastPointer)));
   }
   function pointerActivity(e){
-    if(e&&!e.isTrusted)return;
+    if(!cfg||!cfg.autoHidePointer||e&&!e.isTrusted)return;
     lastPointer=Date.now();showPointer();schedulePointer();
   }
   function applyStyles(){

@@ -62,7 +62,7 @@ function applyUserAgent(s) {
 // Live mode: at most one discard per cycle. Never close tabs, and re-check status after asynchronous work.
 var memorySerial=Promise.resolve(), memoryFallback=Object.create(null), memoryDirty=new Set();
 // Volatile counters, explicitly per worker, never written to flash or sent outside the extension.
-var klHealthStarted=Date.now(),klHealth={storageReadsFailed:0,storageWritesFailed:0,monitorErrors:0,invalidRam:0,recoveryAllowed:0,recoveryDenied:0};
+var klHealthStarted=Date.now(),klHealth={storageReadsFailed:0,storageWritesFailed:0,monitorErrors:0,invalidRam:0,recoveryAllowed:0,recoveryDenied:0,bootDeferred:0,alarmCoalesced:0,recoveryPressureDenied:0};
 function klFault(key){klHealth[key]=Math.min(1000000000,klHealth[key]+1);}
 function klHealthSnapshot(){return {...klHealth,workerStarted:klHealthStarted,pendingKeys:memoryDirty.size};}
 // Keep the most recent RAM value for a failed write even if the next storage read succeeds.
@@ -270,16 +270,26 @@ function klFreshMonitor(now,auto){
   return {liveMonitor:mon,klMonitorArchive:[],klMonitorRunning:true,klEvents:[],klEventBuckets:[],klQualityHistory:[],klQualityCurrent:null};
 }
 // Same 30-second protection alarm. Only the small diagnostic record is read each cycle.
-chrome.alarms.create("tvtools-discard", { periodInMinutes: 0.5 });
+// Do not reset the period when a Manifest V3 worker wakes again. Never create a second alarm.
+function klEnsureAlarm(){
+  var name="tvtools-discard",create=()=>chrome.alarms.create(name,{periodInMinutes:0.5});
+  if(!chrome.alarms.get){create();return;}
+  chrome.alarms.get(name).then(a=>{if(!a||a.periodInMinutes!==0.5)create();}).catch(()=>{klFault("monitorErrors");create();});
+}
+klEnsureAlarm();
+var klAlarmPending=false, KL_START_GRACE_MS=90000;
 chrome.alarms.onAlarm.addListener(function (alarm) {
   if (alarm.name !== "tvtools-discard") return;
+  // Skip redundant periodic work when an earlier cycle is waiting on the same serialized queue.
+  if(klAlarmPending){klFault("alarmCoalesced");return;}
+  klAlarmPending=true;
   return queueMemory(async function(){
     var r=await tvLoad();
     syncScreenSaver(r.settings);
     var d=tvDiscard(r.settings,r.lowMem);
     // Independent small records read together within this serialized cycle only; no long-lived cache.
     var protection=d.minutes>0||d.onLowMemory||Number(r.settings.tabLimit)>0;
-    var keys=protection||r.settings.autoMonitor!==false?["liveMonitor","liveMemoryState","klPlayback"]:["liveMonitor"];
+    var keys=protection||r.settings.autoMonitor!==false?["liveMonitor","liveMemoryState","klPlayback","klBootStarted"]:["liveMonitor"];
     var read=await sessionReadResult(keys),snapshot=read.values,verified=read.ok,mon=null;
     try{
       mon=await klLoadMonitor(r.settings,Date.now(),true,snapshot.liveMonitor);
@@ -292,23 +302,32 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
       }
     }catch(e){klFault("monitorErrors");mon=null;}
     if(!protection&&!(mon&&mon.running))return;
-    if(keys.length===1){var more=await sessionReadResult(["liveMemoryState","klPlayback"]);Object.assign(snapshot,more.values);verified=verified&&more.ok;}
+    if(keys.length===1){var more=await sessionReadResult(["liveMemoryState","klPlayback","klBootStarted"]);Object.assign(snapshot,more.values);verified=verified&&more.ok;}
     var res=await Promise.all([chrome.tabs.query({}),tvMemorySample()]);
     var tabs=res[0],mem=res[1],mb=mem.mb,prior=snapshot.liveMemoryState,state=liveMemoryState(mb,verified?prior:null);
     var pressureChanged=!prior||state.state!==prior.state||state.low!==prior.low;
     // Keep independent destructive-action reservation separate and confirmed.
-    var candidates=liveCandidates(tabs,{discard:d,tabLimit:r.settings.tabLimit},Date.now(),state.state,-1),did=verified&&await discardOne(candidates)?1:0;
+    // The marker is session-only and survives worker suspension, but not a browser restart.
+    // Defer only age-based background discards during startup; actual pressure and explicit tab limits remain active.
+    var now=Date.now(),boot=snapshot.klBootStarted,bootValid=Number.isFinite(boot)&&boot>=0&&boot<=now;
+    var bootGrace=!verified||!bootValid||now-boot<KL_START_GRACE_MS;
+    var extra={};if(pressureChanged)extra.liveMemoryState=state;
+    if(verified&&!bootValid)extra.klBootStarted=now;
+    var policy=bootGrace?{...d,minutes:0}:d;
+    var candidates=liveCandidates(tabs,{discard:policy,tabLimit:r.settings.tabLimit},now,state.state,-1);
+    if(verified&&bootGrace&&d.minutes>0&&!candidates.length&&tabs.some(t=>canDiscard(t)&&now-t.lastAccessed>d.minutes*60000))klFault("bootDeferred");
+    var did=verified&&await discardOne(candidates)?1:0;
     if(mon&&mon.running){
       var playback=await klActivePlayback(tabs,snapshot.klPlayback),now=Date.now();
       try{
         if(klShouldSample(mon,now,state.state,did,playback)){
-          await klSaveSample(mon,mb,now,tabs.filter(t=>!t.discarded).length-did,state.state,did,mem,playback,pressureChanged?{liveMemoryState:state}:null);
+          await klSaveSample(mon,mb,now,tabs.filter(t=>!t.discarded).length-did,state.state,did,mem,playback,Object.keys(extra).length?extra:null);
           return;
         }
       }catch(e){klFault("monitorErrors");}
     }
-    if(pressureChanged)await sessionWrite("liveMemoryState",state);
-  });
+    if(Object.keys(extra).length)await sessionWriteMany(extra);
+  }).finally(()=>{klAlarmPending=false;});
 });
 // No history arrays leave the worker. On-demand summary generation only.
 async function klMonitorReply(mon,now){
@@ -390,8 +409,12 @@ async function klActivePlayback(tabs,record){
 // Recovery requires confirmed session read AND a persisted reservation before authorization.
 // A failed write is a conservative reservation in this worker, but never authorizes recovery.
 async function klAuthorizeRecovery(tabId){
-  var read=await sessionReadResult(["klRecoveryBudget"]);
+  var read=await sessionReadResult(["klRecoveryBudget","liveMemoryState"]);
   if(!read.ok)return false;
+  // Keep the existing retry budget. Under known low/critical RAM, defer optional media seeks/play requests.
+  // A full swap alone is never permission to act; the native memory guard remains unchanged.
+  var pressure=read.values.liveMemoryState;
+  if(pressure&&["low","critical"].includes(pressure.state)){klFault("recoveryPressureDenied");return false;}
   var now=Date.now(),log=read.values.klRecoveryBudget;
   if(log===undefined)log=[];
   if(!Array.isArray(log)||log.some(n=>!Number.isFinite(n)||n<0||n>now))return false;

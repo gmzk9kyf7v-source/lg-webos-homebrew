@@ -4,7 +4,6 @@ const doc={visibilityState:"visible",fullscreenElement:null,documentElement:{cla
 const win={innerWidth:1920,innerHeight:950,addEventListener(n,f){listeners[n]=f}};win.top=win;
 const ctx=vm.createContext({document:doc,window:win,screen:{width:1920,height:1080},chrome:{runtime:{sendMessage:async()=>({fullscreen:full})}},setTimeout,clearTimeout,Date});
 vm.runInContext(fs.readFileSync(path.join(__dirname,"../overlay/ext/tvtools/live-policy.js"),"utf8"),ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname,"../overlay/ext/tvtools/quality.js"),"utf8"),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,"../overlay/ext/tvtools/live-view.js"),"utf8"),ctx);
 function cfg(immersive,dark=false){ctx.KLView.configure({immersive,pageDark:dark,autoRecovery:false,autoMonitor:false})}
 const wait=()=>new Promise(r=>setImmediate(r));

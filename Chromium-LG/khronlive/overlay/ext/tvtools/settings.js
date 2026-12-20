@@ -29,11 +29,10 @@ var TV_DEFAULTS = {
                         // "auto" = the TV's own screen saver, except while a video or sound plays (the launcher)
   immersive: true,        // hide only web scrollbars while fullscreen
   autoRecovery: true,     // conservative recovery for confirmed, previously playing live video
-  autoMonitor: true,      // RAM-only session diagnostics
   pageDark: false,        // optional color-scheme, no forced browser startup flag
   autoHidePointer: true,
   browserLanguage: "es", // UI language, applies at next restart
-  settingsVersion: 7    // 2 (2.5.0): discardMinutes may be "auto"
+  settingsVersion: 8    // 2 (2.5.0): discardMinutes may be "auto"
 };
 
 // Tab unloading for "auto": minutes (Lite mode on / off), and below how many MB available the oldest background tab
@@ -83,7 +82,6 @@ function tvEffective(s, hardware, host, hwH264, lowMem) {
     pauseHidden: !!s.pauseHidden,
     immersive: s.immersive !== false,
     autoRecovery: s.autoRecovery !== false && s.profile === "live" && !tvHostIn(host,s.disabledSites),
-    autoMonitor: s.autoMonitor !== false,
     pageDark: s.pageDark === true,
     autoHidePointer: s.autoHidePointer !== false
   };
@@ -109,7 +107,8 @@ function tvLoad() {
     s.lite = tvLiteSetting(s.lite);
     // Migrate the former default, but preserve existing explicit custom/desktop agent.
     if (r.settings && !(r.settings.settingsVersion >= 4) && r.settings.uaMode === "tv") s.uaMode = "iphone";
-    s.settingsVersion = 7;
+    s.settingsVersion = 8;
+    delete s.autoMonitor;
     delete s.darkMode; delete s.blockAds;
     // Settings saved before 2.5.0 hold discardMinutes 0, the old default "Never": they move to Auto once.
     if (r.settings && !(r.settings.settingsVersion >= 2) && Number(r.settings.discardMinutes) === 0) {
@@ -137,8 +136,8 @@ function tvApplyProfile(s, profile) {
 
 // Restore only the recommended playback/automation values, preserving unrelated preferences.
 function tvRestoreRecommended(s){
-  var next={...s};
+  var next={...s};delete next.autoMonitor;
   tvApplyProfile(next,"live");
-  Object.assign(next,{autoRecovery:true,autoMonitor:true,immersive:true,autoHidePointer:true});
+  Object.assign(next,{autoRecovery:true,immersive:true,autoHidePointer:true});
   return next;
 }

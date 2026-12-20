@@ -6,7 +6,7 @@ var KL_BACKUP_ENUMS={
   uaMode:["iphone","tv","desktop","custom"],lite:["auto","on","off"],discardMinutes:["auto",0,5,15,30,60],
   tabLimit:[0,2,3,5,8,10],screenSaver:["auto","off"],browserLanguage:["es","en-US"]
 };
-var KL_BACKUP_BOOL=["googleDesktop","pauseHidden","immersive","autoRecovery","autoMonitor","pageDark","autoHidePointer"];
+var KL_BACKUP_BOOL=["googleDesktop","pauseHidden","immersive","autoRecovery","pageDark","autoHidePointer"];
 function klBackupValue(key,value){
   if(Object.prototype.hasOwnProperty.call(KL_BACKUP_ENUMS,key)){
     if(!KL_BACKUP_ENUMS[key].includes(value))throw Error("Valor no válido: "+key);return value;
@@ -32,7 +32,10 @@ function klBackupImport(text,existing){
   var keys=Object.keys(data.settings);
   if(!keys.length||keys.length>32)throw Error("Copia vacía o no válida");
   var result={...existing};
-  for(var k of keys)result[k]=klBackupValue(k,data.settings[k]);
-  result.settingsVersion=7;
+  for(var k of keys){
+    if(k==="autoMonitor"){if(typeof data.settings[k]!=="boolean")throw Error("Ajuste antiguo no válido");continue;}
+    result[k]=klBackupValue(k,data.settings[k]);
+  }
+  delete result.autoMonitor;result.settingsVersion=8;
   return {settings:result,count:keys.length};
 }

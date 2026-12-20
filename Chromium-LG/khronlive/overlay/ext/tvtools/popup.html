@@ -25,18 +25,9 @@
       <button id="uabtn"></button>
     </div>
   </section>
-  <section class="card"><h2>Diagnóstico y estabilidad</h2>
-    <div class="seg"><button id="monitorToggle">Iniciar monitor</button><button id="monitorRefresh">Consultar</button></div>
-    <div id="monitorOut" class="help" role="status">Monitor automático, solo datos locales de la sesión.</div>
-    <div id="summaryOut" class="help" role="status">Resumen de las últimas 24 horas.</div>
-    <div id="trendOut" class="help" role="status">Tendencia RAM/swap.</div>
-    <div id="coverageOut" class="help" role="status">Cobertura del monitor.</div>
-    <div id="healthOut" class="help" role="status">Salud interna.</div>
-    <div id="qualityOut" class="help" role="status">Esperando datos de fluidez.</div>
-    <button id="stats">Comprobar vídeo ahora</button><div class="help" id="statsout" role="status">Consulta manual incluso si el vídeo no está avanzando.</div>
-    <button id="exportReport" type="button">Exportar informe</button>
-    <div id="reportStatus" class="help" role="status"></div>
-    <textarea id="reportText" aria-label="Informe de estabilidad JSON" readonly hidden rows="4"></textarea>
+  <section class="card"><h2>Diagnóstico de vídeo</h2>
+    <button id="stats">Comprobar vídeo ahora</button>
+    <div class="help" id="statsout" role="status">Consulta manual. Para mediciones prolongadas utiliza Resource Monitor en el Mac.</div>
   </section>
   <div id="groups"></div>
   <div class="links"><button id="more">Todos los ajustes</button></div>
@@ -44,8 +35,5 @@
   <script src="ui.js"></script>
   <script src="popup.js"></script>
   <script src="memory.js"></script><script src="diagnostics.js"></script>
-  <script src="summary.js"></script>
-  <script src="report.js"></script>
-  <script src="monitor.js"></script>
 </body>
 </html>

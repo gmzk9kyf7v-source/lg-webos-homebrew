@@ -296,7 +296,7 @@ if [ -x "$B/chrome" ]; then
 	# 1.2 GB TV that has 150 MB available, so this loop writes MemAvailable, MemTotal and swap capacity/free every 5 s to $T/mem.json (RAM, written to a
 	# temporary file and renamed), and $EXT/mem.json links to it.
 	ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null
-	( prevTotal=; prevIdle=; while sleep 5; do
+	( while sleep 5; do
 		kill -0 $$ 2>/dev/null || exit 0
 		a=null; mt=null; st=null; sf=null
 	while read -r k v _; do
@@ -310,17 +310,7 @@ if [ -x "$B/chrome" ]; then
 		esac
 		[ "$a" != null ] && [ "$mt" != null ] && [ "$st" != null ] && [ "$sf" != null ] && break
 	done < /proc/meminfo
-	cpu=null
-	read -r k u n sy id iw irq sirq steal _ < /proc/stat
-	if [ "$k" = cpu ]; then
-		total=$((u + n + sy + id + ${iw:-0} + ${irq:-0} + ${sirq:-0} + ${steal:-0}))
-		idle=$((id + ${iw:-0}))
-		if [ -n "$prevTotal" ] && [ "$total" -gt "$prevTotal" ] && [ "$idle" -ge "$prevIdle" ]; then
-			dt=$((total - prevTotal)); di=$((idle - prevIdle))
-			[ "$di" -le "$dt" ] && cpu=$(((dt - di) * 100 / dt))
-		fi
-		prevTotal=$total; prevIdle=$idle
-	fi
+	cpu=null # CPU history measured externally on Mac
 	gpu=unknown; [ "$CN_GPU" = off ] && gpu=off
 	[ -n "$CN_GPU" ] && [ "$CN_GPU" != off ] && gpu=enabled
 	echo "{\"availMB\": $a, \"totalMB\": $mt, \"swapTotalMB\": $st, \"swapFreeMB\": $sf, \"cpuPercent\": $cpu, \"gpu\": \"$gpu\"}" > "$T/mem.json.tmp" && mv -f "$T/mem.json.tmp" "$T/mem.json"
@@ -352,7 +342,7 @@ if [ -x "$B/chrome" ]; then
 	esac
 	[ -n "$URL" ] || URL=$MOVED_URL
 	# Last log on flash, so logs survive a forced restart and users without root can read them: a memory line
-	# (MemAvailable, SwapFree, RSS of all chrome processes) once a minute in RAM ($T/mem.txt); every 5 minutes and when
+	# (MemAvailable, SwapFree) once a minute; per-process RSS measured externally in RAM ($T/mem.txt); every 5 minutes and when
 	# the browser ends, the tail of browser.log, media.log and mem.txt go to $S/lastlog. Each start moves the previous
 	# session's copy to $S/lastlog.prev.
 	CL=$S/lastlog
@@ -370,12 +360,7 @@ if [ -x "$B/chrome" ]; then
 		  printf '%s KhronLive version=%s extension_refreshed=%s session_start\n' "$(date '+%F %T')" "$V" "$KL_EXT_REFRESH" > "$T/mem.txt"; m=0
 		  while sleep 60; do
 			kill -0 $$ 2>/dev/null || break
-			rss=0
-			for c in /proc/[0-9]*; do
-				[ "$c/exe" -ef "$B/chrome" ] || continue
-				while read -r k v _; do [ "$k" = VmRSS: ] && { rss=$((rss + v)); break; }; done < "$c/status"
-			done
-			echo "$(date '+%F %T') chrome_rss_kb=$rss $(awk '/^(MemAvailable|SwapFree):/{printf "%s%s ", $1, $2}' /proc/meminfo)" >> "$T/mem.txt"
+			echo "$(date '+%F %T') $(awk '/^(MemAvailable|SwapFree):/{printf "%s%s ", $1, $2}' /proc/meminfo)" >> "$T/mem.txt"
 			[ "$(wc -l < "$T/mem.txt")" -gt 1500 ] && { tail -n 1000 "$T/mem.txt" > "$T/mem.tmp"; mv -f "$T/mem.tmp" "$T/mem.txt"; }
 			m=$((m + 1)); [ $((m % 5)) -eq 0 ] && save
 		  done

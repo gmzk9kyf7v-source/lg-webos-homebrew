@@ -36,19 +36,13 @@ settingsData={settings:{settingsVersion:5,tabLimit:0,discardMinutes:"auto"}};
 mb=90;
 await alarms[0]({name:"tvtools-discard"});assert.deepEqual(discarded,[]);
 await alarms[0]({name:"tvtools-discard"});assert.deepEqual(discarded,[4]);
-assert.equal(session.liveMemoryState.state,'low');assert(session.liveMonitor.running&&session.liveMonitor.auto);
+assert.equal(session.liveMemoryState.state,'low');assert.equal(session.liveMonitor,undefined);
 let last=discarded.length;await alarms[0]({name:"tvtools-discard"});assert.equal(discarded.length,last);
-function monitor(type){return new Promise(resolve=>msgs.at(-2)({type},{url:"chrome-extension://test/popup.html"},resolve))}
-mb=200;let m=await monitor("live-monitor-start");assert(m.running&&m.summary.samples===1&&m.last);assert.equal(m.last.swapUsed,487);assert.equal(m.last.swapTotal,600);assert.equal(ctx.readLiveMemory(null).swapUsedMB,null);assert.equal(ctx.readLiveMemory({swapTotalMB:20,swapFreeMB:22}).swapUsedMB,null);
-fakeNow+=30000;await alarms[0]({name:"tvtools-discard"});m=await monitor("live-monitor-get");assert.equal(m.summary.samples,2);
-m=await monitor("live-monitor-stop");assert(!m.running);
-await alarms[0]({name:"tvtools-discard"});assert.equal((await monitor("live-monitor-get")).summary.samples,2);
-let ring=ctx.klMonitorNew(0,true);
-for(let i=0;i<3000;i++)ring=ctx.liveMonitorSample(ring,150,i*30000,1,"normal",0);
-assert.equal(ring.buckets.length,289);assert(!JSON.stringify(ring).includes("url"));
-// New monitor starts automatically, preserves profile and limits automatic recoveries globally.
+mb=200;fakeNow+=30000;await alarms[0]({name:"tvtools-discard"});
+assert.equal(session.liveMemoryState.state,"normal");assert.equal(ctx.readLiveMemory(null).swapUsedMB,null);
+// Legacy monitor setting is ignored; preserve all other preferences.
 settingsData={settings:{settingsVersion:5,uaMode:"custom",customUA:"my-UA",disabledSites:["example.org"],autoMonitor:true}};
-let migrated=(await ctx.tvLoad()).settings;assert.equal(migrated.settingsVersion,7);assert.equal(migrated.customUA,"my-UA");assert.equal(migrated.disabledSites[0],"example.org");assert.equal(migrated.autoRecovery,true);assert.equal(migrated.immersive,true);
+let migrated=(await ctx.tvLoad()).settings;assert.equal(migrated.settingsVersion,8);assert.equal(migrated.customUA,"my-UA");assert.equal(migrated.disabledSites[0],"example.org");assert.equal(migrated.autoRecovery,true);assert.equal(migrated.immersive,true);assert.equal(migrated.autoMonitor,undefined);
 current.set(1,{id:1,active:true,windowId:1});
 let sender={tab:{id:1},frameId:0};
 function request(msg){return new Promise(resolve=>msgs.at(-1)(msg,sender,resolve))}
@@ -70,30 +64,11 @@ assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).reco
 assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).recover,false);
 current.set(1,{id:1,active:false,windowId:1});
 assert.equal((await request({type:"kl-live-sample",sample:s,recover:true})).recover,false);
-// Read new quality stats through the actual message listener. Recovery logic remains unchanged.
-current.set(1,{id:1,active:true,windowId:1});
-queried=[current.get(1)];
-await monitor("live-monitor-start");
-let playing={status:"playing",live:true,online:true,area:600000,playedMs:60000,attempts:0,reason:"none",buffer:5,ready:3};
-await request({type:"kl-live-sample",sample:playing,recover:false});
-fakeNow+=60000;
-await request({type:"kl-live-sample",sample:{...playing,quality:{total:3000,dropped:30,ms:60000,n:6,level:"normal"},timing:{kind:"source-change",ms:2100}},recover:false});
-m=await monitor("live-monitor-get");assert.equal(m.qualitySummary.total,3000);assert.equal(m.qualitySummary.dropPercent,1);assert.equal(m.qualitySummary.changes,1);
-await monitor("live-monitor-stop");fakeNow+=60000;
-await request({type:"kl-live-sample",sample:{...playing,quality:{total:3000,dropped:0,ms:60000,n:6,level:"normal"}},recover:false});
-m=await monitor("live-monitor-get");assert.equal(m.qualitySummary.total,3000);
-await monitor("live-monitor-start");m=await monitor("live-monitor-get");assert.equal(m.qualitySummary.total,0);
-assert(!("buckets" in m));assert(!("events" in m));assert(!("eventBuckets" in m));assert(m.coverage);
-assert.equal(session.liveMonitor.schema,3);assert(!("buckets" in session.liveMonitor));
-// A 30-second alarm in the same interval reads no sealed monitor history.
-storageReads=[];await alarms[0]({name:"tvtools-discard"});assert(!storageReads.some(keys=>keys.includes("klMonitorArchive")));
-let oldSession=ctx.klMonitorNew(fakeNow-600000,true);
-oldSession=ctx.liveMonitorSample(oldSession,180,fakeNow-600000,1,"normal",0);
-oldSession=ctx.liveMonitorSample(oldSession,200,fakeNow-300000,1,"normal",0);
-oldSession.running=false;oldSession.ended=fakeNow-200000;oldSession.stoppedBySetting=false;
-session.liveMonitor=oldSession;session.klEvents=[{kind:"offline",at:fakeNow-300000}];session.klEventBuckets=ctx.klAddEventBucket([],"offline",fakeNow-300000);
-m=await monitor("live-monitor-get");assert(!m.running);assert.equal(m.summary.samples,2);assert.equal(m.summary.ramMin,180);assert.equal(m.summary.offline,1);assert.equal(m.lastEvent.kind,"offline");assert.equal(session.liveMonitor.schema,3);assert.equal(session.klMonitorArchive.length,1);
-assert(!("buckets" in m));assert(!("klMonitorArchive" in m));
+// Routine old-client samples do not even read or write session storage.
+storageReads=[];storageWrites=[];
+assert.equal((await request({type:"kl-live-sample",sample:{...s,status:"playing"},recover:false})).recover,false);
+assert.equal(storageReads.length,0);assert.equal(storageWrites.length,0);
+assert.equal(session.klPlayback,undefined);assert.equal(session.liveMonitor,undefined);
 // A failed session operation uses the same RAM-only fallback without touching local preferences.
 const getSession=chrome.storage.session.get,setSession=chrome.storage.session.set;
 chrome.storage.session.get=async()=>{throw Error("unavailable")};
@@ -101,5 +76,5 @@ chrome.storage.session.set=async()=>{throw Error("unavailable")};
 await ctx.sessionWriteMany({fallbackA:1,fallbackB:2});let fallback=await ctx.sessionReadMany(["fallbackA","fallbackB"]);
 assert.equal(fallback.fallbackA,1);assert.equal(fallback.fallbackB,2);
 chrome.storage.session.get=getSession;chrome.storage.session.set=setSession;
-console.log("PASS: rollback preferences, memory hysteresis, discard cooldown, active/pinned/audible/playing protection, monitoring start/stop, bounded RAM history");
+console.log("PASS: rollback preferences, memory hysteresis, discard cooldown, active/pinned/audible/playing protection, no periodic video telemetry, preserved session budget");
 })().catch(err=>{console.error(err);process.exit(1)});

@@ -59,15 +59,9 @@ chrome.storage.session.get=readSession;
 session.klRecoveryBudget=["bad"];assert.equal((await recover()).recover,false);await drain();
 session.klRecoveryBudget=[fakeNow+1000];assert.equal((await recover()).recover,false);await drain();
 session.klRecoveryBudget=[];
-const realEvent=ctx.klEventsMany;
-ctx.klEventsMany=async()=>{throw Error("diagnostic fault")};
-assert.equal((await recover()).recover,true);await drain();assert(ctx.klHealthSnapshot().monitorErrors>0);
-ctx.klEventsMany=realEvent;
-// A slow diagnostic write must occur after the response, not delay the recovery authorization.
-fakeNow+=600001;
-let unblock,entered=false;ctx.klEventsMany=async()=>{entered=true;await new Promise(r=>unblock=r);};
-assert.equal((await recover()).recover,true);assert(entered);unblock();await drain();
-ctx.klEventsMany=realEvent;
+// Recovery has no diagnostic write path, even if an old client sends nonessential fields.
+assert.equal((await recover()).recover,true);await drain();
+assert(!Object.keys(session).some(k=>k.startsWith("klQuality")||k==="klPlayback"));
 // Destructive background-tab action also requires persisted cooldown.
 current.set(2,{id:2,pinned:false,audible:false,active:false,lastAccessed:fakeNow-600000});
 chrome.storage.session.set=async data=>{if(Object.hasOwn(data,"liveLastDiscard"))throw Error("quota");return writeSession(data)};
@@ -88,12 +82,6 @@ assert.equal(ctx.liveMemoryState(45,pressure).state,"critical");
 settingsData.settings.autoMonitor=false;storageReads=[];storageWrites=[];
 assert.equal((await req({type:"kl-live-sample",sample:{...sample,status:"playing"},recover:false})).recover,false);
 await drain();assert.equal(storageReads.length,0);assert.equal(storageWrites.length,0);
-// Health report contains only allowlisted numbers and its reset scope.
-vm.runInContext(read("report.js"),ctx);
-const health=ctx.klHealthSnapshot();
-const report=JSON.parse(ctx.klBuildReport({running:false,health:{...health,secret:"PRIVATE"},summary:{}},fakeNow));
-assert.equal(report.internalHealth.scope,"current-worker");assert.equal(report.internalHealth.workerStarted,health.workerStarted);
-assert(!JSON.stringify(report).includes("PRIVATE"));
-assert(ctx.klHealthText(health).includes("worker actual"));
-console.log("PASS: fail-closed recovery, dirty session writes, global limit across worker restarts, invalid clock and RAM, discard reservation, diagnostic isolation, nonessential reads and private health report.");
+assert.equal(typeof ctx.klMonitorReply,"undefined");
+console.log("PASS: fail-closed recovery, dirty session writes, global limit across worker restarts, invalid clock and RAM, discard reservation, no periodic diagnostic reads.");
 })().catch(err=>{console.error(err);process.exit(1)});

@@ -29,27 +29,23 @@ const root=process.argv[2]||path.join(__dirname,"../overlay/ext/tvtools");
 const compareOnly=process.argv.length>2;
 const out={};
 (async()=>{
- for(const mode of ["same-stable","with-quality"]){
+ for(const mode of ["stable","measured-range","swap-full","pressure","invalid-memory","network"]){
    const m=make(root);await m.drain();
    for(let t=0;t<=72*3600000;t+=30000){
-     if(t%60000===0){
-       m.now=EPOCH+t;
-       const sample={status:"playing",online:true,live:true,area:600000,playedMs:t,buffer:4,ready:4};
-       if(mode==="with-quality"&&t>0)sample.quality={total:1800,dropped:0,ms:60000,n:6,level:"normal"};
-       await m.send({type:"kl-live-sample",sample,recover:false});
-     }
-     await m.tick(t,608);
+     let mb=608,extra={};
+     if(mode==="measured-range")mb=360+(Math.floor(t/30000)%42);
+     if(mode==="swap-full"){mb=380;extra.swapFreeMB=0;}
+     if(mode==="pressure")mb=t%3600000>3300000?45:380;
+     if(mode==="invalid-memory")mb=t%3600000>3300000?null:380;
+     await m.tick(t,mb,extra);
    }
-   const monitor=await m.ctx.klMonitorReply(m.session.liveMonitor,m.now);
-   out[mode]={hours:72,alarms:8641,discarded:m.discarded.length,memReads:m.calls.memoryReads,tabQueries:m.calls.tabQueries,sessionReads:m.calls.sessionReads,sessionWrites:m.calls.sessionWrites,sessionBytesWritten:m.calls.sessionBytesWritten,retainedSamples:monitor.summary.samples,summary:monitor.summary,coverage:monitor.coverage,quality:monitor.qualitySummary};
-   assert.equal(m.discarded.length,0);assert.equal(m.calls.memoryReads,8641);assert.equal(monitor.summary.samples,721);assert.equal(monitor.coverage.gapCount,0);
-   if(mode==="with-quality"){assert(monitor.qualitySummary.total>0);assert.equal(monitor.qualitySummary.fps,30);}
+   out[mode]={hours:72,alarms:8641,discarded:m.discarded.length,memReads:m.calls.memoryReads,tabQueries:m.calls.tabQueries,sessionReads:m.calls.sessionReads,sessionWrites:m.calls.sessionWrites,sessionBytesWritten:m.calls.sessionBytesWritten,keys:Object.keys(m.session)};
+   assert.equal(m.discarded.length,0);assert.equal(m.calls.memoryReads,8641);
+   assert.equal(m.calls.sessionReads,8641);assert(!Object.keys(m.session).some(k=>k.startsWith("klQuality")||k==="liveMonitor"||k==="klPlayback"));
+   if(["stable","measured-range","swap-full","network"].includes(mode))assert.equal(m.calls.sessionWrites,1);
  }
  if(!compareOnly){
-   assert(out["same-stable"].sessionReads<31109);
-   assert(out["same-stable"].sessionWrites<6484);
-   assert(out["with-quality"].sessionReads<36293);assert(out["with-quality"].sessionWrites<10804);
-   assert.equal(out["with-quality"].quality.total,2593800);assert.equal(out["with-quality"].quality.observedMs,86460000);
+   assert(out.stable.sessionReads<13827);assert(out.stable.sessionWrites<6483);
    // One bounded search skips a playing silent background tab and unloads the next safe tab.
    const m=make(root);m.put({id:2,lastAccessed:EPOCH-240000,video:{paused:false}});m.put({id:3,lastAccessed:EPOCH-180000,video:{paused:true}});m.put({id:4,pinned:true});m.put({id:5,audible:true});
    await m.tick(0,45);assert.deepEqual(m.discarded,[3]);assert.deepEqual(m.probes,[2,3]);assert(!m.tabs.get(2).discarded);assert(!m.tabs.get(1).discarded);
@@ -63,13 +59,11 @@ const out={};
    // A bad session snapshot stops discard, even with urgent RAM; no reservation or extra candidates.
    const failure=make(root);failure.put({id:2,lastAccessed:EPOCH-240000});failure.failRead=true;
    await failure.tick(0,45);assert.equal(failure.discarded.length,0);assert.equal(failure.probes.length,0);
-   // A rejected diagnostic group maintains the playback record independently.
+   // An old ordinary reporting message is ignored without memory history writes.
    const q=make(root);await q.tick(0,608);
-   const p={status:"playing",live:true,online:true,area:600000,playedMs:60000,buffer:4,ready:4};
-   await q.send({type:"kl-live-sample",sample:p,recover:false});
-   q.now=EPOCH+60000;q.failQuality=true;
-   await q.send({type:"kl-live-sample",sample:{...p,playedMs:120000,quality:{total:1800,dropped:0,ms:60000,n:6,level:"normal"}},recover:false});
-   assert.equal(q.session.klPlayback.at,EPOCH+60000);assert(q.ctx.klHealthSnapshot().pendingKeys>0);assert(q.ctx.klHealthSnapshot().storageWritesFailed>0);
+   let reads=q.calls.sessionReads,writes=q.calls.sessionWrites;
+   await q.send({type:"kl-live-sample",sample:{status:"playing",online:true,live:true},recover:false});
+   assert.equal(q.calls.sessionReads,reads);assert.equal(q.calls.sessionWrites,writes);
    // Startup grace applies only to routine age-based unloading; critical RAM remains protected.
    const start=make(root);start.put({id:2,lastAccessed:EPOCH-3600000,video:{paused:true}});
    await start.tick(0,379);assert.equal(start.session.klBootStarted,EPOCH);assert.equal(start.discarded.length,0);
@@ -84,7 +78,7 @@ const out={};
    assert.equal((await pressure.send(request)).recover,false);assert.equal(pressure.session.klRecoveryBudget,undefined);
    assert.equal(pressure.ctx.klHealthSnapshot().recoveryPressureDenied,1);
    await pressure.tick(30000,379);assert.equal((await pressure.send(request)).recover,true);
-   out.extra="PASS: bounded selection, startup grace, pressure bypass, coalesced alarms, low-memory recovery denial and diagnostic isolation";
+   out.extra="PASS: bounded selection, startup grace, pressure bypass, coalesced alarms, low-memory recovery denial and no diagnostic history";
  }
  console.log(JSON.stringify(out,null,2));
 })().catch(err=>{console.error(err);process.exit(1)});

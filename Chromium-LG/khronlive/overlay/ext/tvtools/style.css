@@ -66,6 +66,4 @@ body.page .hint, body.page .help, body.page .status { font-size: 16px; }
 
 #qualityOut { border-top:1px solid var(--line); margin-top:12px; padding-top:10px; }
 #exportReport { margin-top:10px; }
-#reportText { display:block; width:100%; min-height:80px; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
-#reportText:focus { outline:2px solid var(--focus); }
 

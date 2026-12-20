@@ -1,0 +1,16 @@
+{
+  "id": "com.local.epicplus.tv",
+  "version": "0.6.3",
+  "type": "web",
+  "title": "Epic+ TV (web)",
+  "appDescription": "Lanzador azul para Epic Live. Corrige repetición de teclas, reloj y mensajes del catálogo. Conserva favoritos y preferencias. Requiere Epic Live instalado. Actualiza sin desinstalar.",
+  "shortDescription": "Lanzador azul: teclas, reloj y catálogo corregidos.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-webOS",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.3/com.local.epicplus.tv_0.6.3_all.ipk",
+  "ipkHash": {
+    "sha256": "8981664e63f55024ca0bf0177b24d39b1ca5d4d6ee37a7c89ebe82edd3104f18"
+  },
+  "ipkSize": 9620
+}

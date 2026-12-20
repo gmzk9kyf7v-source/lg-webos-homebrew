@@ -10,15 +10,15 @@
       "id": "com.local.khronlive",
       "title": "Epic Live",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive/icon-1.5.0.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_1.5.2.manifest.json",
-      "shortDescription": "Correcciones de memoria, recuperación HLS y pantalla completa."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_1.5.3.manifest.json",
+      "shortDescription": "HLS, protección RAM y ajustes fiables."
     },
     {
       "id": "com.local.epicplus.tv",
       "title": "Epic+ TV (web)",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.6.2.manifest.json",
-      "shortDescription": "Lanzador azul: foco, versión y consulta del catálogo corregidos."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.6.3.manifest.json",
+      "shortDescription": "Lanzador azul: teclas, reloj y catálogo corregidos."
     }
   ]
 }

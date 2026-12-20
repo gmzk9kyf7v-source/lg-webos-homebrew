@@ -18,12 +18,12 @@ function boot(hidden=false,offline=false){
  }
  for(const [,tag,id] of html.matchAll(/<(\w+) id="(\w+)"/g))els[id]=new Element(tag);
  els.menu.children=Object.values(els).filter(e=>e.tagName==='BUTTON');
- const ctx={document:doc,window:{PalmServiceBridge:function(){this.call=(uri,body)=>calls.push({body:JSON.parse(body),reply:this.onservicecallback})}},URL,innerWidth:1920,innerHeight:1080,navigator:{language:'es'},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},Date:class extends Date{static now(){return now}},setInterval(){},setTimeout(f,d){timers.set(++num,{f,at:now+d});return num},clearTimeout:id=>timers.delete(id),XMLHttpRequest:class{open(_,url){this.url=url}abort(){}send(){if(offline)return this.onerror();this.status=200;this.responseText=fs.readFileSync(__dirname+'/../'+this.url.split('?')[0].split('/').pop(),'utf8');this.onload()}}};
+ const ctx={document:doc,window:{PalmServiceBridge:function(){this.call=(uri,body)=>calls.push({body:JSON.parse(body),reply:this.onservicecallback})}},URL,innerWidth:1920,innerHeight:1080,navigator:{language:'es'},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},performance:{now:()=>now},Date:class extends Date{static now(){return now}},setInterval(){},setTimeout(f,d){timers.set(++num,{f,at:now+d});return num},clearTimeout:id=>timers.delete(id),XMLHttpRequest:class{open(_,url){this.url=url}abort(){}send(){if(offline)return this.onerror();this.status=200;this.responseText=fs.readFileSync(__dirname+'/../'+this.url.split('?')[0].split('/').pop(),'utf8');this.onload()}}};
  vm.runInNewContext(src,ctx);
  function tick(d){let end=now+d;for(;;){let item=[...timers].sort((a,b)=>a[1].at-b[1].at).find(([,e])=>e.at<=end);if(!item)break;timers.delete(item[0]);now=item[1].at;item[1].f()}now=end}
  return {timers,ctx,els,events,calls,doc,tick,key:k=>events.keydown({keyCode:k,target:doc.activeElement,preventDefault(){}}),btn:i=>els.panel.querySelectorAll()[i].onclick()};
 }
-let h=boot();assert(html.includes('<span>0.6.2</span>'));h.doc.activeElement=null;h.key(37);assert.equal(h.doc.activeElement,h.els.open);h.tick(60000);assert.equal(h.calls.length,0);h.key(40);h.key(40);assert.equal(h.doc.activeElement,h.els.prefs);
+let h=boot();assert(html.includes('<span>0.6.3</span>'));h.doc.activeElement=null;h.key(37);assert.equal(h.doc.activeElement,h.els.open);h.tick(60000);assert.equal(h.calls.length,0);h.key(40);h.key(40);assert.equal(h.doc.activeElement,h.els.prefs);
 h.els.prefs.onclick();h.btn(0);
 for(let delay of [5,10,15]){
  h=boot();h.tick(delay*1000-1);assert.equal(h.calls.length,0);h.key(39);h.tick(30000);assert.equal(h.calls.length,0);
@@ -71,11 +71,11 @@ h.btn(2);assert.equal(JSON.parse(storage.get('favorites51')).length,1);h.btn(2);
 assert(!/flecha|Reactivar teclado/i.test(src+html));
 h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/Comprobación 1/);h.btn(1);assert.match(h.els.panel.children[1].textContent,/Comprobación 2/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.6\.2/);assert.match(h.els.panel.children[1].textContent,/Epic Live en catálogo: 1\.5\.2/);
+h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Catálogo 0\.6\.3/);assert.match(h.els.panel.children[1].textContent,/Epic Live en catálogo: 1\.5\.3/);
 h=boot();
 const XHR=h.ctx.XMLHttpRequest;
-h.ctx.XMLHttpRequest=class extends XHR{send(){if(this.url.includes('khronlive_1.5.2'))return this.onerror();super.send()}};
-h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Lanzador instalado 0\.6\.2/);assert.match(h.els.panel.children[1].textContent,/Epic Live: no se pudo consultar/);
+h.ctx.XMLHttpRequest=class extends XHR{send(){if(this.url.includes('khronlive_1.5.3'))return this.onerror();super.send()}};
+h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Lanzador instalado 0\.6\.3/);assert.match(h.els.panel.children[1].textContent,/Epic Live: no se pudo consultar/);
 h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error()}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/No se pudo consultar/);
 h=boot(false,true);for(const id of ['net','update']){h.els[id].onclick();assert.match(h.els.panel.children[1].textContent,/No se pudo/)}
 h=boot();delete h.ctx.window.PalmServiceBridge;h.key(404);assert.match(h.els.status.textContent,/no disponible/);
@@ -83,5 +83,13 @@ h=boot();h.key(404);h.calls[0].reply('oops');assert.match(h.els.status.textConte
 h=boot();h.ctx.localStorage.setItem=()=>{throw Error()};h.key(406);h.btn(0);assert.match(h.els.status.textContent,/temporal/);
 storage.set('favorites51',JSON.stringify(Array.from({length:12},(_,i)=>'https://example.org/'+i)));
 h=boot();h.key(405);h.btn(0);assert.match(h.els.status.textContent,/Quita/);h.btn(1);assert.equal(h.calls[0].body.params.target,'https://example.org/0');
+// Accepted handoff and a held Green button: repeat cannot make a second Luna call.
+storage.clear();h=boot();h.key(404);h.calls[0].reply('{"returnValue":true}');h.tick(1500);
+let suppressed=0;h.events.keydown({keyCode:404,repeat:true,target:h.doc.activeElement,preventDefault(){suppressed++}});
+assert.equal(suppressed,1);assert.equal(h.calls.length,1);
+visible(h,false);visible(h,true);h.tick(2000);h.ctx.Date.now=()=>40000;h.key(404);assert.equal(h.calls.length,2);
+h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/versión instalada no comprobada/);assert.match(h.els.panel.children[1].textContent,/Si hay una actualización/);
+h.events.keydown({keyCode:13,repeat:true,target:h.doc.activeElement,preventDefault(){suppressed++}});assert.equal(suppressed,2);
+storage.set('start51',JSON.stringify({mode:1,delay:5,full:true}));h=boot();h.ctx.Date.now=()=>1;h.tick(4999);assert.equal(h.calls.length,0);h.tick(1);assert.equal(h.calls.length,1);
 assert(!src.includes('io.github.sarahahzub.chromium'));
 console.log('PASS Epic Live launcher, timers, lifecycle, controls, favorites, draft, catalog, connection, failures');

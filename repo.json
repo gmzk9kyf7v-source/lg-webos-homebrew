@@ -17,8 +17,8 @@
       "id": "com.local.khronlive",
       "title": "KhronLive",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon-0.2.1.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_1.0.0.manifest.json",
-      "shortDescription": "Directo estable: arranque prudente, ciclos sin duplicados y diagnóstico reforzado."
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_1.1.0.manifest.json",
+      "shortDescription": "Directo estable: TV Tools simplificado y menos consultas redundantes."
     },
     {
       "id": "com.local.epicplus.khronlive",

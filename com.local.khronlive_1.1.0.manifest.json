@@ -1,0 +1,16 @@
+{
+  "id": "com.local.khronlive",
+  "version": "1.1.0",
+  "type": "native",
+  "title": "KhronLive",
+  "appDescription": "Navegador independiente basado en WebOS-Chromium 1.1.26. TV Tools simplificado, consultas de pantalla completa compartidas, menos lecturas de vídeo, diagnóstico manual HTML5 y archivado prudente. Mantiene el perfil, preferencias, extensiones y protecciones automáticas. Motor nativo intacto. No corrige VOD. Actualiza sin desinstalar; validación en pruebas automatizadas, pendiente de prueba en LG real.",
+  "shortDescription": "Directo estable: TV Tools simplificado y menos consultas redundantes.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/KhronLive/icon-0.2.1.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/chromium-lg/Chromium-LG/khronlive",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.1.0/com.local.khronlive_1.1.0_arm.ipk",
+  "ipkHash": {
+    "sha256": "47e9fe611182e0ec5c022dce78d8af3c4c30b321ecf753df31ef24556aca8728"
+  },
+  "ipkSize": 118626158
+}

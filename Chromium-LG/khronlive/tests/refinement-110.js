@@ -15,14 +15,16 @@ assert(!options.includes("compareFile"));assert(!fs.existsSync(path.join(base,"c
 for(const html of [popup,options])for(const m of html.matchAll(/<script src="([^"]+)"/g))assert(fs.existsSync(path.join(base,m[1])));
 const button={disabled:false,focus(){},addEventListener(n,f){this.click=f}},out={textContent:""},trial={hidden:true},retry={addEventListener(n,f){this.click=f}},document={getElementById:id=>({stats:button,statsout:out,corsTrial:trial,corsRetry:retry}[id]),activeElement:button};
 const errorSample={videoId:1,width:1920,height:1080,paused:true,ready:1,networkState:3,errorCode:4,rangeOriginError:true,muted:false,volume:100,audioTracks:1,corsTicket:"test-ticket",buffer:0,position:0,total:null,dropped:null};
-let samples=0,retries=0;
-const d=vm.createContext({document,chrome:{tabs:{query:async()=>[{id:1}],sendMessage:async(id,msg)=>{assert.equal(id,1);if(msg.type==="khronlive-vod-cors"){retries++;assert.equal(msg.ticket,"test-ticket");return {started:true}}samples++;return errorSample}},runtime:{getURL:n=>n}},fetch:async()=>({json:async()=>({availMB:390,swapFreeMB:100,swapTotalMB:600})}),setTimeout,Date});
+let samples=0,retries=0,answer={started:true};
+const d=vm.createContext({document,chrome:{tabs:{query:async()=>[{id:1}],sendMessage:async(id,msg)=>{assert.equal(id,1);if(msg.type==="khronlive-vod-cors"){retries++;assert.equal(msg.ticket,"test-ticket");return answer}samples++;return errorSample}},runtime:{getURL:n=>n}},fetch:async()=>({json:async()=>({availMB:390,swapFreeMB:0,swapTotalMB:600})}),setTimeout,Date});
 for(const f of ["memory.js","diagnostics.js"])vm.runInContext(read(f),d);
 (async()=>{
  await button.click();
  assert.equal(samples,1);assert(!button.disabled);
  assert.match(out.textContent,/Error HTML5 4/);assert.match(out.textContent,/Estado de carga: 1/);assert.match(out.textContent,/rango\/origen HLS/);
- assert(!out.textContent.includes("https://"));assert.match(out.textContent,/volumen 100%/);assert.match(out.textContent,/Pistas declaradas: 1/);assert(!trial.hidden);assert(!out.textContent.includes("test-ticket"));
+ assert(!out.textContent.includes("https://"));assert.match(out.textContent,/volumen 100%/);assert.match(out.textContent,/Pistas declaradas: 1/);assert(!trial.hidden);assert(!out.textContent.includes("test-ticket"));assert.match(out.textContent,/Swap casi llena/);
  await retry.click();assert.equal(retries,1);assert(trial.hidden);assert.match(out.textContent,/pulsa Play/);await retry.click();assert.equal(retries,1);
+ errorSample.corsTicket=null;errorSample.corsReason="no-source";errorSample.durationKind="unknown";await button.click();assert(trial.hidden);assert.match(out.textContent,/no se identifica una fuente declarada/);assert.match(out.textContent,/Duración HTML5: sin confirmar/);
+ errorSample.corsTicket="test-ticket";answer={started:false,reason:"not-vod"};await button.click();assert(!trial.hidden);await retry.click();assert.match(out.textContent,/no se pudo confirmar una lista finalizada/);assert(!button.disabled);
  console.log("PASS: compact profiles, advanced compatibility, no comparator, single diagnostics card, private on-demand HTML5 error");
 })().catch(err=>{console.error(err);process.exit(1)});

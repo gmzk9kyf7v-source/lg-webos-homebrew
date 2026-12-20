@@ -2,16 +2,36 @@
 var klCorsPending=null;
 var klCorsTrial=document.getElementById("corsTrial");
 var klCorsRetry=document.getElementById("corsRetry");
+var klCorsReasons={
+  "inaccessible":"vídeo no accesible", "playing":"vídeo activo o en reproducción",
+  "protected":"fuente protegida o cifrada", "existing-cors":"el vídeo ya solicita CORS",
+  "tried":"ya se realizó un reintento; recarga para restaurar el estado inicial",
+  "no-error":"no hay error HTML5 admitido", "live":"directo detectado", "duration":"duración no confirmada",
+  "position":"el vídeo ya había avanzado", "ambiguous":"varias fuentes o vídeos posibles",
+  "no-source":"no se identifica una fuente declarada", "source-changed":"la fuente cambió",
+  "not-hls":"no se identifica una lista HLS directa .m3u8", "other-error":"error de red no identificado como HLS",
+  "hidden":"vídeo no visible", "busy":"otra comprobación en curso", "unavailable":"comprobación no disponible",
+  "changed":"el vídeo cambió o dejó de cumplir las condiciones",
+  "cors":"no se pudo leer la lista respetando CORS, la red o las condiciones del servidor",
+  "not-playlist":"lista HLS no reconocida o estructura fuera de la prueba",
+  "not-vod":"no se pudo confirmar una lista finalizada bajo demanda",
+  "limit":"lista demasiado grande o demasiadas variantes para esta prueba",
+  "timeout":"se agotó el tiempo de comprobación"
+};
+function klCorsReason(code){return klCorsReasons[code]||"condición no confirmada";}
 klCorsRetry.addEventListener("click",async function(){
   var out=document.getElementById("statsout"),pending=klCorsPending;klCorsPending=null;
   klCorsTrial.hidden=true;
   if(!pending)return;
+  var stats=document.getElementById("stats");stats.disabled=true;
+  out.textContent="Comprobando listas HLS con CORS normal (hasta 6 s)…";
   try{
     var tabs=await chrome.tabs.query({active:true,currentWindow:true});
     if(!tabs.length||tabs[0].id!==pending.tabId)throw Error();
     var r=await chrome.tabs.sendMessage(pending.tabId,{type:"khronlive-vod-cors",ticket:pending.ticket},{frameId:0});
-    out.textContent=r&&r.started?"Prueba iniciada. Cierra el menú y pulsa Play. Si falla, recarga la página.":"El vídeo ha cambiado, no reúne las condiciones de la prueba o no está accesible.";
-  }catch(e){out.textContent="No se pudo iniciar el reintento autorizado.";}
+    out.textContent=r&&r.started?"Lista VOD confirmada y reintento iniciado. Cierra el menú y pulsa Play. Si falla, recarga la página.":"Reintento no iniciado: "+klCorsReason(r&&r.reason)+".";
+  }catch(e){out.textContent="No se pudo completar la comprobación autorizada.";}
+  finally{stats.disabled=false;stats.focus();}
 });
 document.getElementById("stats").addEventListener("click", async function () {
   var out = document.getElementById("statsout");
@@ -23,7 +43,7 @@ document.getElementById("stats").addEventListener("click", async function () {
     var mm = await fetch(chrome.runtime.getURL("mem.json"),{cache:"no-store"}).then(r=>r.json()).catch(()=>null);
     var mem = mm && typeof mm.availMB === "number" ? "Memoria disponible: "+mm.availMB+" MB. " : "Memoria no disponible. ";
     var mmParsed=readLiveMemory(mm);
-    if(mmParsed.swapUsedMB!==null)mem+="Swap ocupada: "+mmParsed.swapUsedMB+" / "+mmParsed.swapTotalMB+" MB. ";
+    if(mmParsed.swapUsedMB!==null){mem+="Swap ocupada: "+mmParsed.swapUsedMB+" / "+mmParsed.swapTotalMB+" MB. ";if(mmParsed.swapTotalMB>0&&mmParsed.swapUsedMB/mmParsed.swapTotalMB>=.95)mem+="Swap casi llena; no confirma falta de RAM ni fuga. ";}
     var v = tabs.length ? await chrome.tabs.sendMessage(tabs[0].id,{type:"khronlive-stats"},{frameId:0}).catch(()=>null) : null;
     var state = "Estado no confirmado";
     if (v && v.paused) state="En pausa";
@@ -41,7 +61,7 @@ document.getElementById("stats").addEventListener("click", async function () {
     if(v&&typeof v.corsTicket==="string"&&tabs.length){klCorsPending={tabId:tabs[0].id,ticket:v.corsTicket};klCorsTrial.hidden=false;}
     out.textContent = mem + (!v ? "No se detecta vídeo accesible en esta pestaña." :
       (v.width+" × "+v.height+" · "+state+
-      " · Búfer: "+v.buffer+" s"+(v.total===null?"":" · Fotogramas perdidos: "+v.dropped+" / "+v.total)+detail+audio+(error&&klCorsTrial.hidden?" · Reintento HLS no disponible: requiere un vídeo compatible detenido al inicio.":"")));
+      " · Búfer: "+v.buffer+" s"+(v.total===null?"":" · Fotogramas perdidos: "+v.dropped+" / "+v.total)+detail+audio+(v.durationKind?" · Duración HTML5: "+({finite:"conocida",live:"directo",unknown:"sin confirmar"}[v.durationKind]||"sin confirmar"):"")+(error&&klCorsTrial.hidden?" · Reintento HLS no disponible: "+klCorsReason(v.corsReason)+".":"")));
   } catch(e) { out.textContent = "Diagnóstico no disponible en esta página."; }
   finally { btn.disabled=false; if(hadFocus&&(document.activeElement===btn||!document.activeElement||document.activeElement===document.body||document.activeElement===document.documentElement))btn.focus(); }
 });

@@ -3,6 +3,8 @@
 import argparse
 import functools
 import http.server
+import http.client
+import json
 import pathlib
 import re
 import subprocess
@@ -22,8 +24,9 @@ const origin=location.protocol+'//'+location.hostname+':__MEDIA_PORT__';
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{
   v.pause();v.removeAttribute('src');v.removeAttribute('crossorigin');v.load();
   let m=b.dataset.mode;
-  if(m==='cors')v.crossOrigin='anonymous';
-  v.src=m==='same'?'/same/stream.m3u8':origin+'/'+m+'/stream.m3u8';
+  if(m.endsWith('-explicit'))v.crossOrigin='anonymous';
+  m=m.replace('-explicit','');
+  v.src=m==='same'?'/same/master.m3u8':origin+'/'+m+'/master.m3u8';
   s.textContent='Prueba: '+m;v.play().catch(e=>{s.textContent='Play: '+e.name});
 });
 for(const event of ['playing','waiting','ended','error'])v.addEventListener(event,()=>{
@@ -36,6 +39,9 @@ def make_sample(root):
     playlist=(root/'stream.m3u8').read_text()
     assert '#EXT-X-BYTERANGE:' in playlist and 'stream.ts' in playlist and '#EXT-X-ENDLIST' in playlist
     assert (root/'stream.ts').stat().st_size>0
+    (root/'master.m3u8').write_text('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=400000\nstream.m3u8\n')
+    streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries','stream=codec_name,codec_type','-of','json',str(root/'stream.ts')]))['streams']
+    assert {'h264','aac'}.issubset({stream['codec_name'] for stream in streams}),streams
 
 def range_bounds(value,n):
     if not value:return 0,n-1,200
@@ -52,7 +58,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path=='/' and not self.is_media:
             data=PAGE.replace('__MEDIA_PORT__',str(self.media_port)).encode()
             self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
-        m=re.fullmatch(r'/(same|cors|opaque)/(stream\.m3u8|stream\.ts)',self.path)
+        m=re.fullmatch(r'/(same|cors|opaque)/(master\.m3u8|stream\.m3u8|stream\.ts)',self.path)
         if not m or (m[1]=='same')==self.is_media:self.send_error(404);return
         data=(self.root/m[2]).read_bytes()
         n=len(data);bounds=range_bounds(self.headers.get('Range'),n)
@@ -81,7 +87,24 @@ def main():
         assert range_bounds('bytes=90-',100)==(90,99,206)
         assert range_bounds('bytes=100-101',100) is None
         assert range_bounds(None,100)==(0,99,200)
-        if a.self_test:print('PASS: synthetic HLS VOD playlist and byte-range bounds');return
+        if a.self_test:
+            # Exercise the actual server response headers using loopback only.
+            origin='http://127.0.0.1:8765'
+            with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,root=root,ui_origin=origin,media_port=0,is_media=True)) as server:
+                thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+                try:
+                    for case in ('cors','opaque'):
+                        for file,rng in (('master.m3u8',None),('stream.m3u8',None),('stream.ts','bytes=0-31')):
+                            conn=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=3)
+                            conn.request('GET',f'/{case}/{file}',headers={'Origin':origin,**({'Range':rng} if rng else {})})
+                            response=conn.getresponse();data=response.read()
+                            assert response.status==(206 if rng else 200)
+                            assert response.getheader('Access-Control-Allow-Origin')==(origin if case=='cors' else None)
+                            if rng:assert len(data)==32 and response.getheader('Content-Range').startswith('bytes 0-31/')
+                            conn.close()
+                finally:server.shutdown();thread.join()
+            print('PASS: synthetic HLS master, VOD, H.264 + AAC, authorized/unauthorized HTTP headers and byte-range bounds')
+            return
         origin=f'http://{a.host}:{a.port}'
         with http.server.ThreadingHTTPServer((a.host,a.port),functools.partial(Handler,root=root,ui_origin=origin,media_port=a.port+1,is_media=False)) as ui, http.server.ThreadingHTTPServer((a.host,a.port+1),functools.partial(Handler,root=root,ui_origin=origin,media_port=a.port+1,is_media=True)) as media:
             threading.Thread(target=media.serve_forever,daemon=True).start()

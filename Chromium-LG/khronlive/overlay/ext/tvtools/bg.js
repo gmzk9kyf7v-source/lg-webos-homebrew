@@ -221,7 +221,7 @@ chrome.runtime.onMessage.addListener(function(msg,sender,reply){
 // the worker ran before the window had focus and turned Off off for 20-25 s (1.1.24 on Beanjar 4.4.3-10.3.2).
 // The checks run one after another: the focus check of a start overtook that first one and saw nothing to change.
 var TV_HOST = "io.github.sarahahzub.tvtools", hostFailedAt = 0, TV_UNFOCUSED_MS = 20000;
-var unfocusedSince = 0, syncChain = Promise.resolve(), recheck = 0;
+var unfocusedSince=0,syncChain=null,pendingScreen=null,recheck=0;
 function browserInFront() {
   return chrome.windows.getAll({}).then(function (ws) {
     if (ws.some(function (w) { return w.focused; })) { unfocusedSince = 0; return true; }
@@ -233,11 +233,22 @@ function browserInFront() {
     return true;
   }).catch(function () { return true; });
 }
-function syncScreenSaver(s) {
-  syncChain = syncChain.then(function () {
-    if (s.screenSaver !== "off") return syncKeepScreen(false);
-    return browserInFront().then(syncKeepScreen);
-  });
+function syncScreenSaver(s){
+  // The screen saver is desired state, not an action history. If a native
+  // check is slow, keep only the latest requested mode; never overlap calls.
+  pendingScreen=s.screenSaver==="off"?"off":"auto";
+  if(!syncChain){
+    syncChain=Promise.resolve().then(async()=>{
+      while(pendingScreen!==null){
+        var mode=pendingScreen;pendingScreen=null;
+        if(mode!=="off")await syncKeepScreen(false);
+        else await browserInFront().then(syncKeepScreen);
+      }
+    }).catch(e=>console.warn("TV Tools: screen saver check",e)).finally(()=>{
+      syncChain=null;
+      if(pendingScreen!==null)syncScreenSaver({screenSaver:pendingScreen});
+    });
+  }
   return syncChain;
 }
 function syncKeepScreen(want) {

@@ -74,7 +74,7 @@
   }
 
   var videoIds=new WeakMap(),nextVideoId=0,retryCandidate=null,retryBusy=false;
-  function scanMedia(){
+  function scanMedia(stopOnProtected=false){
     var videos=[],audio=[],unknown=false,truncated=false,seen=new Set(),pending=[{doc:document,depth:0}];
     while(pending.length){
       var entry=pending.shift(),doc=entry.doc;
@@ -82,17 +82,18 @@
       if(seen.size>=64){unknown=true;truncated=true;break;}
       seen.add(doc);
       try{
-        for(var v of doc.querySelectorAll("video"))videos.push(v);
-        for(var a of doc.querySelectorAll("audio"))audio.push(a);
+        for(var v of doc.querySelectorAll("video")){videos.push(v);if(stopOnProtected&&!v.paused)return {videos,audio,unknown,truncated};}
+        for(var a of doc.querySelectorAll("audio")){audio.push(a);if(stopOnProtected&&!a.paused)return {videos,audio,unknown,truncated};}
         for(var f of doc.querySelectorAll("iframe")){
           if(entry.depth>=8||seen.size+pending.length>=64){unknown=true;truncated=true;break;}
-          try{if(f.contentDocument)pending.push({doc:f.contentDocument,depth:entry.depth+1});else unknown=true;}catch(e){unknown=true;}
+          try{var child=f.contentDocument;if(child)pending.push({doc:child,depth:entry.depth+1});else unknown=true;}catch(e){unknown=true;}
+          if(stopOnProtected&&unknown)break;
         }
       }catch(e){unknown=true;}
+      if(stopOnProtected&&unknown)break;
     }
     return {videos,audio,unknown,truncated};
   }
-  function getVideos(){return scanMedia().videos;}
   function pickVideo(media){
     // Preserve playing-first, then largest, with stable DOM order on ties.
     var best=null,area=0;
@@ -107,18 +108,16 @@
   }
   // Automatic recovery uses the same lock as the manual popup. No IPC,
   // timer or media scans are added to the normal direct playback path.
-  function otherPlayback(media){
-    if(media.some(x=>!x.paused))return true;
-    var scan=scanMedia();
+  function otherPlayback(scan){
     return scan.truncated||scan.videos.some(x=>!x.paused)||scan.audio.some(x=>!x.paused);
   }
-  function canRetry(v,src,media){
+  function canRetry(v,src,scan){
     return navigator.onLine!==false&&document.visibilityState==="visible"&&
-       !!v&&media.includes(v)&&!otherPlayback(media)&&
-       media.filter(x=>KLVodRetry.source(x)).length===1&&KLVodRetry.source(v)===src;
+       !!v&&scan.videos.includes(v)&&!otherPlayback(scan)&&
+       scan.videos.filter(x=>KLVodRetry.source(x)).length===1&&KLVodRetry.source(v)===src;
   }
   function autoCanStart(v,src){
-    return !!current&&current.autoVodRetry===true&&canRetry(v,src,getVideos());
+    return !!current&&current.autoVodRetry===true&&canRetry(v,src,scanMedia());
   }
   var autoVod=typeof KLAutoVod!=="undefined"?KLAutoVod.install({
     enabled:()=>!!current&&current.autoVodRetry===true,
@@ -129,7 +128,7 @@
     if(!msg)return;
     if(msg.type==="khronlive-discard-probe"){
       // Same candidate scope as the old probe, but no geometry, frame or range reads.
-      var scan=scanMedia(),media=scan.videos.concat(scan.audio);
+      var scan=scanMedia(true),media=scan.videos.concat(scan.audio);
       reply(scan.unknown?{paused:false}:media.length?{paused:!media.some(v=>!v.paused)}:null);return;
     }
     if(msg.type==="khronlive-vod-cors"){
@@ -138,9 +137,9 @@
       var candidate=retryCandidate;retryCandidate=null;
       var video=candidate&&candidate.video.deref();
       function stillValid(){
-        var media=getVideos(),age=candidate?Date.now()-candidate.at:Infinity;
+        var scan=scanMedia(),age=candidate?Date.now()-candidate.at:Infinity;
         return !!(candidate&&msg.ticket===candidate.ticket&&age>=0&&age<=60000&&
-          canRetry(video,candidate.src,media));
+          canRetry(video,candidate.src,scan));
       }
       if(retryBusy||!stillValid()){reply({started:false,reason:"changed"});return;}
       retryBusy=true;
@@ -163,13 +162,13 @@
     }
     if(msg.type!=="khronlive-stats")return;
     retryCandidate=null;
-    var media=null,v=typeof KLView!=="undefined"&&KLView.visibleVideo?KLView.visibleVideo():null;
-    if(!v){media=getVideos();v=pickVideo(media);}
+    var scan=null,media=null,v=typeof KLView!=="undefined"&&KLView.visibleVideo?KLView.visibleVideo():null;
+    if(!v){scan=scanMedia();media=scan.videos;v=pickVideo(media);}
     if(!v){reply(null);return;}
     // A failed video can report 0×0. Prefer the unique visible, failed
     // manifest candidate only when no other accessible video is playing.
     if(v.paused){
-      media=media||getVideos();
+      scan=scan||scanMedia();media=scan.videos;
       if(!media.some(x=>!x.paused)){
         var failed=media.filter(x=>KLVodRetry.source(x));
         if(failed.length===1)v=failed[0];
@@ -181,9 +180,9 @@
     if(!videoIds.has(v))videoIds.set(v,++nextVideoId);
     var inspected=KLVodRetry.inspect(v),eligible=inspected.src,ticket=null,reason=inspected.reason;
     if(eligible){
-      media=media||getVideos();
+      scan=scan||scanMedia();media=scan.videos;
       if(retryBusy)reason="busy";
-      else if(otherPlayback(media))reason="playing";
+      else if(otherPlayback(scan))reason="playing";
       else if(media.filter(x=>KLVodRetry.source(x)).length!==1)reason="ambiguous";
       else{
         ticket=typeof WeakRef==="function"?retryTicket():null;if(ticket)retryCandidate={video:new WeakRef(v),src:eligible,ticket:ticket,at:Date.now()};

@@ -30,7 +30,11 @@ var KLView=(function(){
   }
   function pointerActivity(e){
     if(!cfg||!cfg.autoHidePointer||!activeVideo||e&&!e.isTrusted)return;
-    lastPointer=Date.now();showPointer();schedulePointer();
+    lastPointer=Date.now();
+    // While an already visible pointer has a pending timeout, the timeout will check
+    // lastPointer again. Avoid another fullscreen/visibility check on every move.
+    if(!pointerHidden&&pointerTimer!==null)return;
+    showPointer();schedulePointer();
   }
   function applyStyles(){
     if(!cfg)return;
@@ -50,8 +54,9 @@ var KLView=(function(){
   function measure(v){
     if(!v||!v.isConnected||v.tagName!=="VIDEO"||v.paused||v.ended||v.error||document.visibilityState!=="visible")return null;
     var r=v.getBoundingClientRect(),width=Math.min(window.innerWidth,r.right)-Math.max(0,r.left),height=Math.min(window.innerHeight,r.bottom)-Math.max(0,r.top);
+    if(!(width>=320&&height>=180&&width*height>=window.innerWidth*window.innerHeight*.22))return null;
     var style=getComputedStyle(v);
-    return width>=320&&height>=180&&width*height>=window.innerWidth*window.innerHeight*.22&&style.visibility==="visible"&&style.display!=="none"&&Number(style.opacity)!==0?r:null;
+    return style.visibility==="visible"&&style.display!=="none"&&Number(style.opacity)!==0?r:null;
   }
   function candidate(v){return !!measure(v);}
   function choose(){
@@ -67,7 +72,8 @@ var KLView=(function(){
     if(io){io.disconnect();io=null;}intersecting=false;clearTimeout(pointerTimer);pointerTimer=null;showPointer();
   }
   function arm(v){
-    if(!cfg||(!cfg.autoRecovery&&!cfg.autoHidePointer)||!candidate(v))return;
+    // Every caller uses choose() in this same synchronous turn; it already checked geometry.
+    if(!viewEnabled()||!v)return;
     if(activeVideo===v&&clock!==null)return;
     clear();activeVideo=v;lastPointer=Date.now();source=v.currentSrc||v.src||"";
     if(!ids.has(v))ids.set(v,++nextId);

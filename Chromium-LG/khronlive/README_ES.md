@@ -1,6 +1,18 @@
-# Epic Live 1.5.3 (antes KhronLive)
+# Epic Live 1.5.4 (antes KhronLive)
 
 Navegador independiente para ARM32 basado en WebOS-Chromium 1.1.26. Mismo ID `com.local.khronlive`, clave de extensión, ruta de perfil, preferencias, marcadores, bloqueador y otras extensiones. Actualizar desde Homebrew Channel sin desinstalar. Referencia: LG 55NANO866PA / webOS 6.5.3. No modifica Chromium original. Nuevo icono azul con Play; el lanzador azul existente pasa a abrir Epic Live (0.6.1). El lanzador negro se retira del catálogo sin eliminar versiones históricas.
+
+## Refinamiento de rendimiento 1.5.4 — lanzador 0.6.3 sin cambios
+
+- HLS: analiza cada línea de atributos una vez, usa conjuntos para seleccionar variantes y evita consultar el tamaño de respuestas ajenas a manifiestos. Conserva selección, metadatos de Fetch, límites, resolución, fotogramas, bitrate y códecs.
+- Lectura opcional de manifiestos: abandona la copia al reconocer una línea completa y numérica de TARGETDURATION en un prefijo HLS sin etiqueta maestra (RFC 8216, lista multimedia). No cancela ni modifica la respuesta original. Chequeos de prefijo acotados, sin escanear repetidamente cada byte. Una lista malformada que mezcla etiquetas incompatibles se deja sin filtrar si se identifica primero como multimedia.
+- Diagnóstico y recuperación VOD: comparte una exploración de vídeo/audio por validación síncrona; mantiene las comprobaciones nuevas después de cada espera asíncrona y la protección conservadora de marcos inaccesibles. El candidato a descarga se descarta antes si ya hay reproducción o incertidumbre.
+- Puntero: evita comprobaciones repetidas durante el movimiento con temporizador activo, sin cambiar el plazo de 4 s. Selección de vídeo: evita estilos de candidatos demasiado pequeños y medición duplicada; misma selección, cadencia de 10 s y política de recuperación.
+- RAM: ordena únicamente las pestañas que realmente cumplen una condición de descarga, sin cambiar umbrales, reserva, histéresis ni comprobación final.
+- Salvapantallas: conserva solo el último estado solicitado si una comprobación anterior sigue pendiente; no solapa mensajes nativos ni altera los plazos del salvapantallas. Una llamada nativa que nunca responde sigue pendiente, no se afirma cancelarla.
+- Pruebas A/B deterministas contra 1.5.3: 1.200 a 300 análisis de atributos; 2.000 a 1.000 consultas de cabeceras para 1.000 segmentos; 114.963 a 512 bytes inspeccionados en una lista multimedia sintética; diagnóstico y exploración, selección y puntero, 5.000 casos de orden de pestañas y ráfaga de salvapantallas. Los números son operaciones de prueba, no porcentajes de ahorro real de RAM/CPU/GPU.
+- Sin cambios en run.sh, motor nativo, recursos gráficos, caché, buffers, calidad, permisos, CORS, extensión de usuario ni datos de perfil. El lanzador 0.6.3 publicado con 1.5.3 permanece disponible con exactamente la misma IPK.
+- Validación automatizada y laboratorio HTTP; pendiente prueba física de reproducción prolongada en LG.
 
 ## Correcciones 1.5.3 / 0.6.3
 
@@ -46,13 +58,13 @@ Navegador independiente para ARM32 basado en WebOS-Chromium 1.1.26. Mismo ID `co
 
 ## Validación y prueba en televisión
 
-Catorce suites JS, sintaxis JS/shell, seis escenarios de 72 h lógicas, prueba de actualización sobre perfil poblado, pruebas guardia y copias limitadas, laboratorio HLS HTTP local si FFmpeg disponible y pruebas de lanzador (incluyendo ID de destino, temporizadores, ciclo de vida, favoritos, red y errores). Se verifican los hashes del binario nativo y todos los archivos originales no sustituidos. Los porcentajes de ahorro real de CPU/RAM no se deducen de las simulaciones.
+Dieciséis suites JS (incluidas las comparaciones de rendimiento y HTTP), sintaxis JS/shell, seis escenarios de 72 h lógicas, prueba de actualización sobre perfil poblado, pruebas guardia y copias limitadas, laboratorio HLS HTTP local si FFmpeg disponible y pruebas de lanzador (incluyendo ID de destino, temporizadores, ciclo de vida, favoritos, red y errores). Se verifican los hashes del binario nativo y todos los archivos originales no sustituidos. Los porcentajes de ahorro real de CPU/RAM no se deducen de las simulaciones.
 
-1. Actualiza Epic Live primero y luego Epic+ TV (web) azul. No desinstales.
+1. Actualiza Epic Live sin desinstalar. Si tu Epic+ TV (web) azul ya es 0.6.3, no lo actualices; si es anterior, actualízalo después.
 2. Confirma los favoritos/extensiones, ajustes y pantalla completa. Abre un canal en directo y cambia de canal varias veces.
 3. Prueba vídeo autorizado bajo demanda (imagen y sonido), luego vuelve al directo. Si hace falta: Epic Live Tools > Comprobar vídeo ahora > Comprobar CORS y reintentar HLS (prueba).
 4. Prueba 30 minutos y una sesión de 4–5 horas. Si falla, apunta minuto y estado de memoria/congelación; usa Resource Monitor. Las simulaciones de 72 horas no equivalen a 72 horas de reproducción física.
-5. Opcional: desinstala solo el lanzador negro cuando confirmes el azul. Se conserva Chromium original como alternativa y las versiones 1.5.2, 1.5.1 y 1.5.0 como respaldo.
+5. Opcional: desinstala solo el lanzador negro cuando confirmes el azul. Se conserva Chromium original como alternativa y las versiones 1.5.3, 1.5.2, 1.5.1 y 1.5.0 como respaldo.
 
 Los nombres nativos internos de Chromium y el ID histórico pueden seguir apareciendo; no se recompila el motor. Proyecto personal no oficial, sin afiliación con servicios de streaming. El port heredado ejecuta Chromium sin sandbox; mantener sus controles CORS no equivale a seguridad completa. Evita cuentas sensibles. Los registros nativos pueden contener URLs; revisa antes de compartir.
 

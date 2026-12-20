@@ -129,14 +129,14 @@
   }
 
   // Parse quoted commas without treating their contents as additional attributes.
-  function attr(line, name) {
-    var input=line.slice(line.indexOf(":")+1),matcher=/([A-Z0-9-]+)=("[^"]*"|[^,]*)(,|$)/gy,m,found="";
+  function attributes(line) {
+    var input=line.slice(line.indexOf(":")+1),matcher=/([A-Z0-9-]+)=("[^"]*"|[^,]*)(,|$)/gy,m,values=Object.create(null);
     while(matcher.lastIndex<input.length){
       var pos=matcher.lastIndex;m=matcher.exec(input);
-      if(!m||matcher.lastIndex<=pos)return "";
-      if(m[1]===name)found=m[2].replace(/^"|"$/g,"");
+      if(!m||matcher.lastIndex<=pos)return Object.create(null);
+      values[m[1]]=m[2].replace(/^"|"$/g,"");
     }
-    return found;
+    return values;
   }
 
   function filterHls(text) {
@@ -145,11 +145,11 @@
     for (var i = 0; i < lines.length; i++) {
       var l = lines[i];
       if (l.indexOf("#EXT-X-STREAM-INF:") === 0 || l.indexOf("#EXT-X-I-FRAME-STREAM-INF:") === 0) {
-        var res = /^(\d+)x(\d+)$/.exec(attr(l, "RESOLUTION"));
+        var a=attributes(l),res = /^(\d+)x(\d+)$/.exec(a.RESOLUTION||"");
         var v = {
           tag: i, uri: -1, iframe: l.indexOf("#EXT-X-I-FRAME") === 0,
           w: res ? +res[1] : 0, h: res ? +res[2] : 0,
-          fps: parseFloat(attr(l, "FRAME-RATE")) || 0, bw: Number(attr(l, "BANDWIDTH")) || 0, codecs: attr(l, "CODECS")
+          fps: parseFloat(a["FRAME-RATE"]) || 0, bw: Number(a.BANDWIDTH) || 0, codecs: a.CODECS||""
         };
         if (!v.iframe) {
           for (var j = i + 1; j < lines.length; j++) {
@@ -168,9 +168,9 @@
     var drop = {};
     [false, true].forEach(function (iframe) {
       var group = variants.filter(function (v) { return v.iframe === iframe; });
-      var keep = keepSet(group, isOver, sizeOf);
+      var keep = new Set(keepSet(group, isOver, sizeOf));
       group.forEach(function (v) {
-        if (keep.indexOf(v) < 0) { drop[v.tag] = 1; if (v.uri >= 0) drop[v.uri] = 1; }
+        if (!keep.has(v)) { drop[v.tag] = 1; if (v.uri >= 0) drop[v.uri] = 1; }
       });
     });
     if (!Object.keys(drop).length) return text;
@@ -204,11 +204,11 @@
           codecs: r.getAttribute("codecs") || set.getAttribute("codecs") || ""
         };
       });
-      var keep = keepSet(items,
+      var keep = new Set(keepSet(items,
         function (it) { return overSize(it.w, it.h) || overFps(it.fps) || badCodec(it.codecs) || overBitrate(it.bw); },
-        function (it) { return it.w * it.h; });
+        function (it) { return it.w * it.h; }));
       items.forEach(function (it) {
-        if (keep.indexOf(it) < 0) { it.el.parentNode.removeChild(it.el); changed = true; }
+        if (!keep.has(it)) { it.el.parentNode.removeChild(it.el); changed = true; }
       });
     }
     return changed ? new XMLSerializer().serializeToString(doc) : text;
@@ -233,7 +233,7 @@
     var reader;
     try { reader = r.clone().body.getReader(); } catch(e) { return Promise.resolve(null); }
     return new Promise(function(resolve){
-      var decoder=new TextDecoder("utf-8",{fatal:true}),size=0,text="",done=false;
+      var decoder=new TextDecoder("utf-8",{fatal:true}),size=0,text="",done=false,checkMedia=true,nextPrefixCheck=1;
       // Only the optional inspection is timed; the original fetch/response is
       // not aborted. A slow or oversized clone fails open without filtering.
       var timer=setTimeout(function(){finish(null,true);},1500);
@@ -250,6 +250,19 @@
           size+=x.value.byteLength;
           if(size>1048576){finish(null,true);return;}
           text+=decoder.decode(x.value,{stream:true});
+          // RFC 8216: TARGETDURATION is media-playlist-only. Inspect at most a short prefix,
+          // only a complete numeric line, and never an already recognized master.
+          if(checkMedia&&text.length>=nextPrefixCheck){
+            var prefix=text.slice(0,8192);
+            // Geometrically spaced checks bound the work even for tiny chunks.
+            nextPrefixCheck=Math.min(8192,Math.max(64,prefix.length*2));
+            if(/^\s*#EXTM3U\r?\n/.test(prefix)&&
+               !/#EXT-X-(?:I-FRAME-)?STREAM-INF:/.test(prefix)&&
+               /(?:^|\n)#EXT-X-TARGETDURATION:[0-9]+\r?\n/.test(prefix)){
+              finish(null,true);return;
+            }
+            if(prefix.length>=8192||/#EXT-X-(?:I-FRAME-)?STREAM-INF:/.test(prefix))checkMedia=false;
+          }
           next();
         }).catch(function(){finish(null,true);});
       }
@@ -265,7 +278,7 @@
       if (!cfg.enabled) return p;
       return p.then(function (r) {
         try {
-          if (!r || r.status !== 200 || Number(r.headers.get("content-length")) > 1048576 || !maybeManifest(r.url, r.headers.get("content-type"))) return r;
+          if (!r || r.status !== 200 || !maybeManifest(r.url, r.headers.get("content-type")) || Number(r.headers.get("content-length")) > 1048576) return r;
         } catch (e) { return r; }
         return readManifest(r).then(function (t) {
           if (t === null) return r;

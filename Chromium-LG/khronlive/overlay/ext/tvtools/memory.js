@@ -13,12 +13,13 @@ function liveMemoryState(mb, prev) {
 }
 function liveCandidates(tabs,cfg,now,pressure,newTabId) {
   var d=cfg.discard, limit=Number(cfg.tabLimit)||0;
-  var count=tabs.filter(t=>!t.discarded).length;
-  var eligible=tabs.filter(t=>Number.isFinite(t.lastAccessed)&&now-t.lastAccessed>60000&&
-    t.id!==newTabId&&!t.active&&!t.pinned&&!t.audible&&!t.discarded&&t.autoDiscardable!==false)
+  var count=0;if(limit>0)for(var t of tabs)if(!t.discarded)count++;
+  var overLimit=limit>0&&count>limit,low=d.onLowMemory&&(pressure==="low"||pressure==="critical");
+  if(!overLimit&&!low&&!(d.minutes>0))return [];
+  return tabs.filter(t=>Number.isFinite(t.lastAccessed)&&now-t.lastAccessed>60000&&
+    t.id!==newTabId&&!t.active&&!t.pinned&&!t.audible&&!t.discarded&&t.autoDiscardable!==false&&
+    (overLimit||low||(d.minutes>0&&now-t.lastAccessed>d.minutes*60000)))
     .sort((a,b)=>a.lastAccessed-b.lastAccessed);
-  return eligible.filter(t=>(d.minutes>0 && now-t.lastAccessed>d.minutes*60000)||
-      (limit>0 && count>limit)||(d.onLowMemory && (pressure==="low"||pressure==="critical")));
 }
 function liveCandidate(tabs,cfg,now,pressure,newTabId){return liveCandidates(tabs,cfg,now,pressure,newTabId)[0];}
 function readLiveMemory(j) {

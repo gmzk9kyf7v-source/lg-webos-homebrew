@@ -16,7 +16,7 @@ const base=path.join(__dirname,"../overlay/ext/tvtools"),read=f=>fs.readFileSync
   assert.equal(ctx.readLiveMemory({...m,sampledAt:undefined}).mb,null);
   assert.equal(ctx.liveMemoryState(ctx.readLiveMemory(m).mb).state,"unknown");
   let writes=0;class Element{constructor(){this.children=[];this.dataset={};this.classList={add(){}}}appendChild(e){this.children.push(e)}setAttribute(){}addEventListener(n,f){this[n]=f}querySelector(){return null}}
-  ctx=vm.createContext({document:{createElement:()=>new Element()},chrome:{storage:{local:{set:()=>{writes++;return Promise.resolve()}}}}});
+  ctx=vm.createContext({document:{createElement:()=>new Element()},chrome:{runtime:{sendMessage:async msg=>{writes++;return {ok:true,settings:ctx.tvApplyChange(state.settings,msg.change)}}}}});
   for(const f of ["settings.js","ui.js"])vm.runInContext(read(f),ctx);
   const state={settings:{...ctx.TV_DEFAULTS},hardware:true,hwH264:false,lowMem:false},root=new Element();
   ctx.tvRender(root,state,{});
@@ -24,7 +24,7 @@ const base=path.join(__dirname,"../overlay/ext/tvtools"),read=f=>fs.readFileSync
   find(root,"maxBitrate","8").click();
   assert.equal(writes,0);assert.equal(state.settings.profile,"live");
   assert(ctx.tvEffective(state.settings,true,"example.test",false,false).autoRecovery);
-  find(root,"maxBitrate","5").click();assert.equal(writes,1);assert.equal(state.settings.profile,"custom");
+  await find(root,"maxBitrate","5").click();assert.equal(writes,1);assert.equal(state.settings.profile,"custom");
   let cancelled=0,readCount=0,timeoutFn=null,timers=0;
   let res={status:200,url:"https://example.test/slow.m3u8",headers:new Headers({"content-type":"application/vnd.apple.mpegurl"}),clone:()=>({body:{getReader:()=>({read:()=>{readCount++;return new Promise(()=>{})},cancel:()=>{cancelled++;return new Promise(()=>{})}})}})};
   class Navigator{get userAgent(){return "native desktop"}get appVersion(){return "native version"}get userAgentData(){return {mobile:false}}}

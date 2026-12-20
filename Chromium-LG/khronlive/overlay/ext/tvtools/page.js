@@ -275,9 +275,15 @@
           ["content-length","content-encoding","etag","content-md5","digest","content-digest"].forEach(function (h) { headers.delete(h); });
           var nr = new Response(f, { status: r.status, statusText: r.statusText, headers: headers });
           // Players resolve relative stream URLs against response.url; a new Response has none.
-          Object.defineProperties(nr, {
-            url: { value: r.url }, redirected: { value: r.redirected }, type: { value: r.type }
-          });
+          var nativeClone=Response.prototype.clone,metadata={url:r.url,redirected:r.redirected,type:r.type};
+          function preserve(response){
+            Object.defineProperties(response,{
+              url:{value:metadata.url},redirected:{value:metadata.redirected},type:{value:metadata.type},
+              clone:{configurable:true,writable:true,value:function(){var copy=nativeClone.call(this);return this===response?preserve(copy):copy;}}
+            });
+            return response;
+          }
+          preserve(nr);
           // The replaced body is no longer needed; never await cancellation of a tee.
           if(r.body)try{Promise.resolve(r.body.cancel()).catch(function(){});}catch(e){}
           return nr;

@@ -1,4 +1,4 @@
-name: Build Epic Live 1.5.2 and blue launcher
+name: Build Epic Live 1.5.3 and blue launcher
 on:
   push:
     branches: [chromium-lg]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: khronlive-1.5.2
+  group: khronlive-1.5.3
   cancel-in-progress: false
 jobs:
   build:
@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: abd19b0c1739afb576554d2a957688ab243e79cf
+          ref: a31ee9e0e42c0a5406ffb756187424aee800e5ea
           path: launcher-base
           persist-credentials: false
       - name: Test overlay
@@ -42,6 +42,7 @@ jobs:
           node tests/fault-080.js
           node tests/efficiency-090.js
           node tests/refinement-151.js
+          node tests/regression-153.js
           python3 tests/upgrade.py
           python3 tests/refinement-150.py
           if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then python3 tests/hls-origin-lab.py --self-test; else echo "FFmpeg unavailable; lab HTTP test not run on this runner"; fi
@@ -69,4 +70,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create khronlive-v1.5.2 --target "$GITHUB_SHA" --prerelease --title "Epic Live 1.5.2 and Epic+ TV launcher 0.6.2" --notes-file README_ES.md dist/com.local.khronlive_1.5.2_arm.ipk dist/build-info.json dist/locale-info.json dist/com.local.epicplus.tv_0.6.2_all.ipk dist/launcher-build-info.json
+          gh release create khronlive-v1.5.3 --target "$GITHUB_SHA" --prerelease --title "Epic Live 1.5.3 and Epic+ TV launcher 0.6.3" --notes-file README_ES.md dist/com.local.khronlive_1.5.3_arm.ipk dist/build-info.json dist/locale-info.json dist/com.local.epicplus.tv_0.6.3_all.ipk dist/launcher-build-info.json

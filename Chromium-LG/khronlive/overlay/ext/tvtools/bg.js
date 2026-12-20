@@ -1,7 +1,7 @@
 // TV Tools background worker: hardware-video flag from the launcher, the user agent rule, tab unloading, the tab
 // limit and the screen saver setting.
 "use strict";
-importScripts("settings.js", "memory.js");
+importScripts("settings.js", "memory.js", "backup.js");
 
 // run.sh writes hw.json next to this file: {"hardware": true} when the TV's hardware decoder is in use, plus
 // "h264": true when it decodes only H.264 (webOS 4, NDL API 1), and "lowmem" / "freeMB": whether the TV had less than
@@ -31,6 +31,7 @@ var UA_RULE = 1, GOOGLE_RULE = 2;
 var ALL_TYPES = ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "object", "xmlhttprequest",
   "ping", "csp_report", "media", "websocket", "webtransport", "webbundle", "other"];
 
+var appliedUA=null;
 function applyUserAgent(s) {
   var ua = tvUserAgent(s);
   var rules = [];
@@ -65,8 +66,9 @@ function applyUserAgent(s) {
       condition: { regexFilter: "^https?://([^./]+\\.)*google\\.[a-z]{2,3}(\\.[a-z]{2})?(:[0-9]+)?/", resourceTypes: ALL_TYPES }
     });
   }
-  return chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [UA_RULE, GOOGLE_RULE], addRules: rules })
-    .catch(function (e) { console.warn("TV Tools: user agent rule", e); });
+  var signature=JSON.stringify(rules);
+  if(signature===appliedUA)return Promise.resolve();
+  return chrome.declarativeNetRequest.updateDynamicRules({removeRuleIds:[UA_RULE,GOOGLE_RULE],addRules:rules}).then(()=>{appliedUA=signature;});
 }
 
 // Live mode: at most one discard per cycle. Never close tabs, and re-check status after asynchronous work.
@@ -123,7 +125,7 @@ function canDiscard(t) {
     Number.isFinite(t.lastAccessed)&&Date.now()-t.lastAccessed>60000;
 }
 // A protected or unverified video candidate can be skipped, but an uncertain reservation stops the cycle.
-// Never scan more than three candidates, and never reserve or unload more than one per cycle.
+// At most three candidates plus one final selected-candidate probe; one reservation/discard per cycle.
 var KL_DISCARD_PROBES=3;
 async function tryDiscard(id) {
   try {
@@ -132,9 +134,13 @@ async function tryDiscard(id) {
     var probe=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-discard-probe"},{frameId:0}),350);
     // Distinguish an explicit "no video" response from a timeout, missing receiver or malformed answer.
     if(!probe.ok||(probe.value!==null&&(!probe.value||probe.value.paused!==true)))return "skip";
-    t=await chrome.tabs.get(id);if(!canDiscard(t))return "skip";
+    var url=t.url;
+    t=await chrome.tabs.get(id);if(!canDiscard(t)||t.url!==url)return "skip";
     if(!await sessionWrite("liveLastDiscard",Date.now()))return "stop";
-    t=await chrome.tabs.get(id);if(!canDiscard(t))return "stop";
+    t=await chrome.tabs.get(id);if(!canDiscard(t)||t.url!==url)return "stop";
+    probe=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-discard-probe"},{frameId:0}),350);
+    if(!probe.ok||(probe.value!==null&&(!probe.value||probe.value.paused!==true)))return "stop";
+    t=await chrome.tabs.get(id);if(!canDiscard(t)||t.url!==url)return "stop";
     await chrome.tabs.discard(id);return "done";
   } catch(e){return "stop";}
 }
@@ -160,20 +166,48 @@ function enforceTabLimit(s,newTabId) {
   });
 }
 
-// CLOUDFLARE CHALLENGE (bridge.js): a site that got the TV or custom user agent switches to the Desktop version and
-// the tab reloads, once. Cloudflare's clearance only works with the user agent the challenge ran with.
-chrome.runtime.onMessage.addListener(function (msg, sender) {
-  if (!msg || msg.cfChallenge !== true || !sender.tab || sender.frameId !== 0 || !sender.url) return;
-  var host;
-  try { host = new URL(sender.url).hostname; } catch (e) { return; }
-  tvLoad().then(function (r) {
-    var s = r.settings;
-    if (!host || !tvEffective(s, r.hardware, host, r.hwH264).ua) return;   // already Chromium's own user agent
-    s.desktopSites = (s.desktopSites || []).concat([host]);
-    return applyUserAgent(s)
-      .then(function () { return tvSave(s); })
-      .then(function () { return chrome.tabs.reload(sender.tab.id); });
-  }).catch(function (e) { console.warn("TV Tools: Cloudflare challenge", e); });
+// All preferences changes (popup, options, imports and compatibility) share one worker queue.
+var settingsSerial=Promise.resolve();
+function queueSettings(fn){
+  var task=settingsSerial.then(fn);settingsSerial=task.catch(()=>{});return task;
+}
+function uaChanged(a,b){return ["uaMode","customUA","desktopSites","googleDesktop"].some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));}
+async function commitSettings(old,next){
+  if(JSON.stringify(old)===JSON.stringify(next))return old;
+  var ua=uaChanged(old,next);
+  if(ua)await applyUserAgent(next);
+  try{await tvSave(next);}catch(e){
+    if(ua)try{await applyUserAgent(old);}catch(rollback){console.warn("TV Tools: UA rollback",rollback);}
+    throw e;
+  }
+  return next;
+}
+function syncUserAgent(){return queueSettings(async()=>applyUserAgent((await tvLoad()).settings)).catch(e=>console.warn("TV Tools: user agent rule",e));}
+chrome.runtime.onMessage.addListener(function(msg,sender,reply){
+  if(!msg||msg.type!=="kl-settings-change")return;
+  if(!sender||sender.id!==chrome.runtime.id||sender.tab||![chrome.runtime.getURL("popup.html"),chrome.runtime.getURL("options.html")].includes(sender.url)){
+    reply({ok:false});return;
+  }
+  queueSettings(async()=>{
+    var old=(await tvLoad()).settings,next=tvApplyChange(old,msg.change);
+    return commitSettings(old,next);
+  }).then(settings=>reply({ok:true,settings}),()=>reply({ok:false}));
+  return true;
+});
+// Existing compatibility behavior, serialized with user preferences.
+chrome.runtime.onMessage.addListener(function(msg,sender,reply){
+  if(!msg||msg.cfChallenge!==true||!sender||!sender.tab||sender.frameId!==0||!sender.url)return;
+  var url;
+  try{url=new URL(sender.url);if(!["http:","https:"].includes(url.protocol))return;}catch(e){return;}
+  queueSettings(async()=>{
+    var r=await tvLoad(),s=r.settings,host=url.hostname;
+    var tab=await chrome.tabs.get(sender.tab.id);
+    if(!tab||tab.url!==sender.url||!tvEffective(s,r.hardware,host,r.hwH264).ua)return;
+    await commitSettings(s,tvApplyChange(s,{kind:"site",key:"desktopSites",host,add:true}));
+    tab=await chrome.tabs.get(sender.tab.id);
+    if(tab&&tab.url===sender.url)await chrome.tabs.reload(tab.id);
+  }).then(()=>{if(reply)reply({ok:true});},e=>{console.warn("TV Tools: Cloudflare challenge",e);if(reply)reply({ok:false});});
+  return true;
 });
 
 // SCREEN SAVER (2.6.0, issue #45): "Off" keeps the TV's screen saver away while the browser is in front. The launcher's
@@ -221,7 +255,8 @@ function syncKeepScreen(want) {
     .catch(function (e) { hostFailedAt = Date.now(); console.warn("TV Tools: screen saver setting", e); });
 }
 
-tvLoad().then(function (r) { applyUserAgent(r.settings); syncScreenSaver(r.settings); });
+syncUserAgent();
+tvLoad().then(function(r){syncScreenSaver(r.settings);}).catch(()=>{});
 chrome.runtime.onStartup.addListener(function () {
   tvLoad().then(function (r) { syncScreenSaver(r.settings); });
 });
@@ -230,9 +265,8 @@ chrome.windows.onFocusChanged.addListener(function () {
 });
 chrome.storage.onChanged.addListener(function (c, area) {
   if (area !== "local" || !c.settings) return;
-  var s = Object.assign({}, TV_DEFAULTS, c.settings.newValue || {});
-  var old = Object.assign({}, TV_DEFAULTS, c.settings.oldValue || {});
-  if (["uaMode","customUA","desktopSites","googleDesktop"].some(function(k){return JSON.stringify(s[k])!==JSON.stringify(old[k]);})) applyUserAgent(s);
+  var s=tvNormalizeSettings(c.settings.newValue),old=tvNormalizeSettings(c.settings.oldValue);
+  if(uaChanged(s,old))syncUserAgent();
   if (s.tabLimit !== old.tabLimit) enforceTabLimit(s, -1);
   hostFailedAt = 0;   // a change by the user is always tried
   syncScreenSaver(s);
@@ -247,12 +281,15 @@ chrome.tabs.onCreated.addListener(function (tab) {
 // every tab unused for 30 minutes (10 while Lite mode is on). Never the visible tab, a tab playing sound, a pinned tab, or one already unloaded.
 // MemAvailable from run.sh (mem.json, every 5 s). chrome.system.memory is no use here: on Linux it reports
 // MemFree + Cached, about 1 GB on a 1.2 GB TV with 150 MB available.
-function tvMemorySample() {
-  return fetch(chrome.runtime.getURL("mem.json"), { cache: "no-store" })
-    .then(function (r) { return r.json(); })
-    .then(readLiveMemory)
-    .catch(function () { return readLiveMemory(null); })
-    .then(function(mem){if(mem.mb===null)klFault("invalidRam");return mem;});
+async function tvMemorySample(){
+  var controller=typeof AbortController==="function"?new AbortController():null;
+  var result=await deadline(Promise.resolve().then(()=>fetch(chrome.runtime.getURL("mem.json"),{
+    cache:"no-store",...(controller?{signal:controller.signal}:{})
+  })).then(r=>r.json()).then(readLiveMemory),1500);
+  if(!result.ok&&controller)controller.abort();
+  var mem=result.ok?result.value:readLiveMemory(null);
+  if(mem.mb===null)klFault("invalidRam");
+  return mem;
 }
 
 // Keep only the existing 30-second memory protection alarm, not a statistics recorder.
@@ -319,6 +356,8 @@ async function klAuthorizeRecovery(tabId){
   if(log.length>=2||(log.length&&now-log[log.length-1]<120000))return false;
   var tab=await chrome.tabs.get(tabId),win=await chrome.windows.get(tab.windowId);
   if(!tab.active||!win.focused)return false;
+  var mem=await tvMemorySample(),fresh=liveMemoryState(mem.mb,pressure);
+  if(["unknown","low","critical"].includes(fresh.state)){klFault("recoveryPressureDenied");return false;}
   if(!await sessionWrite("klRecoveryBudget",[...log,now]))return false;
   // The tab may have changed during the asynchronous reservation.
   tab=await chrome.tabs.get(tabId);win=await chrome.windows.get(tab.windowId);

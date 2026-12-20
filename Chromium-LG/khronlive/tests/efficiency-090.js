@@ -48,14 +48,14 @@ const out={};
    assert(out.stable.sessionReads<13827);assert(out.stable.sessionWrites<6483);
    // One bounded search skips a playing silent background tab and unloads the next safe tab.
    const m=make(root);m.put({id:2,lastAccessed:EPOCH-240000,video:{paused:false}});m.put({id:3,lastAccessed:EPOCH-180000,video:{paused:true}});m.put({id:4,pinned:true});m.put({id:5,audible:true});
-   await m.tick(0,45);assert.deepEqual(m.discarded,[3]);assert.deepEqual(m.probes,[2,3]);assert(!m.tabs.get(2).discarded);assert(!m.tabs.get(1).discarded);
-   // At most three probes, no more than one discard per cycle. The fourth tab must not be touched.
+   await m.tick(0,45);assert.deepEqual(m.discarded,[3]);assert.deepEqual(m.probes,[2,3,3]);assert(!m.tabs.get(2).discarded);assert(!m.tabs.get(1).discarded);
+   // At most three candidates plus a final selected probe, no more than one discard per cycle. The fourth tab must not be touched.
    const bounded=make(root);
    for(let i=2;i<=5;i++)bounded.put({id:i,lastAccessed:EPOCH-300000+i*1000,video:{paused:i===5}});
    await bounded.tick(0,45);assert.deepEqual(bounded.probes,[2,3,4]);assert.equal(bounded.discarded.length,0);
    // Unknown media response is not proof of no playback; search the next confirmed candidate.
    const unknown=make(root);unknown.put({id:2,lastAccessed:EPOCH-240000,probeFails:true});unknown.put({id:3,lastAccessed:EPOCH-180000,video:{paused:true}});
-   await unknown.tick(0,45);assert.deepEqual(unknown.discarded,[3]);assert.deepEqual(unknown.probes,[2,3]);
+   await unknown.tick(0,45);assert.deepEqual(unknown.discarded,[3]);assert.deepEqual(unknown.probes,[2,3,3]);
    // A bad session snapshot stops discard, even with urgent RAM; no reservation or extra candidates.
    const failure=make(root);failure.put({id:2,lastAccessed:EPOCH-240000});failure.failRead=true;
    await failure.tick(0,45);assert.equal(failure.discarded.length,0);assert.equal(failure.probes.length,0);

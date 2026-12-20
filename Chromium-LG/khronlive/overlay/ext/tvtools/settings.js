@@ -36,6 +36,26 @@ var TV_DEFAULTS = {
   settingsVersion: 8    // 2 (2.5.0): discardMinutes may be "auto"
 };
 
+var KL_BACKUP_ENUMS={
+  profile:["live","performance","quality","economy","custom"],maxBitrate:[0,3,5,8,12],
+  maxRes:["auto",2160,1080,720,480,360],maxFps:["auto",60,30],codec:["auto","h264"],
+  uaMode:["iphone","tv","desktop","custom"],lite:["auto","on","off"],discardMinutes:["auto",0,5,15,30,60],
+  tabLimit:[0,2,3,5,8,10],screenSaver:["auto","off"],browserLanguage:["es","en-US"]
+};
+var KL_BACKUP_BOOL=["googleDesktop","pauseHidden","immersive","autoRecovery","autoVodRetry","pageDark","autoHidePointer"];
+function klBackupValue(key,value){
+  if(Object.prototype.hasOwnProperty.call(KL_BACKUP_ENUMS,key)){
+    if(!KL_BACKUP_ENUMS[key].includes(value))throw Error("Valor no válido: "+key);return value;
+  }
+  if(KL_BACKUP_BOOL.includes(key)){if(typeof value!=="boolean")throw Error("Valor no válido: "+key);return value;}
+  if(key==="customUA"){if(typeof value!=="string"||value.length>1024||/[\x00-\x1f\x7f]/.test(value))throw Error("Agente no válido");return value;}
+  if(["desktopSites","disabledSites"].includes(key)){
+    if(!Array.isArray(value)||value.length>200||value.some(v=>typeof v!=="string"||v.length>253||!/^\[?[A-Za-z0-9._:-]+\]?$/.test(v)))throw Error("Lista de webs no válida");
+    return [...new Set(value)];
+  }
+  throw Error("Ajuste no reconocido: "+key);
+}
+
 // Tab unloading for "auto": minutes (Lite mode on / off), and below how many MB available the oldest background tab
 // goes. Chrome's Memory Saver does the time part too, but even its "aggressive" level waits 2 hours. 100 MB: webOS's memory manager closes the whole app at about 60-75 MB available (owner's 43UR7500), and
 // Chrome's own urgent discarding (patch 0064) acts only at critical pressure, below 20 MB (run.sh).
@@ -43,7 +63,7 @@ var TV_LITE_DISCARD_MINUTES = 10, TV_DISCARD_MINUTES = 30, TV_LOW_MEMORY_MB = 10
 
 // true when `host` is `site` or one of its subdomains
 function tvHostIn(host, list) {
-  return !!host && (list || []).some(function (s) { return host === s || host.slice(-s.length - 1) === "." + s; });
+  return !!host && Array.isArray(list) && list.some(function (s) { return typeof s==="string"&&(host===s||host.slice(-s.length-1)==="."+s); });
 }
 
 // Google's own sites on any country domain (google.com, www.google.de, google.co.uk), not YouTube.
@@ -54,7 +74,7 @@ function tvIsGoogle(host) { return !!host && TV_GOOGLE_RE.test(host); }
 function tvUserAgent(s) {
   if (s.uaMode === "tv") return TV_UA;
   if (s.uaMode === "iphone") return TV_IPHONE_UA;
-  if (s.uaMode === "custom" && s.customUA && s.customUA.trim()) return s.customUA.trim();
+  if (s.uaMode === "custom" && typeof s.customUA==="string" && s.customUA.length<=1024 && !/[\x00-\x1f\x7f]/.test(s.customUA) && s.customUA.trim()) return s.customUA.trim();
   return null;
 }
 
@@ -103,26 +123,60 @@ function tvDiscard(s, lowMem) {
   return { minutes: Number(s.discardMinutes) || 0, onLowMemory: false };
 }
 
-function tvLoad() {
-  return chrome.storage.local.get(["settings", "hardware", "hwH264", "lowMem", "freeMB"]).then(function (r) {
-    var s = Object.assign({}, TV_DEFAULTS, r.settings || {});
-    s.lite = tvLiteSetting(s.lite);
-    // Migrate the former default, but preserve existing explicit custom/desktop agent.
-    if (r.settings && !(r.settings.settingsVersion >= 4) && r.settings.uaMode === "tv") s.uaMode = "iphone";
-    s.settingsVersion = 8;
-    delete s.autoMonitor;
-    delete s.darkMode; delete s.blockAds;
-    // Settings saved before 2.5.0 hold discardMinutes 0, the old default "Never": they move to Auto once.
-    if (r.settings && !(r.settings.settingsVersion >= 2) && Number(r.settings.discardMinutes) === 0) {
-      s.discardMinutes = "auto";
+// Repair only invalid fields in memory; do not overwrite persisted settings on read.
+function tvNormalizeSettings(raw){
+  raw=raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
+  var s={...TV_DEFAULTS,...raw};
+  for(var k of [...Object.keys(KL_BACKUP_ENUMS),...KL_BACKUP_BOOL,"customUA","desktopSites","disabledSites"]){
+    if(k==="lite"){s.lite=tvLiteSetting(s.lite);continue;}
+    if(k==="desktopSites"||k==="disabledSites"){
+      // Preserve valid entries even if one stored entry is malformed. Existing lists are not truncated.
+      s[k]=Array.isArray(s[k])?[...new Set(s[k].filter(v=>typeof v==="string"&&v.length<=253&&/^\[?[A-Za-z0-9._:-]+\]?$/.test(v)))]:[];
+      continue;
     }
-    return { settings: s, hardware: r.hardware !== false, hwH264: r.hwH264 === true, lowMem: r.lowMem === true,
-             freeMB: typeof r.freeMB === "number" ? r.freeMB : null };
+    try{s[k]=klBackupValue(k,s[k]);}catch(e){s[k]=TV_DEFAULTS[k];}
+  }
+  if(!(raw.settingsVersion>=4)&&raw.uaMode==="tv")s.uaMode="iphone";
+  if(!(raw.settingsVersion>=2)&&Number(raw.discardMinutes)===0)s.discardMinutes="auto";
+  s.settingsVersion=8;delete s.autoMonitor;delete s.darkMode;delete s.blockAds;
+  return s;
+}
+function tvLoad() {
+  return chrome.storage.local.get(["settings","hardware","hwH264","lowMem","freeMB"]).then(function(r){
+    return {settings:tvNormalizeSettings(r.settings),hardware:r.hardware!==false,hwH264:r.hwH264===true,
+      lowMem:r.lowMem===true,freeMB:typeof r.freeMB==="number"?r.freeMB:null};
   });
 }
-
-function tvSave(settings) {
-  return chrome.storage.local.set({ settings: settings });
+function tvSave(settings){return chrome.storage.local.set({settings:settings});}
+// Extension pages request operations, not stale snapshots. Worker merges against current storage.
+async function tvChange(change){
+  var result=await chrome.runtime.sendMessage({type:"kl-settings-change",change:change});
+  if(!result||result.ok!==true||!result.settings)throw Error("No se pudieron guardar los ajustes. Vuelve a intentarlo.");
+  return tvNormalizeSettings(result.settings);
+}
+function tvApplyChange(current,change){
+  if(!change||typeof change!=="object")throw Error("Cambio no válido");
+  var next={...current},key=change.key;
+  if(change.kind==="set"){
+    if(!Object.prototype.hasOwnProperty.call(TV_DEFAULTS,key)||["settingsVersion","desktopSites","disabledSites"].includes(key))throw Error("Ajuste no válido");
+    var value=klBackupValue(key,change.value);
+    if(next[key]===value)return next;
+    if(key==="profile")tvApplyProfile(next,value);
+    else{next[key]=value;if(Object.prototype.hasOwnProperty.call(TV_PROFILES.live,key))next.profile="custom";}
+  }else if(change.kind==="site"){
+    if(!["desktopSites","disabledSites"].includes(key)||typeof change.add!=="boolean")throw Error("Lista no válida");
+    var host=klBackupValue(key,[change.host])[0];
+    next[key]=next[key].filter(h=>h!==host);
+    if(change.add)next[key].push(host);
+    if(change.google===true&&key==="desktopSites"&&tvIsGoogle(host))next.googleDesktop=true;
+  }else if(change.kind==="restore"){
+    if(change.mode==="recommended")next=tvRestoreRecommended(next);
+    else if(change.mode==="all")next={...TV_DEFAULTS,disabledSites:[],desktopSites:[]};
+    else throw Error("Restauración no válida");
+  }else if(change.kind==="import"){
+    next=klBackupImport(change.text,next).settings;
+  }else throw Error("Cambio no válido");
+  return next;
 }
 
 var TV_PROFILES = {

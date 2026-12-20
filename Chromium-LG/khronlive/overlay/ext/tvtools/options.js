@@ -15,8 +15,7 @@
       li.appendChild(tvEl("span", "host", h));
       var b = tvEl("button", "", "Quitar");
       b.onclick = function () {
-        state.settings[key] = list.filter(function (x) { return x !== h; });
-        tvSave(state.settings).then(renderSites);
+        return tvCommitUI(state,{kind:"site",key,host:h,add:false},b,renderSites,tvSettingsStatus());
       };
       li.appendChild(b);
       ul.appendChild(li);
@@ -46,7 +45,7 @@
     render();
     var on = document.querySelector("button.on");
     if (on) on.focus();
-  });
+  }).catch(()=>{tvSettingsStatus().textContent="No se pudieron cargar los ajustes. Vuelve a abrir esta página.";});
 
   var pending=null,restoreStatus=document.getElementById("restoreStatus"),recommended=document.getElementById("recommended"),reset=document.getElementById("reset");
   function resetConfirmation(){
@@ -61,9 +60,7 @@
     }
     resetConfirmation();recommended.disabled=reset.disabled=true;
     try{
-      var current=await tvLoad();
-      var next=kind==="recommended"?tvRestoreRecommended(current.settings):Object.assign({},TV_DEFAULTS,{disabledSites:[],desktopSites:[]});
-      await tvSave(next);state.settings=next;render();restoreStatus.textContent="Ajustes restaurados. Reinicia Epic Live si se ha cambiado el idioma o el modo ligero.";
+      state.settings=await tvChange({kind:"restore",mode:kind});render();restoreStatus.textContent="Ajustes restaurados. Reinicia Epic Live si se ha cambiado el idioma o el modo ligero.";
     }catch(e){restoreStatus.textContent="No se pudieron guardar los ajustes.";}
     finally{recommended.disabled=reset.disabled=false;}
   }
@@ -72,7 +69,7 @@
 
   chrome.storage.onChanged.addListener(function (c, area) {
     if (area === "local" && c.settings && state) {
-      state.settings = Object.assign({}, TV_DEFAULTS, c.settings.newValue || {});
+      state.settings=tvNormalizeSettings(c.settings.newValue);
       render();
     }
   });

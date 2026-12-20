@@ -2,9 +2,9 @@
 'use strict';
 const $=id=>document.getElementById(id), menu=$('menu'),panel=$('panel');
 const portal='https://epictvparaiphone.top/iphone/', browser='com.local.khronlive';
-const version='0.6.2',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
+const version='0.6.3',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
 const defaults={mode:0,delay:5,full:true}, modes=['Manual','Cuenta atrás','Rápido'];
-let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=0,acceptedHandoff=false;
+let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=null,acceptedHandoff=false;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){return false;}}
 let prefs=read('start51',defaults), favorites=read('favorites51',[]);
@@ -16,6 +16,12 @@ function clean(value){
 }
 if(!Array.isArray(favorites))favorites=[];
 favorites=Array.from(new Set(favorites.filter(x=>typeof x==='string').map(clean).filter(Boolean))).slice(0,12);
+// Monotonic time for durations and cooldowns, independent of TV clock corrections.
+let lastTime=0,wallTime=Date.now();
+function elapsedNow(){
+ if(typeof performance!=="undefined"&&typeof performance.now==="function")return performance.now();
+ const n=Date.now();lastTime+=Math.max(0,n-wallTime);wallTime=n;return lastTime;
+}
 function say(s){$('status').textContent=s;}
 function clock(){const d=new Date();$('clock').textContent=d.toLocaleDateString('es-ES')+'   ·   '+d.toTimeString().slice(0,5);}
 let minute=null,wait=null,draft='',editing=false;
@@ -31,13 +37,13 @@ function home(){
  say('Elige una opción y pulsa OK.');$(previous||'open').focus();
 }
 function launch(url,full){
- stop();if(pending||Date.now()-lastOK<1000)return;
+ stop();if(pending||(lastOK!==null&&elapsedNow()-lastOK<1000))return;
  if(typeof window.PalmServiceBridge!=='function'){last='Interfaz de webOS no disponible';say(last);return;}
- const id=++seq,t=Date.now();acceptedHandoff=false;pending=true;attempts++;say('Abriendo Epic Live…');
+ const id=++seq,t=elapsedNow();acceptedHandoff=false;pending=true;attempts++;say('Abriendo Epic Live…');
  function finish(s,ok){
   if(id!==seq||!pending)return;
-  clearTimeout(wait);pending=false;bridge=null;if(ok){lastOK=Date.now();acceptedHandoff=true;}
-  last=s+' · '+(Date.now()-t)+' ms';say(last);
+  clearTimeout(wait);pending=false;bridge=null;if(ok){lastOK=elapsedNow();acceptedHandoff=true;}
+  last=s+' · '+Math.round(elapsedNow()-t)+' ms';say(last);
  }
  wait=setTimeout(()=>finish('Sin respuesta de webOS. Pulsa de nuevo para reintentar.'),10000);
  try{
@@ -52,13 +58,13 @@ function launch(url,full){
 }
 function start(){
  home();if(!prefs.mode||document.hidden)return;
- const end=Date.now()+(prefs.mode===1?prefs.delay:2)*1000;
+ const end=elapsedNow()+(prefs.mode===1?prefs.delay:2)*1000;
  function step(){
   timer=null;if(document.hidden||active)return;
-  const left=Math.ceil((end-Date.now())/1000);
+  const left=Math.ceil((end-elapsedNow())/1000);
   if(left<=0){launch(portal,prefs.full);return;}
   say('Apertura en '+left+' s · Pulsa el botón rojo para quedarte en el menú.');
-  timer=setTimeout(step,Math.max(1,end-Date.now()-(left-1)*1000));
+  timer=setTimeout(step,Math.max(1,end-elapsedNow()-(left-1)*1000));
  }
  step();
 }
@@ -118,6 +124,7 @@ function show(id,edit=false){
    });
    input.onkeydown=e=>{
     if(e.keyCode!==13||e.isComposing||!input.value.trim())return;
+    if(e.repeat){e.preventDefault();e.stopPropagation();return;}
     e.preventDefault();e.stopPropagation();
     add.focus();
    };
@@ -168,7 +175,7 @@ function show(id,edit=false){
    query(browserPath,out,b=>{
      if(b.id!==browser||!/^\d+\.\d+\.\d+$/.test(b.version)||
        (browserPath.includes('_')&&browserPath!==browser+'_'+b.version+'.manifest.json'))throw Error();
-     out.textContent=launchStatus+' Epic Live en catálogo: '+b.version+'. Actualiza primero el navegador.';
+     out.textContent=launchStatus+' Epic Live en catálogo: '+b.version+' (versión instalada no comprobada). Si hay una actualización de Epic Live, instálala antes del lanzador.';
    },launchStatus+' Epic Live: no se pudo consultar.');
    });
   });action('Volver a consultar',check);check();
@@ -191,6 +198,7 @@ $('open').onclick=()=>launch(portal,prefs.full);$('browser').onclick=()=>launch(
 document.addEventListener('keydown',e=>{
  const k=e.keyCode;
  if([13,27,37,38,39,40,403,404,405,406,461].includes(k))stop();
+ if(e.repeat&&(k===404||(k===13&&(!e.target||e.target.tagName!=="INPUT")))){e.preventDefault();return;}
  if((k===461||k===27)&&active==='fav'&&editing){e.preventDefault();show('fav');return;}
  if(k===403||((k===461||k===27)&&active)){e.preventDefault();home();return;}
  if(k===405&&active==='fav'&&editing){e.preventDefault();show('fav');return;}

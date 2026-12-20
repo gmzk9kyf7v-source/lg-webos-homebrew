@@ -4,12 +4,10 @@
   var host = "";
 
   // Adds or removes `host` in the settings list `key`, saves, and refocuses `btn`.
-  function toggle(key, add, btn) {
-    var list = (state.settings[key] || []).filter(function (h) { return h !== host; });
-    if (add) list.push(host);
-    state.settings[key] = list;
-    return tvSave(state.settings).then(function () { renderSite(); document.getElementById(btn).focus(); });
+  function changeSite(change,btn){
+    return tvCommitUI(state,change,document.getElementById(btn),function(){renderSite();document.getElementById(btn).focus();},tvSettingsStatus());
   }
+  function toggle(key,add,btn){return changeSite({kind:"site",key,host,add,google:add&&tvIsGoogle(host)},btn);}
 
   function renderSite() {
     var card = document.getElementById("sitecard");
@@ -33,11 +31,9 @@
       var u = document.getElementById("uabtn");
       u.textContent = desk ? (state.settings.uaMode === "tv" ? "Usar TV" : state.settings.uaMode === "iphone" ? "Usar iPhone" : "Usar personalizado") : "Usar escritorio";
       u.onclick = google ? function () {  // Google's built-in desktop default: switch it off for all Google sites
-        state.settings.googleDesktop = false;
-        tvSave(state.settings).then(function () { renderSite(); document.getElementById("uabtn").focus(); });
+        return changeSite({kind:"set",key:"googleDesktop",value:false},"uabtn");
       } : function () {
-        if (!desk && tvIsGoogle(host)) state.settings.googleDesktop = true;
-        toggle("desktopSites", !desk, "uabtn");
+        return toggle("desktopSites",!desk,"uabtn");
       };
     }
   }
@@ -70,5 +66,11 @@
     document.getElementById("more").onclick = function () { chrome.runtime.openOptionsPage(); window.close(); };
     var first = document.querySelector('button[data-group="profile"].on');
     if (first) first.focus();
+  }).catch(()=>{tvSettingsStatus().textContent="No se pudieron cargar los ajustes. Vuelve a abrir el menú.";});
+  chrome.storage.onChanged.addListener(function(c,area){
+    if(area==="local"&&c.settings&&state){
+      state.settings=tvNormalizeSettings(c.settings.newValue);
+      renderSite();tvRender(document.getElementById("groups"),state,{compact:true});
+    }
   });
 })();

@@ -22,8 +22,12 @@
   apply.onclick=async function(){
     apply.disabled=true;
     try{
-      if(!pending||pending!==text.value){var r=await tvLoad(),preview=klBackupImport(text.value,r.settings);pending=text.value;out.textContent=preview.count+" ajustes válidos. Pulsa Confirmar para aplicarlos. No se modificarán otras extensiones ni el perfil.";apply.textContent="Confirmar importación";}
-      else {var current=await tvLoad(),next=klBackupImport(text.value,current.settings);await tvSave(next.settings);reset();out.textContent="Ajustes importados. Reinicia Epic Live si has cambiado el idioma o el modo ligero.";}
+      var raw=text.value,confirmed=pending===raw&&pending!==null;
+      var current=await tvLoad();
+      if(raw!==text.value||(confirmed&&pending!==raw))throw Error("La copia cambió; vuelve a comprobarla");
+      var preview=klBackupImport(raw,current.settings);
+      if(!confirmed){pending=raw;out.textContent=preview.count+" ajustes válidos. Pulsa Confirmar para aplicarlos. No se modificarán otras extensiones ni el perfil.";apply.textContent="Confirmar importación";}
+      else {await tvChange({kind:"import",text:raw});reset();out.textContent="Ajustes importados. Reinicia Epic Live si has cambiado el idioma o el modo ligero.";}
     }catch(e){reset();out.textContent="No se aplicó ningún ajuste: "+e.message;}
     finally{apply.disabled=false;}
   };

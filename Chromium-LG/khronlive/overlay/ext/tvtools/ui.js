@@ -94,6 +94,21 @@ function tvEl(tag, cls, text) {
   return e;
 }
 
+// Do not mutate UI settings until the worker confirms the merged write.
+async function tvCommitUI(state,change,button,after,status){
+  if(state.saving)return false;
+  state.saving=true;button.disabled=true;
+  if(status)status.textContent="Guardando…";
+  try{
+    state.settings=await tvChange(change);
+    if(after)after();
+    if(status)status.textContent="Ajustes guardados.";
+    return true;
+  }catch(e){if(status)status.textContent="No se pudieron guardar los ajustes. Vuelve a intentarlo.";return false;}
+  finally{state.saving=false;button.disabled=false;}
+}
+function tvSettingsStatus(){return typeof document.getElementById==="function"?document.getElementById("settingsStatus"):null;}
+
 // Renders the setting groups into `root`. `opts.compact` hides help texts (popup).
 function tvRender(root, state, opts) {
   opts = opts || {};
@@ -119,12 +134,7 @@ function tvRender(root, state, opts) {
         if (selected) b.classList.add("on");
         b.addEventListener("click", function () {
           if (String(state.settings[g.id])===String(o[0])) return;
-          if (g.id === "profile") tvApplyProfile(state.settings, o[0]);
-          else {
-            state.settings[g.id] = o[0];
-            if (Object.prototype.hasOwnProperty.call(TV_PROFILES.live,g.id)) state.settings.profile="custom";
-          }
-          tvSave(state.settings).then(function () { tvRender(root, state, opts); refocus(g.id, o[0]); });
+          return tvCommitUI(state,{kind:"set",key:g.id,value:o[0]},b,function(){tvRender(root,state,opts);refocus(g.id,o[0]);},tvSettingsStatus());
         });
         b.dataset.group = g.id;
         b.dataset.value = String(o[0]);
@@ -169,9 +179,11 @@ function tvCustomUA(state, opts) {
   input.placeholder = "Mozilla/5.0 (...)";
   input.setAttribute("aria-label", "Agente de usuario personalizado");
   var save = tvEl("button", "", "Guardar");
-  save.onclick = function () {
-    state.settings.customUA = input.value.trim();
-    tvSave(state.settings);
+  input.maxLength=1024;
+  save.onclick=function(){
+    var value=input.value.trim(),status=tvSettingsStatus();
+    try{klBackupValue("customUA",value);}catch(e){if(status)status.textContent="Agente de usuario no válido.";return;}
+    return tvCommitUI(state,{kind:"set",key:"customUA",value},save,null,status);
   };
   box.appendChild(input);
   box.appendChild(save);

@@ -68,10 +68,10 @@ var KLVodRetry=(function(){
     if(!master){
       if(!lines.includes("#EXT-X-ENDLIST")||lines.some(x=>/^#EXT-X-PLAYLIST-TYPE:/.test(x)&&x!=="#EXT-X-PLAYLIST-TYPE:VOD"))fail("not-vod");
       // Require actual media entries; an empty playlist isn't proof of VOD.
-      var pending=false,segments=0;
+      var pending=false,segments=0,endListSeen=false;
       for(var i=1;i<lines.length;i++){
         var line=lines[i];
-        if(line==="#EXT-X-ENDLIST"){if(pending||i!==lines.length-1)fail("not-playlist");}
+        if(line==="#EXT-X-ENDLIST"){if(endListSeen)fail("not-playlist");endListSeen=true;}
         else if(line.startsWith("#EXTINF:")){
           if(pending||!/^#EXTINF:[0-9]+(?:\.[0-9]+)?,/.test(line))fail("not-playlist");
           pending=true;

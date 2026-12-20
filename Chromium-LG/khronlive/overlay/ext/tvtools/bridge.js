@@ -74,13 +74,25 @@
   }
 
   var videoIds=new WeakMap(),nextVideoId=0,retryCandidate=null,retryBusy=false;
-  function getVideos(){
-    var media=Array.from(document.querySelectorAll("video"));
-    document.querySelectorAll("iframe").forEach(function(f){
-      try{if(f.contentDocument)media=media.concat(Array.from(f.contentDocument.querySelectorAll("video")));}catch(e){}
-    });
-    return media;
+  function scanMedia(){
+    var videos=[],audio=[],unknown=false,truncated=false,seen=new Set(),pending=[{doc:document,depth:0}];
+    while(pending.length){
+      var entry=pending.shift(),doc=entry.doc;
+      if(seen.has(doc))continue;
+      if(seen.size>=64){unknown=true;truncated=true;break;}
+      seen.add(doc);
+      try{
+        for(var v of doc.querySelectorAll("video"))videos.push(v);
+        for(var a of doc.querySelectorAll("audio"))audio.push(a);
+        for(var f of doc.querySelectorAll("iframe")){
+          if(entry.depth>=8||seen.size+pending.length>=64){unknown=true;truncated=true;break;}
+          try{if(f.contentDocument)pending.push({doc:f.contentDocument,depth:entry.depth+1});else unknown=true;}catch(e){unknown=true;}
+        }
+      }catch(e){unknown=true;}
+    }
+    return {videos,audio,unknown,truncated};
   }
+  function getVideos(){return scanMedia().videos;}
   function pickVideo(media){
     // Preserve playing-first, then largest, with stable DOM order on ties.
     var best=null,area=0;
@@ -97,11 +109,8 @@
   // timer or media scans are added to the normal direct playback path.
   function otherPlayback(media){
     if(media.some(x=>!x.paused))return true;
-    var audio=Array.from(document.querySelectorAll("audio"));
-    document.querySelectorAll("iframe").forEach(f=>{
-      try{if(f.contentDocument)audio=audio.concat(Array.from(f.contentDocument.querySelectorAll("audio")));}catch(e){}
-    });
-    return audio.some(x=>!x.paused);
+    var scan=scanMedia();
+    return scan.truncated||scan.videos.some(x=>!x.paused)||scan.audio.some(x=>!x.paused);
   }
   function canRetry(v,src,media){
     return navigator.onLine!==false&&document.visibilityState==="visible"&&
@@ -120,8 +129,8 @@
     if(!msg)return;
     if(msg.type==="khronlive-discard-probe"){
       // Same candidate scope as the old probe, but no geometry, frame or range reads.
-      var media=getVideos();
-      reply(media.length?{paused:!media.some(v=>!v.paused)}:null);return;
+      var scan=scanMedia(),media=scan.videos.concat(scan.audio);
+      reply(scan.unknown?{paused:false}:media.length?{paused:!media.some(v=>!v.paused)}:null);return;
     }
     if(msg.type==="khronlive-vod-cors"){
       // Only a trusted extension popup can explicitly request a one-shot reload.

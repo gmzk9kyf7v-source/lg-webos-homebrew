@@ -8,6 +8,7 @@ const LAB_EXPERIMENTS=Object.freeze({
   newtab:{label:"Inicio de Epic en cada pestaña nueva",line:"newtab=home",note:"Usa la página local de Epic en las pestañas nuevas. Los sitios frecuentes, los iconos y el buscador del navegador requieren permiso al usarlos."},
   ntp:{label:"Nueva pestaña aligerada",line:"newtab=lite",note:"Desactiva componentes nativos opcionales de la página de nueva pestaña."},
   auto:{label:"Perfil de memoria automático",line:"memprofile=auto",note:"Selecciona un perfil según RAM disponible y total; probar cambios de nivel."},
+  resetAuto:{label:"Recalcular el perfil automático",line:"memprofile=auto",note:"Vuelve a elegir el nivel según la RAM al arrancar. Se aplica una vez por identificador. Para pedir otro recálculo vuelve a seleccionar esta opción."},
   full:{label:"Perfil de memoria completo",line:"memprofile=full",note:"No activa Lite adicional. No cambia la selección Lite del usuario."},
   medium:{label:"Perfil de memoria medio",line:"memprofile=medium",note:"Aligera componentes de nueva pestaña."},
   saver:{label:"Perfil de memoria ahorrador",line:"memprofile=saver",note:"Aligera nueva pestaña y puede activar Lite automático; medir rendimiento de JavaScript."},
@@ -17,9 +18,13 @@ const LAB_EXPERIMENTS=Object.freeze({
   hdr:{label:"Compatibilidad HDR",line:"hdr=on",note:"Solo si NDL nuevo y capacidad TV confirmada; no garantiza reproducción HDR."},
   dolby:{label:"Compatibilidad Dolby",line:"dolby=on",note:"Solo si NDL nuevo y el lanzador anuncia el códec; no garantiza descodificación."}
 });
-function labExperimentText(key){
+function labExperimentText(key,reset){
   if(typeof key!=="string"||!Object.hasOwn(LAB_EXPERIMENTS,key))return null;
   const line=LAB_EXPERIMENTS[key].line;
+  if(key==="resetAuto"){
+    if(typeof reset!=="string"||reset.length!==32||!/^[a-f0-9]{32}$/.test(reset))return null;
+    return line+"\nmemreset="+reset+"\n";
+  }
   return line?line+"\n":"";
 }
 function labConfigInit(doc,download){
@@ -29,14 +34,22 @@ function labConfigInit(doc,download){
     const o=doc.createElement("option");o.value=key;o.textContent=item.label;select.appendChild(o);
   }
   select.value="base";
+  let reset;
   function show(){
-    const text=labExperimentText(select.value);
+    reset=undefined;
+    if(select.value==="resetAuto"){
+      try{
+        const id=crypto.getRandomValues(new Uint8Array(16));
+        reset=Array.from(id,n=>n.toString(16).padStart(2,"0")).join("");
+      }catch{/* Leave the reset action disabled when the ID cannot be created. */}
+    }
+    const text=labExperimentText(select.value,reset);
     out.value=text===null?"":text;button.disabled=text===null;
-    note.textContent=text===null?"Selección no válida.":LAB_EXPERIMENTS[select.value].note;
+    note.textContent=text===null?(select.value==="resetAuto"?"No se pudo generar el identificador de reinicio.":"Selección no válida."):LAB_EXPERIMENTS[select.value].note;
   }
   select.onchange=show;show();
   button.onclick=()=>{
-    const text=labExperimentText(select.value);
+    const text=labExperimentText(select.value,reset);
     if(text===null)return;
     try{download(text);note.textContent="Archivo preparado. No se ha aplicado ningún cambio. Guarda antes una copia de tu media.opts anterior.";}
     catch(e){note.textContent="No se pudo preparar la descarga. Puedes seleccionar el texto de configuración.";}

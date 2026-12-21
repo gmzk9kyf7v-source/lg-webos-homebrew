@@ -4,9 +4,9 @@ WebOS-Chromium 1.1.38, Epic Live Tools 3.9.18 y lanzador LAB 0.1.14. El catálog
 
 - En Ajustes → Preparar un experimento LAB, la opción **Inicio de Epic en cada pestaña nueva** genera `newtab=home`. Con LAB cerrado sigue el procedimiento de [controles de prueba](#controles-de-prueba-no-son-ajustes-de-la-versión-estable). Solo actúa al crear una pestaña nativa activa y sin destino confirmado por el navegador. Si faltan datos o se detecta otra navegación, conserva el comportamiento de Chromium. Quita la opción y reinicia para volver al manifiesto clásico. `newtab=lite` sigue aligerando la página de Chromium. `startpage=lite` afecta solo al inicio sin destino ni restauración.
 - La página local usa la ruta `home.html` del parche 0081 y conserva el enlace histórico. En la variante opcional se pueden consultar los sitios frecuentes y sus iconos o usar el buscador predeterminado. Cada acción requiere permiso del navegador. La consulta de sitios muestra como máximo seis orígenes HTTPS, sin rutas ni títulos. **Retirar permisos opcionales** elimina las concesiones desde la propia página. El manifiesto de serie no pide esos permisos.
-- **Comprobar estado** indica el nivel de memoria y el motivo al arrancar. La selección de los experimentos nativos sigue usando `media.opts`. Se conserva el perfil de vídeo.
+- **Comprobar estado** indica el nivel de memoria y el motivo al arrancar. La selección de los experimentos nativos sigue usando `media.opts`. Se conserva el perfil de vídeo. **Recalcular el perfil automático** prepara una petición de recálculo para el próximo arranque. El identificador se consume una vez. Volver a elegir esta opción genera otro identificador.
 - Los reintentos de VOD fallido verifican las declaraciones de rangos de bytes antes de autorizar una recarga. El diagnóstico diferencia listas parciales, errores HTTP observables, tipo de contenido y rangos no verificables. No obtiene segmentos ni claves.
-- [Alcance de la migración y pruebas](AUDITORIA_0.1.14.md). El [respaldo anterior](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/backup/epic-lab-0.1.13) sigue separado.
+- [Alcance de la migración y pruebas](AUDITORIA_0.1.14.md). Se conservan los respaldos independientes [0.1.3](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/backup/epic-lab-0.1.3) y [0.1.13](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/backup/epic-lab-0.1.13).
 
 ## Historial LAB
 
@@ -142,9 +142,9 @@ RAM haya vuelto a valores normales. Se conserva la alarma de 30 s y las comproba
   por accidente la protección. El parser nativo cnrun no se recompila;
   escribir media.opts solo con LAB cerrado.
 - Todos los ajustes → Preparar un experimento LAB: genera un archivo
-  de texto de 0 o 1 línea, sin permisos nuevos, sin acceso nativo al
+  de texto con una opción, más el identificador de recálculo si se solicita, sin acceso nativo al
   sistema de archivos ni activación automática. Permite elegir base
-  y 12 experimentos (memoria, inicio, mantenimiento, NTP, almacenamiento,
+  y 14 variantes (memoria, inicio, mantenimiento, NTP, almacenamiento,
   navtrim, caché, HDR, Dolby), no combina cambios ni incluye el bypass
   del guard. El usuario debe conservar copia de media.opts previo,
   transferir al tmp de LAB con su herramienta de desarrollo, reiniciar
@@ -195,7 +195,7 @@ fallos de intercambio de extensión; HLS sintético (verificado localmente, repe
 y respuesta HTTP Range, control de Dolby/HDR, muestras RAM
 inválidas, reset y reintento, launcher aislado; empaqueta solo si
 pasan. Validar in situ webOS y NDL antes de activar cualquier novedad:
-control 1.5.5 vs LAB con mismos streams legales, mismas condiciones y
+control 1.5.6 vs LAB con mismos streams legales, mismas condiciones y
 mando; directamente HLS en vivo, VOD HLS/DASH/MP4, seeking, pausa,
 reanudación, cambios de calidad, AAC/AC3/EAC3, SDR/HDR/SDR, retorno
 de suspensión, 2 h continuas de directo/VOD, cierre/arranque en frío,
@@ -205,4 +205,4 @@ tiempo de carga y navegación, con recolección externa. Activar cada
 opción por separado, no simultáneamente. No considerar aceptada
 ninguna mejora si perjudica reproducción; volver a baseline LAB
 quitando sus líneas y reiniciando; para volver a producción abrir
-Epic Live 1.5.5 / Launcher 0.6.4 sin desinstalar nada.
+Epic Live 1.5.6 / Launcher 0.6.4 sin desinstalar nada.

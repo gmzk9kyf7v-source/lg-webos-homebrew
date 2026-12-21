@@ -101,6 +101,10 @@ with tempfile.TemporaryDirectory() as t:
     assert profile()=='medium auto'; assert profile()=='medium auto';assert profile()=='saver auto'
     sample(1800,500);assert profile()=='saver auto'
     option('memprofile=auto\nmemreset='+'a'*32+'\n');assert profile()=='full auto'
+    # Reusing a reset must still permit normal pressure demotion.
+    sample(1800,190);assert profile()=='full auto';assert profile()=='medium auto'
+    sample(1800,500);assert profile()=='medium auto'
+    option('memprofile=auto\nmemreset='+'b'*32+'\n');assert profile()=='full auto'
     before=(flash/'lab-memprofile').read_bytes();mem.write_text('MemAvailable: 999 kB\n')
     assert profile()=='legacy invalid-memory' and before==(flash/'lab-memprofile').read_bytes()
     option('memprofile=saver\nmemprofile=$(touch '+str(t/'bad')+')\n');assert profile()=='legacy baseline' and not (t/'bad').exists()

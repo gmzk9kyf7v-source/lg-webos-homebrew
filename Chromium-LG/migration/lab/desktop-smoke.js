@@ -61,6 +61,18 @@ async function run(){
   const dl=options.waitForEvent("download");await options.locator("#labExperimentDownload").click();const download=await dl;
   assert.equal(download.suggestedFilename(),"media.opts");assert.equal(fs.readFileSync(await download.path(),"utf8"),"hdr=on\n");
   pass("experiment export remains a local file");
+  await options.locator("#labExperimentChoice").selectOption("resetAuto");
+  const reset=await options.locator("#labExperimentText").inputValue();
+  assert.match(reset,/^memprofile=auto\nmemreset=[a-f0-9]{32}\n$/);
+  const localDownload=options.waitForEvent("download");
+  await options.locator("#labExperimentDownload").click();
+  const file=await localDownload;
+  assert.equal(file.suggestedFilename(),"media.opts");
+  assert.equal(fs.readFileSync(await file.path(),"utf8"),reset);
+  await options.locator("#labExperimentChoice").selectOption("auto");
+  await options.locator("#labExperimentChoice").selectOption("resetAuto");
+  assert.notEqual(await options.locator("#labExperimentText").inputValue(),reset);
+  pass("explicit Auto reset matches preview and regenerates only on selection");
   const page=await context.newPage();await page.goto(local+"/");await page.locator("#play").click();
   await page.waitForFunction(()=>{const v=document.querySelector("video");return !v.paused&&!v.error&&v.currentTime>0.5&&v.readyState>=2});
   const playback=await page.locator("video").evaluate(v=>({currentTime:v.currentTime,readyState:v.readyState,width:v.videoWidth}));

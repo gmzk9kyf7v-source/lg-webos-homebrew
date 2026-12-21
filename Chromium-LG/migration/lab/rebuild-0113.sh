@@ -7,6 +7,9 @@ source_tree=$(realpath "$1")
 original=$(realpath "$2")
 locale=$(realpath "$3")
 out=$(realpath -m "$4")
+version=${5:-0.1.13}
+case "$version" in 0.1.3|0.1.13) ;; *) echo "Unsupported recovery version" >&2; exit 64;; esac
+sums="$here/SHA256SUMS-$version"
 test ! -e "$out"
 echo "4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29  $original" | sha256sum -c
 echo "c43b53f0a550e04d534a3b48d8f18177f5f7d0640f02b4312442bba92ceb8185  $locale" | sha256sum -c
@@ -18,9 +21,9 @@ mkdir -p overlay/browser/locales
 cp "$locale" overlay/browser/locales/es.pak
 python3 launcher/build.py
 python3 repack.py "$original" dist
-mv com.local.epicplus.tv.lab_0.1.13_all.ipk dist/
-(cd dist && sha256sum -c "$here/SHA256SUMS-0.1.13")
-python3 "$here/verify-ipk.py" . dist/com.local.khronlive.lab_0.1.13_arm.ipk
-cp "$here/SHA256SUMS-0.1.13" dist/SHA256SUMS
+mv "com.local.epicplus.tv.lab_${version}_all.ipk" dist/
+(cd dist && sha256sum -c "$sums")
+python3 "$here/verify-ipk.py" . "dist/com.local.khronlive.lab_${version}_arm.ipk"
+cp "$sums" dist/SHA256SUMS
 mkdir "$out"
 cp dist/*.ipk dist/SHA256SUMS dist/build-info.json "$out/"

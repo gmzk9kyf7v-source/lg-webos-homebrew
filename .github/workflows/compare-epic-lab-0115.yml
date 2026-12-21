@@ -1,0 +1,49 @@
+name: Compare Epic Live LAB 0.1.15 and Azul 1.5.6 on desktop
+on:
+  push:
+    branches: [epic-live-chromium-migration]
+    paths: ['.github/workflows/compare-epic-lab-0115.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/benchmark-browsers
+      NODE_PATH: ${{ runner.temp }}/benchmark-deps/node_modules
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the actual browser IPKs
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/actual-ipks"
+          cd "$RUNNER_TEMP/actual-ipks"
+          curl --fail --location --retry 2 -o com.local.khronlive_1.5.6_arm.ipk \
+            https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.6/com.local.khronlive_1.5.6_arm.ipk
+          gh run download 50924222503 --name epic-live-chromium-1.1.38-LAB-0.1.15 --dir .
+          sha256sum --check <<'SHA'
+          36c5f2ed12d05c3cd78e83e37737c357531f7b0a063f6e9b45ce4e6e7681b6f6  com.local.khronlive_1.5.6_arm.ipk
+          fcecef4ca1738b07ad8f4ad3d8a54a4a66676f164b6375cb90b92322569f5f74  com.local.khronlive.lab_0.1.15_arm.ipk
+          SHA
+      - name: Provision Chromium desktop
+        run: |
+          npm install --prefix "$RUNNER_TEMP/benchmark-deps" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.58.2
+          node "$NODE_PATH/playwright/cli.js" install chromium
+      - name: Compare packaged engines and run paired localhost playback
+        run: |
+          python3 -B Chromium-LG/migration/validation/compare-ipks-0115.py "$RUNNER_TEMP/actual-ipks" "$RUNNER_TEMP/bench-evidence"
+          node Chromium-LG/migration/validation/compare-desktop-0115.js "$RUNNER_TEMP/bench-evidence"
+      - name: Upload versioned comparison evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: epic-live-comparison-0115-vs-156
+          path: ${{ runner.temp }}/bench-evidence/*.json
+          if-no-files-found: warn
+          retention-days: 30

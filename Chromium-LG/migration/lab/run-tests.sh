@@ -8,6 +8,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 python3 "$HERE/verify.py" "$BASE" "$LAB"
 node "$HERE/hardware-test.js" "$LAB"
 node "$HERE/maintenance-test.js" "$LAB"
+node "$HERE/mutation-test.js" "$LAB"
 node "$HERE/home-test.js" "$LAB"
 cd "$LAB"
 for f in overlay/ext/tvtools/*.js launcher/app.js; do node --check "$f"; done
@@ -34,11 +35,11 @@ node launcher/launcher.test.js
 python3 launcher/build.py
 python3 - <<'PY'
 import json,tarfile,subprocess,io,pathlib
-p=pathlib.Path('com.local.epicplus.tv.lab_0.1.2_all.ipk')
+p=pathlib.Path('com.local.epicplus.tv.lab_0.1.3_all.ipk')
 with tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['ar','p',str(p),'data.tar.gz'])),mode='r:gz') as f:
     prefix='usr/palm/applications/com.local.epicplus.tv.lab/'
     info=json.load(f.extractfile(prefix+'appinfo.json'))
-    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.2'
+    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.3'
     assert b"browser='com.local.khronlive.lab'" in f.extractfile(prefix+'app.js').read()
     assert all('/com.local.epicplus.tv/' not in m.name and '/com.local.khronlive/' not in m.name for m in f)
 print('PASS: optional companion package targets LAB only')

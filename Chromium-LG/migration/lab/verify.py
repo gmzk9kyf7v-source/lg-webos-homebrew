@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Prove the baseline remains byte-exact and test LAB-specific failure paths."""
 import hashlib, json, os, subprocess, sys, tempfile
+from safety import harden
 from pathlib import Path
 base,lab=map(Path,sys.argv[1:])
 def src(root,p):return (root/p).read_bytes()
@@ -9,11 +10,11 @@ def src(root,p):return (root/p).read_bytes()
 stable_ext=base/'overlay/ext/tvtools';lab_ext=lab/'overlay/ext/tvtools'
 oldfiles={p.relative_to(stable_ext) for p in stable_ext.rglob('*') if p.is_file()}
 newfiles={p.relative_to(lab_ext) for p in lab_ext.rglob('*') if p.is_file()}
-assert newfiles-oldfiles=={Path(x) for x in ('worker-lab-012.js','maintenance-lab.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js')} and not oldfiles-newfiles
+assert newfiles-oldfiles=={Path(x) for x in ('worker-lab-013.js','maintenance-lab.js','mutation-lab.js','lab-health-ui.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js')} and not oldfiles-newfiles
 changed={str(p) for p in oldfiles if (stable_ext/p).read_bytes()!=(lab_ext/p).read_bytes()}
 assert changed=={'bg.js','settings.js','manifest.json','options.html'},changed
 oldbg=(stable_ext/'bg.js').read_text();newbg=(lab_ext/'bg.js').read_text()
-assert oldbg[:oldbg.index('fetch(chrome.runtime.getURL("hw.json"))')].replace('"backup.js");','"backup.js", "maintenance-lab.js", "home-policy.js", "home-worker.js");')==newbg[:newbg.index('// LAB: an unavailable')]
+assert oldbg[:oldbg.index('fetch(chrome.runtime.getURL("hw.json"))')].replace('"backup.js");','"backup.js", "maintenance-lab.js", "mutation-lab.js", "home-policy.js", "home-worker.js");')==newbg[:newbg.index('// LAB: an unavailable')]
 def outside_alarm(s):return s[s.index('// USER AGENT'):s.index('var klAlarmPending=false')]+s[s.index('// Same-tab frame requests'):]
 expected=outside_alarm(oldbg)
 expected=expected.replace('var stored=await chrome.storage.session.get(keys);','var stored=await klReadOnly(()=>chrome.storage.session.get(keys));').replace('var tabs=await chrome.tabs.query({});','var tabs=await klReadOnly(()=>chrome.tabs.query({}));')
@@ -21,10 +22,10 @@ a=expected.index('async function tryDiscard(');b=expected.index('async function 
 expected=expected[:a]+expected[a:b].replace('await chrome.tabs.get(id)','await klReadOnly(()=>chrome.tabs.get(id))')+expected[b:]
 a=expected.index('async function klAuthorizeRecovery(');b=expected.index('// Recovery messages only',a)
 expected=expected[:a]+expected[a:b].replace('await chrome.tabs.get(tabId)','await klReadOnly(()=>chrome.tabs.get(tabId))').replace('await chrome.windows.get(tab.windowId)','await klReadOnly(()=>chrome.windows.get(tab.windowId))')+expected[b:]
-assert expected==outside_alarm(newbg)
+assert harden(expected)==outside_alarm(newbg)
 assert (stable_ext/'settings.js').read_text().replace('hardware:r.hardware!==false','hardware:r.hardware===true&&typeof r.hwH264==="boolean"')==(lab_ext/'settings.js').read_text()
 before=json.loads((stable_ext/'manifest.json').read_text());after=json.loads((lab_ext/'manifest.json').read_text())
-assert {**before,'version':'3.9.7','background':{'service_worker':'worker-lab-012.js'}}==after
+assert {**before,'version':'3.9.8','background':{'service_worker':'worker-lab-013.js'}}==after
 assert 'chrome_url_overrides' not in after
 run=src(lab,'overlay/bin/run.sh').decode();stable=src(base,'overlay/bin/run.sh').decode()
 assert '[ "$ID" = "com.local.khronlive.lab" ] || exit 78' in run
@@ -36,10 +37,12 @@ for a,b in [('# KhronLive 0.3.0:', '\n\t# Free memory for TV Tools'),('         
     expected=stable[stable.index(a):stable.index(b,stable.index(a))]
     actual=run[run.index(a):run.index(b,run.index(a))]
     if a.startswith('# KhronLive'):
-        actual=actual[:actual.index('\n\tif ! lab_require_extension;')]
+        expected=expected.replace('if [ "$(cat "$S/ext/.version" 2>/dev/null)" != "$V $X" ] || [ ! -f "$EXT/manifest.json" ]; then','if ! lab_require_extension; then')
+        expected=expected.replace('cp -r "$D/ext/tvtools" "$NEWEXT" && [ -f "$NEWEXT/manifest.json" ]','cp -r "$D/ext/tvtools" "$NEWEXT" && lab_extension_matches "$NEWEXT"')
+        expected=expected.replace('\t\t[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools\n\tfi','\t\t[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools\n\t\tif ! lab_require_extension; then\n\t\t\techo "LAB: extension copy failed; profile preserved" > "$T/start-check.log"\n\t\t\texit 78\n\t\tfi\n\tfi')
     assert expected==actual,a
 assert src(lab,'launcher/appinfo.json')!=src(base,'launcher/appinfo.json')
-info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.2'
+info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.3'
 assert b"browser='com.local.khronlive.lab'" in src(lab,'launcher/app.js')
 assert b"query('repo.json'" not in src(lab,'launcher/app.js')
 # Run the actual shell functions in isolation and attempt malicious data, stale
@@ -122,20 +125,22 @@ with tempfile.TemporaryDirectory() as t:
     option('dolby=on\n');assert shell(cmd,**{**cap,'CN_NDL_API':'old'}).startswith('0|aac,opus|')
     # Actual extension readiness check and atomic hardware snapshot.
     extension=flash/'ext/tvtools';extension.mkdir(parents=True)
-    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.2',X='test')
-    for name in ['manifest.json','worker-lab-012.js','page.js','bridge.js','maintenance-lab.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css']:
-        (extension/name).write_text('test')
+    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.3',X='test')
     package=t/'package/ext/tvtools';package.mkdir(parents=True)
-    (package/'manifest.json').write_text('test')
-    (flash/'ext/.version').write_text('0.1.2 test')
+    for name in ['manifest.json','worker-lab-013.js','page.js','bridge.js','maintenance-lab.js','mutation-lab.js','lab-health-ui.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css','bg.js','settings.js']:
+        (extension/name).write_text('test');(package/name).write_text('test')
+    (flash/'ext/.version').write_text('0.1.3 test')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='ready'
     (flash/'ext/.version').write_text('0.1.0 old')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
-    (flash/'ext/.version').write_text('0.1.2 test')
+    (flash/'ext/.version').write_text('0.1.3 test')
     (extension/'manifest.json').write_text('corrupt')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     (extension/'manifest.json').write_text('test')
-    (extension/'worker-lab-012.js').unlink()
+    (extension/'mutation-lab.js').write_text('corrupt')
+    assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
+    (extension/'mutation-lab.js').write_text('test')
+    (extension/'worker-lab-013.js').unlink()
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi',EXT=str(lab/'overlay/ext/tvtools'))=='refused'
     assert shell("""lab_write_hw '{"hardware":false,"lowmem":true}'; cat "$EXT/hw.json" """)=='{"hardware":false,"lowmem":true}'
@@ -145,6 +150,26 @@ with tempfile.TemporaryDirectory() as t:
     assert not list(extension.glob('.hw.lab.*'))
     assert '$EXTRA "$@"' not in run and '"$T/browser.flags"' not in run
     assert 'lab_write_hw "$HWJ" ||' in run
+    # A same-version damaged code overlay is repaired via the real swap.
+    # Staging corruption or a failed copy cannot publish partially valid code.
+    swap=run[run.index('# KhronLive 0.3.0:'):run.index('\n\t# Free memory for TV Tools')]
+    (t/'package/appinfo.json').write_text('{"version": "0.1.3"}')
+    profile_marker=flash/'profile-marker';profile_marker.write_text('keep')
+    (extension/'worker-lab-013.js').write_text('test')
+    fix=swap+'\n echo "$KL_EXT_REFRESH"'
+    assert shell(fix)=='1'
+    assert shell(fix)=='0'
+    (extension/'mutation-lab.js').write_text('corrupt')
+    assert shell(fix)=='1'
+    assert (extension/'mutation-lab.js').read_text()=='test' and profile_marker.read_text()=='keep'
+    (extension/'mutation-lab.js').write_text('corrupt')
+    try:
+        # Simulate copied bytes corrupted before publication.
+        shell('cp(){ command cp "$@" && echo bad > "$3/mutation-lab.js"; }\n'+fix)
+        raise AssertionError('bad copy accepted')
+    except subprocess.CalledProcessError as e:assert e.returncode==78
+    assert (extension/'mutation-lab.js').read_text()=='corrupt' and profile_marker.read_text()=='keep'
+    assert shell(fix)=='1'
     # New startup page never overrides an explicit launch target or restored session.
     option('startpage=lite\nmaintenance=adaptive\n')
     cmd2='lab_maintenance; lab_start_page; printf "%s|%s" "$LAB_MAINTENANCE" "$URL"'

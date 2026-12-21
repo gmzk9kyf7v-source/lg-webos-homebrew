@@ -24,7 +24,7 @@ function labHomeInit(doc,store,navigate,mutate,subscribe){
       if(!answer||answer.ok!==true){status(answer&&answer.reason||"No se pudo guardar.");return false;}
       if(revision===observed){items=labHomeItems(answer.items);paint();}
       status("Accesos guardados.");return true;
-    }catch(e){status("No se pudo guardar; se han conservado los accesos anteriores.");return false;}
+    }catch(e){status("No se ha confirmado el guardado. Comprueba los accesos antes de repetirlo.");return false;}
     finally{busy=false;}
   }
   $("go").addEventListener("click",()=>{

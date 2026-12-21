@@ -148,13 +148,21 @@ lab_native_options() {
     lab_hdr
     lab_audio
 }
+lab_extension_matches() {
+    # Compare shipped code and UI, not session-generated hw/mem/settings files.
+    target=$1
+    cmp -s "$D/ext/tvtools/manifest.json" "$target/manifest.json" &&
+      [ -r "$target/worker-lab-013.js" ] && [ -r "$target/mutation-lab.js" ] &&
+      [ -r "$target/lab-health-ui.js" ] && [ -r "$target/lab-home.html" ] || return 1
+    for source in "$D/ext/tvtools/"*.js "$D/ext/tvtools/"*.html "$D/ext/tvtools/"*.css; do
+        [ -f "$source" ] && cmp -s "$source" "$target/${source##*/}" || return 1
+    done
+}
 lab_require_extension() {
-    # Never boot LAB with an unrefreshable/read-only or incomplete extension.
+    # Never boot LAB with an unrefreshable, incomplete or corrupted code overlay.
     [ "$EXT" = "$S/ext/tvtools" ] &&
       [ "$(cat "$S/ext/.version" 2>/dev/null)" = "$V $X" ] &&
-      cmp -s "$D/ext/tvtools/manifest.json" "$EXT/manifest.json" &&
-      [ -r "$EXT/manifest.json" ] && [ -r "$EXT/worker-lab-012.js" ] && [ -r "$EXT/lab-home.html" ] && [ -r "$EXT/maintenance-lab.js" ] && [ -r "$EXT/home-worker.js" ] && [ -r "$EXT/home-policy.js" ] && [ -r "$EXT/lab-home.js" ] && [ -r "$EXT/lab-home.css" ] &&
-      [ -r "$EXT/page.js" ] && [ -r "$EXT/bridge.js" ] &&
+      lab_extension_matches "$EXT" &&
       (umask 077; : > "$EXT/.lab-writable.$$") &&
       rm -f "$EXT/.lab-writable.$$"
 }

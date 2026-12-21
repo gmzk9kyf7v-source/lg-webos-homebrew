@@ -1,9 +1,9 @@
 "use strict";
 const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path"),assert=require("node:assert/strict");
 const E=path.join(process.argv[2],"overlay/ext/tvtools"),read=f=>fs.readFileSync(path.join(E,f),"utf8");
-let store={settings:{profile:"live"},labHomeV1:[]},listeners=[],writes=0,fail=false;
+let store={settings:{profile:"live"},labHomeV1:[]},listeners=[],writes=0,fail=false,hold=null;
 const runtime={id:"test",getURL:n=>"chrome-extension://test/"+n,onMessage:{addListener:f=>listeners.push(f)}};
-const c=vm.createContext({URL,console,setTimeout,clearTimeout,chrome:{runtime,storage:{local:{get:async k=>({[k]:store[k]}),set:async delta=>{if(fail)throw Error("disk");writes++;Object.assign(store,delta);}}}},klReadOnly:async f=>f()});
+const c=vm.createContext({URL,console,setTimeout,clearTimeout,chrome:{runtime,storage:{local:{get:async k=>({[k]:store[k]}),set:async delta=>{if(fail)throw Error("disk");writes++;if(hold){let h=hold;hold=null;await h;}Object.assign(store,delta);}}}},klReadOnly:async f=>f()});
 for(const f of ["home-policy.js","home-worker.js","lab-home.js"])vm.runInContext(read(f),c);
 const sender={id:"test",url:runtime.getURL("lab-home.html")};
 const msg=(operation,s=sender)=>new Promise(resolve=>listeners[0]({type:"kl-lab-home-change",operation},s,resolve));
@@ -12,6 +12,7 @@ const normalize=obj=>JSON.parse(JSON.stringify(obj));
  for(const bad of ["javascript:alert(1)","data:text/html,test","file:///etc/passwd","chrome://settings","http://example.test","https://name:secret@example.test","https://example.test\\@evil.test","https://exa mple.test","x".repeat(2050),"https://"])assert.equal(c.labHomeAddress(bad),null,bad.slice(0,100));
  assert.equal(c.labHomeAddress("example.test"),"https://example.test/");
  assert.equal(c.labHomeDestination("duck","https://secret:pass@example.test"),null);
+ for(const bad of ["https:user:pass@example.test","//user:pass@example.test","mailto:secret@example.test","custom:secret"])assert.equal(c.labHomeDestination("duck",bad),null,bad);
  assert.equal(c.labHomeDestination("duck","https://example.test/a"),"https://example.test/a");
  assert.equal(new URL(c.labHomeDestination("duck","películas y series")).searchParams.get("q"),"películas y series");
  assert.equal(c.labHomeSearch("__proto__","test"),null);
@@ -24,6 +25,17 @@ const normalize=obj=>JSON.parse(JSON.stringify(obj));
  fail=true;const previous=JSON.stringify(store.labHomeV1);assert.equal((await msg({kind:"remove",url:"https://a.test/"})).ok,false);assert.equal(JSON.stringify(store.labHomeV1),previous);fail=false;
  assert.equal((await msg({kind:"remove",url:"https://a.test/"})).ok,true);
  assert.equal(store.settings.profile,"live");
+ // A slow write gets a timely, honest response without permitting another
+ // mutation or replaying a queued write after the first one completes.
+ c.KL_HOME_WRITE_MS=30;
+ let release;hold=new Promise(r=>release=r);
+ const beforeLate=writes;
+ assert.equal((await msg({kind:"add",name:"Tardío",url:"https://late.test"})).ok,false);
+ assert.equal((await msg({kind:"add",name:"No",url:"https://no.test"})).ok,false);
+ assert.equal(writes,beforeLate+1);
+ release();await new Promise(r=>setImmediate(r));
+ assert(store.labHomeV1.some(x=>x.url==="https://late.test/"));
+ assert.equal((await msg({kind:"remove",url:"https://late.test/"})).ok,true);
  // Minimal DOM harness for actual home script: no remote request or auto
  // navigation, direct address, chosen provider and persistence controls.
  const nodes={},navigations=[],docEvents={},storeEvents=[];
@@ -54,5 +66,5 @@ const normalize=obj=>JSON.parse(JSON.stringify(obj));
  let prevented=0;docEvents.keydown({key:"ArrowDown",preventDefault(){prevented++}});assert.equal(doc.activeElement,nodes.entry);docEvents.keydown({key:"ArrowDown",preventDefault(){prevented++}});assert.equal(prevented,1);
  const html=read("lab-home.html");assert(!/(?:src|href)=["']https?:\/\/[^"']+\.(?:png|css|js)/i.test(html));
  assert(!/<script[^>]+https?:\/\//i.test(html));
- console.log("PASS LAB home: safe navigation, no ambient traffic, local shortcut validation, serialized edits, sender isolation, storage failure, focus/IME handling");
+ console.log("PASS LAB home: safe navigation, no ambient traffic, local shortcut validation, serialized edits, sender isolation, storage failure and late writes, malformed URI rejection, focus/IME handling");
 })().catch(e=>{console.error(e);process.exit(1)});

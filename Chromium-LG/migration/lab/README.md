@@ -1,4 +1,4 @@
-# Epic Live LAB 0.1.2 — inicio ligero y mantenimiento adaptativo
+# Epic Live LAB 0.1.3 — recuperación segura, integridad y diagnóstico
 
 **Experimental, no distribuido por Homebrew Channel.** Solo rama
 `epic-live-chromium-migration`; el árbol heredado de 1.5.5 se mantiene
@@ -9,10 +9,10 @@ modifica releases, manifiestos, catálogo ni ramas estables.
   c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba). Empaquetador valida cada
   archivo nativo conservado y cada archivo de nuestra extensión.
 - IPK navegador `com.local.khronlive.lab`; companion
-  `com.local.epicplus.tv.lab`. Ambos 0.1.2. No cruzan perfiles,
+  `com.local.epicplus.tv.lab`. Ambos 0.1.3. No cruzan perfiles,
   temporales, caché, extensiones ni datos persistentes de Epic Live.
   El bloque de traspaso entre IDs de upstream se ha retirado.
-- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.7 añade mantenimiento adaptativo opcional y una página de inicio local. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
+- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.8 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
   globalmente CORS, aislamiento o validaciones para reproducir.
 - La extensión bloqueadora, si se necesita en el portal, debe volver a
   instalarse/configurarse en el perfil LAB; no se copia automáticamente.
@@ -44,11 +44,42 @@ superar 128 bytes, una muestra obsoleta puede bloquear el despertar, y
 la histéresis 100/120 de Epic necesita ejecutar recuperación aunque la
 RAM haya vuelto a valores normales. Se conserva la alarma de 30 s y las comprobaciones conservadoras. El adaptador LAB opcional evita como máximo una consulta redundante, manteniendo la muestra RAM y las protecciones. El override completo de nuevas pestañas, sitios frecuentes/favicon y la interfaz de perfiles siguen pendientes; no importar descarte directo ni ampliar permisos de forma silenciosa.
 
+## Refuerzo de 0.1.3
+- Las mutaciones de almacenamiento de sesión o descarga de pestañas tienen
+  un plazo de respuesta de 5 s; el plazo no cancela la API. Su puerta permanece
+  ocupada hasta el resultado real y no se autoriza otra mutación mientras
+  tanto. La alarma sigue muestreando RAM; no se promete publicar una muestra
+  en storage mientras esté bloqueada la escritura.
+- Antes de descargar una pestaña se guarda una reserva confirmada en
+  `chrome.storage.session`, junto con el cooldown existente. La reserva se
+  limpia solo después de comprobar el resultado, incluso si se rechazó
+  sin quedar pendiente. Ante timeout o error de limpieza, queda en cuarentena
+  hasta cerrar completamente LAB y abrirlo de nuevo; no basta con reiniciar
+  el worker. No borra pestañas, ajustes ni credenciales. Storage.session es
+  memoria de sesión del navegador, no escritura persistente en flash.
+- Las recuperaciones consecutivas se limitan a una petición en curso; las
+  restantes responden negativamente sin acumularse o actuar después.
+  Pantalla completa acota las consultas bloqueadas.
+- Todos los ajustes → Estado del mantenimiento LAB → Comprobar estado:
+  muestra el modo efectivo, estado de reserva y esperas agotadas. Solo se
+  consulta al pulsar; no registra historial ni envía datos.
+- Se cotejan todos los JS, HTML y CSS empaquetados al arrancar. Si la
+  copia instalada se ha deteriorado, se usa el intercambio ya auditado,
+  previa verificación completa del nuevo staging. Si falla, no se carga
+  código inconsistente ni se toca el perfil. El inicio añade una comprobación
+  de lectura del código (~292 KiB de tamaño asignado localmente; tiempo en
+  TV pendiente).
+- Accesos locales: tiempo de respuesta acotado, bloqueo de escrituras
+  simultáneas, máximo cuatro solicitudes pendientes, confirmación honesta
+  ante resultado tardío. No se envían URI ambiguas al buscador. El
+  bloqueo de accesos es por worker; la atomicidad frente a muerte forzada
+  del worker con escritura local pendiente requiere prueba real.
+
 ## Refuerzo heredado de 0.1.1
 
 La extensión se verifica tras la copia (marcador de paquete, manifiesto, worker, scripts y capacidad de escritura); si falla se detiene LAB con diagnóstico, sin tocar el perfil anterior. Se comprueba el enlace de RAM y se escribe hw.json de forma atómica; la pérdida del decoder conserva el estado Lite. La lectura del worker tiene deadline de 1.5 s y no autoriza hardware con datos ausentes, ambiguos o vencidos por timeout. Esto puede limitar temporalmente un inicio a un perfil conservador si el hardware no se confirma.
 
-Consulta [AUDITORIA_0.1.1.md](AUDITORIA_0.1.1.md) y [AUDITORIA_0.1.2.md](AUDITORIA_0.1.2.md) para hallazgos, novedades, riesgos restantes y criterios de aceptación.
+Consulta [AUDITORIA_0.1.1.md](AUDITORIA_0.1.1.md) y [AUDITORIA_0.1.2.md](AUDITORIA_0.1.2.md) y [AUDITORIA_0.1.3.md](AUDITORIA_0.1.3.md) para hallazgos, novedades, riesgos restantes y criterios de aceptación.
 
 ## Criterios de validación
 

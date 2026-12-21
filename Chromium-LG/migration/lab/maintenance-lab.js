@@ -54,8 +54,8 @@ function klRememberTabs(healthy,key,now,tabs,d,limit,generation,candidates){
   klMaintenanceCache={key,at:now,due,used:false};
 }
 // Read-only APIs can fail or hang. No late result mutates worker state. Do
-// NOT apply this timeout to session writes or tabs.discard, whose late
-// completion must never compete with a subsequent destructive action.
+// Native mutations instead use klMutation: caller deadline with a retained
+// gate until actual settlement, plus a session journal for tab discards.
 async function klReadOnly(read,ms=1500){
   var r=await deadline(Promise.resolve().then(read),ms);
   if(!r.ok)throw Error("LAB read unavailable");

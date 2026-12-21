@@ -24,7 +24,7 @@ function labHomeDestination(provider,entry){
   const direct=labHomeAddress(entry);
   if(direct)return direct;
   // Do not hand a malformed/credential-bearing URL to a search provider.
-  if(typeof entry!=="string"||/^\s*(?:[a-z][a-z0-9+.-]*:\/\/|javascript:|data:|file:|chrome:)/i.test(entry)||/^[^\s]+@[^\s]+\.[^\s]+$/.test(entry.trim()))return null;
+  if(typeof entry!=="string"||/^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(entry)||/^[^\s]+@[^\s]+\.[^\s]+$/.test(entry.trim()))return null;
   return labHomeSearch(provider,entry);
 }
 function labHomeItems(raw){

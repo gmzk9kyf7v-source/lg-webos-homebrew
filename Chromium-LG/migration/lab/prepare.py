@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Stage LAB without altering a single file of the inherited stable tree."""
 import argparse, json, shutil
+from safety import harden
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 LAB='com.local.khronlive.lab'
-VERSION='0.1.2'
+VERSION='0.1.3'
 SHA='4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29'
 def change(s,old,new):
     assert s.count(old)==1, f'Unexpected stable baseline: {old[:120]} ({s.count(old)})'
@@ -41,11 +42,16 @@ fi
 		case "$1" in http://*|https://*) URL=$1 ;; esac
 	fi
 	[ -n "$URL" ] || URL=$MOVED_URL''')
-    s=change(s,'\t# Free memory for TV Tools','''	if ! lab_require_extension; then
-		echo "LAB: extension copy failed; profile preserved" > "$T/start-check.log"
-		exit 78
-	fi
-	# Free memory for TV Tools''')
+    # Reuse the stable transactional copy, but validate a same-version copy
+    # and its staging contents. A corrupt staged copy cannot replace the old one.
+    s=change(s,'if [ "$(cat "$S/ext/.version" 2>/dev/null)" != "$V $X" ] || [ ! -f "$EXT/manifest.json" ]; then','if ! lab_require_extension; then')
+    s=change(s,'cp -r "$D/ext/tvtools" "$NEWEXT" && [ -f "$NEWEXT/manifest.json" ]','cp -r "$D/ext/tvtools" "$NEWEXT" && lab_extension_matches "$NEWEXT"')
+    s=change(s,'\t\t[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools\n\tfi', '''		[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools
+		if ! lab_require_extension; then
+			echo "LAB: extension copy failed; profile preserved" > "$T/start-check.log"
+			exit 78
+		fi
+	fi''')
     s=change(s,'ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null',
         'ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null || { echo "LAB: memory sample link failed" > "$T/start-check.log"; exit 78; }')
     s=change(s,'[ "$(cat "$EXT/hw.json" 2>/dev/null)" = "$HWJ" ] || echo "$HWJ" > "$EXT/hw.json" 2>/dev/null',
@@ -72,33 +78,35 @@ fi
     a=s.index('fetch(chrome.runtime.getURL("hw.json"))')
     b=s.index('// USER AGENT',a)
     s=s[:a]+(HERE/'hardware-loader.js').read_text()+'\n'+s[b:]
-    s=change(s,'importScripts("settings.js", "memory.js", "backup.js");','importScripts("settings.js", "memory.js", "backup.js", "maintenance-lab.js", "home-policy.js", "home-worker.js");')
+    s=change(s,'importScripts("settings.js", "memory.js", "backup.js");','importScripts("settings.js", "memory.js", "backup.js", "maintenance-lab.js", "mutation-lab.js", "home-policy.js", "home-worker.js");')
     a=s.index('var klAlarmPending=false');b=s.index('// Same-tab frame requests',a)
     s=s[:a]+(HERE/'alarm-lab.js').read_text()+'\n'+s[b:]
     s=change(s,'var stored=await chrome.storage.session.get(keys);','var stored=await klReadOnly(()=>chrome.storage.session.get(keys));')
     s=change(s,'var tabs=await chrome.tabs.query({});','var tabs=await klReadOnly(()=>chrome.tabs.query({}));')
-    # Only bounded reads in the serialized destructive-action path. Never
-    # timeout a write/discard: late completion must not permit overlap.
+    # Bound reads; safety.harden separately wraps mutating calls while retaining
+    # the gate until settlement, plus a session journal for uncertain discards.
     a=s.index('async function tryDiscard(');b=s.index('async function safeDiscard(',a)
     s=s[:a]+s[a:b].replace('await chrome.tabs.get(id)','await klReadOnly(()=>chrome.tabs.get(id))')+s[b:]
     a=s.index('async function klAuthorizeRecovery(');b=s.index('// Recovery messages only',a)
     s=s[:a]+s[a:b].replace('await chrome.tabs.get(tabId)','await klReadOnly(()=>chrome.tabs.get(tabId))').replace('await chrome.windows.get(tab.windowId)','await klReadOnly(()=>chrome.windows.get(tab.windowId))')+s[b:]
-    bg.write_text(s)
+    bg.write_text(harden(s))
     settings=ext/'settings.js';s=settings.read_text()
     s=change(s,'hardware:r.hardware!==false','hardware:r.hardware===true&&typeof r.hwH264==="boolean"')
     settings.write_text(s)
     manifest=ext/'manifest.json';m=json.loads(manifest.read_text())
-    m['version']='3.9.7';m['background']['service_worker']='worker-lab-012.js'
+    m['version']='3.9.8';m['background']['service_worker']='worker-lab-013.js'
     manifest.write_text(json.dumps(m,indent=2,ensure_ascii=True)+'\n')
-    (ext/'worker-lab-012.js').write_text('"use strict";\nimportScripts("bg.js");\n')
-    for name in ('maintenance-lab.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js'):
+    (ext/'worker-lab-013.js').write_text('"use strict";\nimportScripts("bg.js");\n')
+    for name in ('maintenance-lab.js','mutation-lab.js','lab-health-ui.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js'):
         shutil.copyfile(HERE/name,ext/name)
     options=ext/'options.html';s=options.read_text()
     s=change(s,'    <div id="groups"></div>','    <div id="groups"></div>\n    <section class="card"><a href="lab-home.html" target="_blank" rel="noopener">Abrir inicio ligero LAB</a></section>')
+    s=change(s,'    <section class="card"><a href="lab-home.html" target="_blank" rel="noopener">Abrir inicio ligero LAB</a></section>','    <section class="card"><a href="lab-home.html" target="_blank" rel="noopener">Abrir inicio ligero LAB</a></section>\n    <section class="card">\n      <h2>Estado del mantenimiento LAB</h2>\n      <button id="labHealthCheck">Comprobar estado</button>\n      <div id="labHealthStatus" class="help" role="status"></div>\n    </section>')
+    s=change(s,'  <script src="backup-ui.js"></script>','  <script src="backup-ui.js"></script>\n  <script src="lab-health-ui.js"></script>')
     options.write_text(s)
     # Only update the exact version assertion; the historic tests keep all
     # behavioral assertions and no relaxation of the playback coverage.
-    test=dest/'tests/refinement-150.py';test.write_text(change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.7'"))
+    test=dest/'tests/refinement-150.py';test.write_text(change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.8'"))
     r=dest/'repack.py';s=r.read_text()
     for old,new in [
         ("NEW='com.local.khronlive'",f"NEW='{LAB}'"),
@@ -109,7 +117,7 @@ fi
         ("appinfo['title']=='Epic Live'", "appinfo['title']=='Epic Live LAB'"),
         ("Version: 1.1.26", "Version: 1.1.38"),
         ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.38'"),
-        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-012.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
+        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-013.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
         ("b=s.encode()\n        return m,b","assert 'Package: '+NEW+'\\n' in s and 'Version: '+VERSION+'\\n' in s and 'Architecture: arm\\n' in s,s\n            b=s.encode()\n        return m,b"),
     ]:
         if old=="title='Epic Live'":
@@ -148,11 +156,11 @@ fi
     s=s[:a]+s[b:]
     # XHR must never be reached. Throw if LAB attempts a stable lookup.
     # Inspect harness separately: the mock is not used by the adapted assertions.
-    s=s.replace("com.local.khronlive","com.local.khronlive.lab").replace("<span>0.6.4</span>","<span>0.1.2</span>")
+    s=s.replace("com.local.khronlive","com.local.khronlive.lab").replace("<span>0.6.4</span>","<span>0.1.3</span>")
     a=s.index("h.key(403);h.els.net.onclick();");b=s.index("h=boot();delete h.ctx.window.PalmServiceBridge",a)
     s=s[:a]+"""h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/catálogo estable no consultado/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');assert.equal(h.calls[0].body.id,'com.local.khronlive.lab');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Versión experimental 0\\.1\\.2/);
+h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Versión experimental 0\\.1\\.3/);
 """+s[b:]
     a=s.index("h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/versión instalada");b=s.index("\n",a)
     s=s[:a]+s[b:]

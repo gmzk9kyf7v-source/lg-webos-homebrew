@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Epic Live</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="popup">
+  <div class="top">
+    <img src="icons/128.png" alt="">
+    <div>
+      <h1>Epic Live</h1>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+  <section class="card"><button id="fullscreen">Pantalla completa</button><div class="help" id="fullscreenStatus" role="status"></div></section>
+  <section class="card" id="sitecard" hidden>
+    <h2 id="host"></h2>
+    <div class="site">
+      <div class="sub" id="sitesub"></div>
+      <button id="sitebtn"></button>
+    </div>
+    <div class="site" id="uarow">
+      <div class="sub" id="uasub"></div>
+      <button id="uabtn"></button>
+    </div>
+  </section>
+  <section class="card"><h2>Diagnóstico de vídeo</h2>
+    <button id="stats">Comprobar vídeo ahora</button>
+    <div class="help" id="statsout" role="status">Consulta manual. Para mediciones prolongadas utiliza Resource Monitor en el Mac.</div>
+    <div id="corsTrial" hidden>
+      <p class="help">Respaldo manual si el automático no actúa. Comprueba primero la lista HLS sin credenciales ni redirecciones. Solo reintenta un vídeo finalizado bajo demanda si la lista es accesible y no está cifrada. Si falla, recarga la página.</p>
+      <button id="corsRetry">Comprobar CORS y reintentar HLS (prueba)</button>
+    </div>
+  </section>
+  <div id="settingsStatus" class="help" role="status"></div>
+    <div id="groups"></div>
+  <div class="links"><button id="more">Todos los ajustes</button></div>
+  <script src="settings.js"></script>
+  <script src="ui.js"></script>
+  <script src="popup.js"></script>
+  <script src="memory.js"></script><script src="diagnostics.js"></script>
+</body>
+</html>

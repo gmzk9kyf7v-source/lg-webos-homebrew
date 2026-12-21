@@ -1,0 +1,12 @@
+"use strict";
+const vm=require("node:vm"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
+const id="test",origin="chrome-extension://"+id,getURL=n=>origin+"/"+n;
+const c=vm.createContext({chrome:{runtime:{id,getURL}}});
+vm.runInContext(fs.readFileSync(path.join(process.argv[2],"overlay/ext/tvtools/trust-lab.js"),"utf8"),c);
+const sender={id,origin,url:getURL("options.html")};
+const allowed=["options.html","popup.html"];
+assert(c.klTrustedExtensionPage(sender,allowed));
+assert(c.klTrustedExtensionPage({...sender,tab:{id:5},frameId:0},allowed));
+assert(c.klTrustedExtensionPage({...sender,url:getURL("popup.html")},allowed));
+for(const bad of [null,{...sender,id:"other"},{...sender,origin:"https://site.test"},{...sender,url:"https://site.test"},{...sender,url:getURL("lab-home.html")},{...sender,tab:{id:5}},{...sender,tab:{id:5},frameId:1},{...sender,frameId:1},{...sender,tab:{id:-1},frameId:0},{...sender,tab:{id:"5"},frameId:0}])assert(!c.klTrustedExtensionPage(bad,allowed));
+console.log("PASS LAB message trust: extension tab, popup, exact page, same origin, top frame");

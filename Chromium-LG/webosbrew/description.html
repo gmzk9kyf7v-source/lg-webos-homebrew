@@ -1,0 +1,46 @@
+<h3>Chromium Browser for your LG TV</h3>
+<p>Chromium with the full Chrome interface, running natively on webOS: tabs, address bar, menus, bookmarks,
+history, downloads and extensions from the Chrome Web Store. No root needed.</p>
+
+<h3>What you get</h3>
+<ul>
+  <li>Built for the TV's own processor, display server and GPU driver. No emulation.</li>
+  <li>Pages drawn on the TV's GPU.</li>
+  <li>A sharp 1920x1080 window with the interface at 1.5x.</li>
+  <li>Hardware video decoding on every site, up to 1080p60.</li>
+  <li>The remote's arrows, OK and Back move through pages, menus and tabs. The Magic Remote pointer works as a
+    mouse, and typing uses LG's on-screen keyboard.</li>
+  <li>TV Tools, built in on the toolbar: a video quality limit for any site, TV versions of websites, lite mode, a
+    tab limit and unloading of background tabs.</li>
+  <li>Bookmarks and settings are kept on the TV and survive reboots.</li>
+</ul>
+
+<h3>Which TVs</h3>
+<p>webOS 4.4 (2018-2019 models) and newer. Check Settings &gt; Support &gt; TV Information &gt; webOS TV Version.
+On older TVs the app shows a message and closes.</p>
+
+<h3>Moving from the old Chromium app</h3>
+<p>Chromium (old), <code>org.nativechromium.browser</code>, gets no more updates. Open it once after its last update
+(0.0.67), then install Chromium Browser: your bookmarks and history come over by themselves. Saved passwords and site
+logins don't move. Then remove Chromium (old).</p>
+
+<h3>No sandbox</h3>
+<p>Chromium's sandbox can't run in a Developer Mode app (the TV's kernel has no user namespaces or seccomp), so the
+browser runs without it. All sites share one page process, and the GPU and network code run in the browser process.
+A page that exploits a bug in Chromium could reach everything the browser holds: cookies and logins for every site,
+and saved passwords (stored without a system keyring). Keep the browser updated, and think twice before signing in
+to important accounts or saving passwords on the TV.</p>
+
+<h3>TV Tools changes pages</h3>
+<p>On every site it answers the site's video checks (MediaSource, canPlayType, mediaCapabilities) and removes streams
+above your quality limit from HLS and DASH playlists, which means it wraps fetch and XMLHttpRequest. In TV mode it
+sends the webOS TV user agent and hides navigator.userAgentData. It keeps its settings for each site in that site's
+localStorage (key __tvtools_cfg). If a site misbehaves, turn TV Tools off for that site from its toolbar button.</p>
+
+<h3>Good to know</h3>
+<ul>
+  <li>Testers have run it on webOS 4.10, 5.5, 5.6, 6.5, 7.6, 8 and 10. How fast it is depends on the model.</li>
+  <li>No Netflix or other DRM video, and no Google account sync.</li>
+</ul>
+
+<p>Project page, source and bug reports: github.com/sarahahzub/WebOS-Chromium</p>

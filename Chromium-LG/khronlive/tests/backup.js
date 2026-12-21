@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),fs=require("fs"),vm=require("vm"),path=require("path");
+let ctx=vm.createContext({});
+for(const n of ["settings.js","backup.js","memory.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,"../overlay/ext/tvtools",n),"utf8"),ctx);
+let original={...ctx.TV_DEFAULTS,customUA:"my-UA",disabledSites:["example.org"],unrelated:"keep",password:"do not export"};
+const text=ctx.klBackupExport(original);const obj=JSON.parse(text);
+assert.equal(obj.settings.customUA,"my-UA");assert.equal(obj.settings.browserLanguage,"es");assert(!text.includes("password"));assert(!text.includes("unrelated"));
+let next=ctx.klBackupImport(text,{...original,customUA:"old"});assert.equal(next.settings.customUA,"my-UA");assert.equal(next.settings.unrelated,"keep");assert.equal(next.settings.settingsVersion,8);
+for(let s of ['{}','null','x','{"format":"KhronLive-TV-Tools","version":1,"settings":{"__proto__":{"bad":true}}}','{"format":"KhronLive-TV-Tools","version":1,"settings":{"tabLimit":999}}','{"format":"KhronLive-TV-Tools","version":1,"settings":{"customUA":"x\\r\\nHeader"}}'])assert.throws(()=>ctx.klBackupImport(s,original));
+assert.equal(original.customUA,"my-UA");
+const migrated=ctx.klBackupImport(JSON.stringify({...obj,settings:{...obj.settings,autoMonitor:true}}),original);assert.equal(migrated.settings.autoMonitor,undefined);
+let nextRecommended=ctx.tvRestoreRecommended({...original,profile:"custom",maxBitrate:0,uaMode:"custom",autoRecovery:false,autoMonitor:false});
+assert.equal(nextRecommended.profile,"live");assert.equal(nextRecommended.maxBitrate,8);assert.equal(nextRecommended.autoRecovery,true);assert.equal(nextRecommended.autoMonitor,undefined);assert.equal(nextRecommended.customUA,"my-UA");assert.equal(nextRecommended.uaMode,"custom");assert.equal(nextRecommended.disabledSites[0],"example.org");assert.equal(nextRecommended.unrelated,"keep");
+console.log("PASS backup allowlist, validation, merge and non-destructive recommended settings");

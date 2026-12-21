@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ajustes de Epic Live</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+  <main>
+    <div class="top">
+      <img src="icons/128.png" alt="">
+      <div>
+        <h1>Epic Live</h1>
+        <div class="status" id="status"></div>
+      </div>
+    </div>
+    <div id="settingsStatus" class="help" role="status"></div>
+    <div id="groups"></div>
+    <section class="card">
+      <h2>Webs en versión de escritorio</h2>
+      <ul class="list" id="dsites"></ul>
+      <div class="help">Cámbialo desde el botón Epic Live de la barra de herramientas.</div>
+    </section>
+    <section class="card">
+      <h2>Webs sin límites de vídeo</h2>
+      <ul class="list" id="sites"></ul>
+      <div class="help">Cambia los límites desde el botón Epic Live.</div>
+    </section>
+    <section class="card">
+      <h2>Copia de los ajustes</h2>
+      <p class="help">Solo preferencias de Epic Live Tools. No incluye contraseñas, marcadores, cookies ni extensiones.</p>
+      <div class="seg"><button id="backupPrepare">Preparar copia</button><button id="backupSave">Guardar archivo</button></div>
+      <label for="backupFile" class="label">Abrir archivo JSON</label>
+      <input id="backupFile" type="file" accept=".json,application/json">
+      <label for="backupText" class="label">O pega la copia</label>
+      <textarea id="backupText" rows="5" spellcheck="false"></textarea>
+      <button id="backupApply">Comprobar e importar</button>
+      <div class="help" id="backupStatus" role="status"></div>
+    </section>
+    <section class="card">
+      <h2>Restaurar ajustes recomendados</h2>
+      <p class="help">Recupera el perfil Directo estable y la automatización. Conserva idioma, agente de usuario, listas de webs, tema y extensiones.</p>
+      <button id="recommended">Restaurar Directo estable</button>
+      <div id="restoreStatus" class="help" role="status"></div>
+      <div class="links"><button id="reset">Restablecer todos los ajustes de Epic Live Tools</button></div>
+    </section>
+  </main>
+  <script src="settings.js"></script>
+  <script src="ui.js"></script>
+  <script src="options.js"></script>
+  <script src="backup.js"></script>
+  <script src="backup-ui.js"></script>
+</body>
+</html>

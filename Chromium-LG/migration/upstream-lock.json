@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "studyDate": "2026-12-21",
+  "status": "study-only",
+  "experimentalBranch": "epic-live-chromium-migration",
+  "baseline": {
+    "browser": "1.5.5",
+    "launcher": "0.6.4",
+    "browserSourceRef": "chromium-lg",
+    "browserSourceCommit": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+    "homebrewCatalogRef": "main",
+    "homebrewCatalogCommit": "ede2b3ba69daa0738c664b1c30f00779a1b5805a",
+    "upstreamPort": "1.1.26",
+    "upstreamIPKSHA256": "613dced7405d2719acff841bb31634a1786f222d021b51f77d2fb085089b66a7",
+    "stableBrowserId": "com.local.khronlive",
+    "stableLauncherId": "com.local.epicplus.tv",
+    "extensionVersion": "3.9.5",
+    "extensionId": "ikkplgnegbekkbamfelhaeahnaddgnma",
+    "stableBrowserAssetSHA256": "98056e5ff6d1342934195559f964f6108dfdbc7c0a0ee7e5be2abd0cc08932f2",
+    "stableLauncherAssetSHA256": "451a5a60f39ede2ec9c1682da1b7f1a782dd4d907ab443e5884d8584bedda515"
+  },
+  "candidate": {
+    "repository": "sarahahzub/WebOS-Chromium",
+    "release": "v1.1.38",
+    "tagCommit": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+    "asset": "io.github.sarahahzub.chromium_1.1.38_arm.ipk",
+    "assetURL": "https://github.com/sarahahzub/WebOS-Chromium/releases/download/v1.1.38/io.github.sarahahzub.chromium_1.1.38_arm.ipk",
+    "assetSize": 118272872,
+    "assetSHA256": "4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29",
+    "sourceEngineFamily": "Chromium 151 (source README; exact build to verify against binary)",
+    "releaseNotesURL": "https://github.com/sarahahzub/WebOS-Chromium/releases/tag/v1.1.38",
+    "binaryDownloaded": false
+  },
+  "isolation": {
+    "productionWorkflowFilesRemovedFromExperimentalTree": true,
+    "publishToHomebrew": false,
+    "installableArtifactCreated": false,
+    "proposedFutureBrowserId": "com.local.khronlive.lab",
+    "proposedFutureLauncherId": "com.local.epicplus.tv.lab",
+    "stableUserDataAccess": "forbidden for experimental runtime"
+  },
+  "sourceEvidence": [
+    {
+      "side": "stable",
+      "path": "Chromium-LG/khronlive/overlay/bin/run.sh",
+      "gitBlobSHA": "e8b66c3eb3ddc6687d81ba6e19743ca2091f4006"
+    },
+    {
+      "side": "stable",
+      "path": "Chromium-LG/khronlive/overlay/ext/tvtools/manifest.json",
+      "gitBlobSHA": "c96bd1b4a857eefccdfaaf441e243a73131cc360"
+    },
+    {
+      "side": "stable",
+      "path": "Chromium-LG/khronlive/overlay/ext/tvtools/settings.js",
+      "gitBlobSHA": "5df4d56b408c76fa67442cd091a7c289af0eb166"
+    },
+    {
+      "side": "stable",
+      "path": "Chromium-LG/khronlive/repack.py",
+      "gitBlobSHA": "ac56084c7d9ef42b88400c3e6062d542188f2868"
+    },
+    {
+      "side": "stable",
+      "path": "Chromium-LG/khronlive/README_ES.md",
+      "gitBlobSHA": "8e0bc2d889acb3b61c6dc3b35fe73a2a9d56b427"
+    },
+    {
+      "side": "up",
+      "path": "source/package/run.sh",
+      "gitBlobSHA": "f37a7f74dc98f5757f6c4632e6144911e6ed0cd8"
+    },
+    {
+      "side": "up",
+      "path": "source/package/ext/tvtools/manifest.json",
+      "gitBlobSHA": "cd60192f73dd8ff355e5dd16c0ff6e576313c8d8"
+    },
+    {
+      "side": "up",
+      "path": "source/package/ext/tvtools/settings.js",
+      "gitBlobSHA": "93036d349b28a3d86811625aa498277117e043eb"
+    },
+    {
+      "side": "up",
+      "path": "source/package/ext/tvtools/bg.js",
+      "gitBlobSHA": "72c1b82e34ff444994b1625b4d5dec9411e7a15c"
+    },
+    {
+      "side": "up",
+      "path": "README.md",
+      "gitBlobSHA": "c1ba08013758f38549b8124dc57c0c8770ce9528"
+    },
+    {
+      "side": "up",
+      "path": "source/package/launcher/cnrun.c",
+      "gitBlobSHA": "af4a0c0da9290c15ad358a54885cf66b9892ca7d"
+    },
+    {
+      "side": "up",
+      "path": "source/args.gn",
+      "gitBlobSHA": "ef54d4e73e6f32434137475796fe0b839f63d806"
+    },
+    {
+      "side": "stable",
+      "path": "Chromium-LG/khronlive/overlay/ext/tvtools/memory.js",
+      "gitBlobSHA": "8ba06da742fbfd06d7deeac77fe98ad3c8d465bb"
+    },
+    {
+      "side": "stable",
+      "path": "Chromium-LG/khronlive/overlay/ext/tvtools/bg.js",
+      "gitBlobSHA": "0e90b4644320f048487b163a8fabf1df3aff98af"
+    },
+    {
+      "side": "stable",
+      "path": "Chromium-LG/khronlive/locale_pack.py",
+      "gitBlobSHA": "86ce8c162f2dec7dda054f8e5d86e680b175d102"
+    },
+    {
+      "side": "stable",
+      "path": "Chromium-LG/khronlive/launcher/app.js",
+      "gitBlobSHA": "aa6d69670db169bf403f23d7c361a2594fe0669e"
+    },
+    {
+      "side": "up",
+      "path": "source/patches/0080-webos-tvtools-pressure.patch",
+      "gitBlobSHA": "8e334fda2954821bfabe69df9e4c775add11ced7"
+    },
+    {
+      "side": "up",
+      "path": "source/patches/0079-webos-navigation-reclaim.patch",
+      "gitBlobSHA": "7a7bd2c136228a3b51f9d8244b454feda2bd9e4c"
+    },
+    {
+      "side": "up",
+      "path": "source/patches/0078-webos-storage-host.patch",
+      "gitBlobSHA": "3929fc296ce957a3dde86725e239b762374f91f1"
+    },
+    {
+      "side": "up",
+      "path": "source/README.md",
+      "gitBlobSHA": "32c82b8ba5e68c5db687fd3ff2033aa93f7ec4dc"
+    }
+  ],
+  "comparisonURL": "https://github.com/sarahahzub/WebOS-Chromium/compare/v1.1.26...v1.1.38",
+  "targetReference": "LG 55NANO866PA / webOS 6.5.3 (README de Epic Live; verificar firmware en TV)"
+}

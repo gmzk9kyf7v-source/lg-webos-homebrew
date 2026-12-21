@@ -1,0 +1,149 @@
+{
+  "port": "1.1.38",
+  "chromium": "151.0.7922.108",
+  "source": "65387c82c17fe6eaa92914c0bea2417d3c555475",
+  "native_and_locale": {
+    "bin/requires": [
+      "0o644",
+      "b7c1e3e2a92c1029dc0b6f917441a14e05826c592a1a71a114a3b3e67165b782"
+    ],
+    "bin/run": [
+      "0o755",
+      "d196208115823ebe288ff06ec86e0fbd753dc5ec2e1890e24007603bcfa1c0a1"
+    ],
+    "browser/chrome": [
+      "0o755",
+      "be844da8dd01c4a47ac171ddbdd6631c3ad34217130390ab44a78cd3433e6938"
+    ],
+    "browser/chrome_100_percent.pak": [
+      "0o644",
+      "afc86e40b8beb2feda14ac8253cfed752cea74dac0da778c3e93bb42de811e2a"
+    ],
+    "browser/chrome_200_percent.pak": [
+      "0o644",
+      "b428df22de973dba8eb9fef293a0b6ba8c8dc22132e2be90a69c09391c8e193c"
+    ],
+    "browser/chrome_crashpad_handler": [
+      "0o755",
+      "f4f997e2a8246c870e4f56c0340cc02a1d35269e5ad7e7f18976880b90b4d0a7"
+    ],
+    "browser/icudtl.dat": [
+      "0o644",
+      "9f48c7f9c7c94d516a14870707e910ab94d75ae640ff6842c4af53276cd26ebe"
+    ],
+    "browser/libEGL.so": [
+      "0o755",
+      "3f9f5da5a116783eb34412cadb2b3f99dd9f14d661bc1f7c98d114cf544f6f1d"
+    ],
+    "browser/libGLESv2.so": [
+      "0o755",
+      "6dd68d2421611c60ace4100c06ac29f8bd71c5832ce8ceadec0cdbfa5764bfce"
+    ],
+    "browser/locales/en-US.pak": [
+      "0o644",
+      "32fd53feef748f1aadf7ab94e8471f88f5ca215683be58aa1e3d71434a833070"
+    ],
+    "browser/locales/es.pak": [
+      "0o644",
+      "c43b53f0a550e04d534a3b48d8f18177f5f7d0640f02b4312442bba92ceb8185"
+    ],
+    "browser/resources.pak": [
+      "0o644",
+      "eb08079b807d08ecb100696c9eb6474268697b771de337b2e6592b511feaaf23"
+    ],
+    "browser/snapshot_blob.bin": [
+      "0o644",
+      "1f62278f36381a59ba4f711fdebd8477849ff361c8a9bf9fb6bfa9853bf1ea52"
+    ],
+    "fonts.conf": [
+      "0o644",
+      "f371a5a81e200f151cc52b16119140650005c02c48c5c228b7a60d688983d78e"
+    ],
+    "lib/libfreebl3.so": [
+      "0o755",
+      "f9cc7756ce8d28662dcd8a6229efdd30c4c30a8e5ffd85be1f5b294dfbaac609"
+    ],
+    "lib/libnspr4.so": [
+      "0o755",
+      "a84a380f4c092cb6addf862f5ce1ce9172b01758b25522274a386426632df6a2"
+    ],
+    "lib/libnss3.so": [
+      "0o755",
+      "bfdfcd1e15e9a1a7ac29810c6bd48560c1d40b1c0488f7fcc9afd7ee17d7e86a"
+    ],
+    "lib/libnssckbi.so": [
+      "0o755",
+      "060344f091411c3bb349a6fe69b9ef731b927b7d3a16e5ca36a7d2e111d4f9f5"
+    ],
+    "lib/libnssutil3.so": [
+      "0o755",
+      "5d5d526c570bab8d66cf47f86f7bc76299d0ddad06ebd4a9297be6f6876f7e89"
+    ],
+    "lib/libplc4.so": [
+      "0o755",
+      "cef26b6701b1760291d0fab4e30af8631daea3574600c85cf419ef69c4a84cb2"
+    ],
+    "lib/libplds4.so": [
+      "0o755",
+      "00bff6696bcc02f07f6678b30bafefce2425ad0e65bc008e590c924597ad3e7f"
+    ],
+    "lib/libsmime3.so": [
+      "0o755",
+      "b8a2acee6a7ac09cfb0c922b8908316d040fdec3d37fa5e915115ed6fb5e3dae"
+    ],
+    "lib/libsoftokn3.so": [
+      "0o755",
+      "cf55dc773d6f9cc89b01e9278202c113d885af2b30e9c6036e7898b9bb746b05"
+    ],
+    "lib/libssl3.so": [
+      "0o755",
+      "43b76407e4799c9acab4b084da137f7ce026aa867f2504bee2e6fbd4a395e0b2"
+    ],
+    "licenses/Apache-2.0.txt": [
+      "0o644",
+      "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    ],
+    "licenses/LICENSE": [
+      "0o644",
+      "b355021801da0e9fade2ee8db539aa07fdd27cabdfa1ee4d1c72f952a4efce60"
+    ],
+    "licenses/MPL-2.0.txt": [
+      "0o644",
+      "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+    ],
+    "licenses/NSS-NSPR.txt": [
+      "0o644",
+      "1390a32fbe04bf121646850cfbaa5dc5c95c9433d14b0c1c708ef36f261dd936"
+    ],
+    "licenses/README.txt": [
+      "0o644",
+      "a5c81e99c6fa4eb6bf7312704ecc550401dc8d4d0a3b281849f51ab77c4e2b25"
+    ],
+    "licenses/chromium-credits.html.gz": [
+      "0o644",
+      "83213e12cbceca35662413b7d778013c62455fae2206bba4ab8b6506531f41eb"
+    ]
+  },
+  "external_sonames": [
+    "ld-linux.so.3",
+    "libasound.so.2",
+    "libc.so.6",
+    "libdbus-1.so.3",
+    "libdl.so.2",
+    "libfontconfig.so.1",
+    "libgcc_s.so.1",
+    "libgio-2.0.so.0",
+    "libglib-2.0.so.0",
+    "libgobject-2.0.so.0",
+    "libluna-service2.so.3",
+    "libm.so.6",
+    "libpthread.so.0",
+    "librt.so.1",
+    "libsqlite3.so.0",
+    "libudev.so.1",
+    "libwayland-client.so.0",
+    "libwayland-cursor.so.0",
+    "libwayland-webos-client.so.1",
+    "libxkbcommon.so.0"
+  ]
+}

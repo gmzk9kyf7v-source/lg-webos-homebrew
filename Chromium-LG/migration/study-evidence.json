@@ -1,0 +1,833 @@
+{
+  "date": "2026-12-21",
+  "purpose": "Static study only; no runtime changes",
+  "references": {
+    "epicCommit": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+    "upstreamOld": "v1.1.26",
+    "upstreamCandidate": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba"
+  },
+  "scope": {
+    "upstreamChangedPaths": [
+      {
+        "path": "README.md",
+        "status": "modified",
+        "additions": 59,
+        "deletions": 8
+      },
+      {
+        "path": "source/NOTICE.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1
+      },
+      {
+        "path": "source/args.gn",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0
+      },
+      {
+        "path": "source/package/ext/tvtools/bg.js",
+        "status": "modified",
+        "additions": 68,
+        "deletions": 10
+      },
+      {
+        "path": "source/package/ext/tvtools/browser.png",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0
+      },
+      {
+        "path": "source/package/ext/tvtools/home.html",
+        "status": "added",
+        "additions": 55,
+        "deletions": 0
+      },
+      {
+        "path": "source/package/ext/tvtools/home.js",
+        "status": "added",
+        "additions": 146,
+        "deletions": 0
+      },
+      {
+        "path": "source/package/ext/tvtools/manifest.json",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 3
+      },
+      {
+        "path": "source/package/ext/tvtools/options.js",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0
+      },
+      {
+        "path": "source/package/ext/tvtools/popup.js",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1
+      },
+      {
+        "path": "source/package/ext/tvtools/settings.js",
+        "status": "modified",
+        "additions": 29,
+        "deletions": 16
+      },
+      {
+        "path": "source/package/ext/tvtools/ui.js",
+        "status": "modified",
+        "additions": 25,
+        "deletions": 16
+      },
+      {
+        "path": "source/package/ext/tvtools/worker-271.js",
+        "status": "added",
+        "additions": 2,
+        "deletions": 0
+      },
+      {
+        "path": "source/package/launcher/cnrun.c",
+        "status": "modified",
+        "additions": 198,
+        "deletions": 11
+      },
+      {
+        "path": "source/package/run.sh",
+        "status": "modified",
+        "additions": 175,
+        "deletions": 54
+      },
+      {
+        "path": "source/patches/0076-webos-dolby-audio.patch",
+        "status": "added",
+        "additions": 174,
+        "deletions": 0
+      },
+      {
+        "path": "source/patches/0077-webos-hdr-video.patch",
+        "status": "added",
+        "additions": 157,
+        "deletions": 0
+      },
+      {
+        "path": "source/patches/0078-webos-storage-host.patch",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0
+      },
+      {
+        "path": "source/patches/0079-webos-navigation-reclaim.patch",
+        "status": "added",
+        "additions": 146,
+        "deletions": 0
+      },
+      {
+        "path": "source/patches/0080-webos-tvtools-pressure.patch",
+        "status": "added",
+        "additions": 85,
+        "deletions": 0
+      },
+      {
+        "path": "source/patches/0081-webos-new-tab-back.patch",
+        "status": "added",
+        "additions": 31,
+        "deletions": 0
+      },
+      {
+        "path": "source/patches/INDEX.md",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0
+      },
+      {
+        "path": "webosbrew/apps.json",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 4
+      }
+    ],
+    "sourceBlobs": [
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/README_ES.md",
+        "sha": "8e0bc2d889acb3b61c6dc3b35fe73a2a9d56b427"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/launcher/README_ES.md",
+        "sha": "61917eec9c6fdb3c19ca7cca9dbcd220e78be2c8"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/launcher/app.js",
+        "sha": "aa6d69670db169bf403f23d7c361a2594fe0669e"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/launcher/appinfo.json",
+        "sha": "fd558345804077e51823855f942a3389e651819b"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/launcher/build.py",
+        "sha": "889f3f9e75ed6bf76864b319e477230b471430ee"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/launcher/index.html",
+        "sha": "3abf32d007e254b2cbeadbb6f5f0fc6164cde3ac"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/launcher/launcher.test.js",
+        "sha": "e943ebdf836f766a6e1d2066d3bc51c85a40b297"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/launcher/verify-build.py",
+        "sha": "c14268a9d0189b61ef19e13d96adcfb49dfc7374"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/locale_overrides.json",
+        "sha": "3f60715a7c8ffa30919131da27c781104d15f5e4"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/locale_pack.py",
+        "sha": "86ce8c162f2dec7dda054f8e5d86e680b175d102"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/bin/run.sh",
+        "sha": "e8b66c3eb3ddc6687d81ba6e19743ca2091f4006"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/auto-vod.js",
+        "sha": "ca36d9e4416c2704e51416790d82da6322393a65"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/backup-ui.js",
+        "sha": "c7013c7ba69772f1b4e0d46c39e4bda4fbeebe6e"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/backup.js",
+        "sha": "cb2b68440481850ded22f9a89b32de99ddf1ae7f"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/bg.js",
+        "sha": "0e90b4644320f048487b163a8fabf1df3aff98af"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/bridge.js",
+        "sha": "8d79dc871a782cdbe727404adb47a0d46d64d6ab"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/diagnostics.js",
+        "sha": "8335f353445b51fb9d50a2251c10adeac52ab469"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/live-policy.js",
+        "sha": "7084524e548145ab76988eb686e5add5864871bd"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/live-view.css",
+        "sha": "197d42f089ec9be2e37972a0471640d5b0aad979"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/live-view.js",
+        "sha": "59e7990baf04648d91775bbf0bdabab672677b88"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/manifest.json",
+        "sha": "c96bd1b4a857eefccdfaaf441e243a73131cc360"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/memory.js",
+        "sha": "8ba06da742fbfd06d7deeac77fe98ad3c8d465bb"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/options.html",
+        "sha": "aed7231623b49573e1e6861b70be314ffc89c654"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/options.js",
+        "sha": "a790e06f9f77c3aa9ed0a2940c2e2251f8305290"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/page.js",
+        "sha": "937c335a190ddee3fd1ed4532858923c9d7cb597"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/popup.html",
+        "sha": "6fc3ee3b21e449ea48521108b0888e4d47461117"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/popup.js",
+        "sha": "89522c50e1d2837518469f1e06cc09ded39b33bc"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/settings.js",
+        "sha": "5df4d56b408c76fa67442cd091a7c289af0eb166"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/style.css",
+        "sha": "a2a49803575d962ed932e4c033cd9c7e70addfb5"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/ui.js",
+        "sha": "4f64f6e242fe25d49d58f49f1f1c54b8a1da4be0"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/vod-retry.js",
+        "sha": "c82845a9768c2c250f1346f101c145af77f9ae1f"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-030.js",
+        "sha": "761b5265f4f6e5173de310b6a8e3588faf15289a"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-040.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-050.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-060.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-070.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-080.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-090.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-100.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-110.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-120.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-130.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-131.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-140.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-150.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-151.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-152.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-153.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-154.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/overlay/ext/tvtools/worker-155.js",
+        "sha": "58dfcdf65b384a96ce0e789568d449d6bb3ae695"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/repack.py",
+        "sha": "ac56084c7d9ef42b88400c3e6062d542188f2868"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/auto-vod-140.js",
+        "sha": "d3ae79afe90f050a41fd728a6d1016286319b76b"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/background.js",
+        "sha": "b0a9e9348117614c50358c75f4d92db4241367ff"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/backup.js",
+        "sha": "80c909384c66206a116f6b668f775a806aa6cb31"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/bridge-100.js",
+        "sha": "f11029387dfcd64c128517c7207ff7fef8fbd51c"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/efficiency-090.js",
+        "sha": "29e4dd16029e646ea8d40156eb7fcee1d2fd3beb"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/fault-080.js",
+        "sha": "1cb5db5dce2ab8d2cff928726163865149f75ffb"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/hls-origin-lab.py",
+        "sha": "85387b050a6af46420103f381d2a282b519cd803"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/http-154.js",
+        "sha": "7f784bbe1fd9f2255fdab381a5119dae7c33e214"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/live.js",
+        "sha": "39c9e31c64c50ed243cfd429adbabba2ed4c2fc0"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/performance-154.js",
+        "sha": "98ed1e02b33d4511af29fac9c5a09d1f5498fa1c"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/pointer.js",
+        "sha": "d18dc53f771d21a1e4393517f974b87db49b5042"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/refinement-110.js",
+        "sha": "984d52fb10717dfcf1a75be2882bb09053fc73b3"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/refinement-150.py",
+        "sha": "3743703d30e8079799898f710a97287bac2d5653"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/refinement-151.js",
+        "sha": "ad72c6c123417f0c65490bcb7810b876eb88d8af"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/regression-153.js",
+        "sha": "86285a599bad7eaba8f37b20251d928796b8312f"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/regression-155.js",
+        "sha": "c6522d318b114eb62f5401a37351017f9c0f875e"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/test.js",
+        "sha": "db7b1e1656c3791ae142d13e6c10b91b01256116"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/upgrade.py",
+        "sha": "2bfbccf0818f111ae424685b6f9b9a340fb02caf"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/view.js",
+        "sha": "132516315c9276f0e27a40a1496f32fb1e51f74b"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/vod-130.js",
+        "sha": "ac44d107c068a52371c7e22255bfec3ebe9f7f6c"
+      },
+      {
+        "side": "EPIC",
+        "ref": "9d5995082a9b9dea5ac465654d780d72b9749fe6",
+        "path": "Chromium-LG/khronlive/tests/worker-155.js",
+        "sha": "bd243811be476ae5c250afa4572bbfcc25ab10b0"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "README.md",
+        "sha": "c1ba08013758f38549b8124dc57c0c8770ce9528"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/NOTICE.md",
+        "sha": "dd5852931ad198fce0b61dacb7cd8ff095868739"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/args.gn",
+        "sha": "ef54d4e73e6f32434137475796fe0b839f63d806"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/ext/tvtools/bg.js",
+        "sha": "72c1b82e34ff444994b1625b4d5dec9411e7a15c"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/ext/tvtools/home.html",
+        "sha": "732e3687f8cc56194225c821057d9e08e42e48a4"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/ext/tvtools/home.js",
+        "sha": "b38fb92c02bad2f0ffff1dfec7929318606e7dd5"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/ext/tvtools/manifest.json",
+        "sha": "cd60192f73dd8ff355e5dd16c0ff6e576313c8d8"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/ext/tvtools/options.js",
+        "sha": "32c3f05d24d31153c79e85a7a2f1081fe3209b52"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/ext/tvtools/popup.js",
+        "sha": "f5a177b763cac965a054b6fd697ff927379845e6"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/ext/tvtools/settings.js",
+        "sha": "93036d349b28a3d86811625aa498277117e043eb"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/ext/tvtools/ui.js",
+        "sha": "aa59f6db428121abefd22bdb35c3b5ad74e67d77"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/ext/tvtools/worker-271.js",
+        "sha": "765ed24d3a48ef4014a3ecd0c2bfaa9647b4764a"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/launcher/cnrun.c",
+        "sha": "af4a0c0da9290c15ad358a54885cf66b9892ca7d"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/package/run.sh",
+        "sha": "f37a7f74dc98f5757f6c4632e6144911e6ed0cd8"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/patches/0076-webos-dolby-audio.patch",
+        "sha": "e156ec75ac9683c4d332ed7aa707e5fe15c637f3"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/patches/0077-webos-hdr-video.patch",
+        "sha": "47c19669b33553d14add2804179dff4091762252"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/patches/0078-webos-storage-host.patch",
+        "sha": "3929fc296ce957a3dde86725e239b762374f91f1"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/patches/0079-webos-navigation-reclaim.patch",
+        "sha": "7a7bd2c136228a3b51f9d8244b454feda2bd9e4c"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/patches/0080-webos-tvtools-pressure.patch",
+        "sha": "8e334fda2954821bfabe69df9e4c775add11ced7"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/patches/0081-webos-new-tab-back.patch",
+        "sha": "4ef87eaf33691c72dc0184e636f90e6d2c970c2f"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "source/patches/INDEX.md",
+        "sha": "0e4fd163595ac99df508ee9a48205136a5bfcc7f"
+      },
+      {
+        "side": "UP",
+        "ref": "c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba",
+        "path": "webosbrew/apps.json",
+        "sha": "10569409048d62af0f7cea38260fa673691e904a"
+      },
+      {
+        "side": "OLD",
+        "ref": "v1.1.26",
+        "path": "source/package/run.sh",
+        "sha": "ceef8f3f51e1451ad6a2ebea968a5e7f61815948"
+      },
+      {
+        "side": "OLD",
+        "ref": "v1.1.26",
+        "path": "source/package/ext/tvtools/bg.js",
+        "sha": "dfcd5257cb9fd9e04d5335fb96b4231acc5707f8"
+      },
+      {
+        "side": "OLD",
+        "ref": "v1.1.26",
+        "path": "source/package/ext/tvtools/manifest.json",
+        "sha": "2c7283c3f1218917327250db79938dfd761d9b7c"
+      },
+      {
+        "side": "OLD",
+        "ref": "v1.1.26",
+        "path": "source/package/ext/tvtools/settings.js",
+        "sha": "5f673559f906d476c69a6ed9e77cc5cafe67cabd"
+      },
+      {
+        "side": "OLD",
+        "ref": "v1.1.26",
+        "path": "source/package/ext/tvtools/options.js",
+        "sha": "ad8842aa82ffb55f07b4e9db27c9d1633a4065e2"
+      },
+      {
+        "side": "OLD",
+        "ref": "v1.1.26",
+        "path": "source/package/ext/tvtools/popup.js",
+        "sha": "f6573169858fa2730b2edfd088d7ac061612351a"
+      },
+      {
+        "side": "OLD",
+        "ref": "v1.1.26",
+        "path": "source/package/ext/tvtools/ui.js",
+        "sha": "6be6659d2f3c6b48fde2934766b01ddb4e850cb5"
+      }
+    ]
+  },
+  "tests": {
+    "stableSourceFileHashesVerified": 72,
+    "jsSuites": 18,
+    "upgradeFaults": [
+      "cp-failure",
+      "swap-failure",
+      "interrupted-swap"
+    ],
+    "syntheticHLSLab": "passed (FFmpeg/ffprobe present)",
+    "launcher": "passed",
+    "syntax": "passed",
+    "allBaselinePassed": true,
+    "mergeConflictHunks": {
+      "bg.js": 7,
+      "manifest.json": 2,
+      "options.js": 1,
+      "popup.js": 1,
+      "settings.js": 7,
+      "ui.js": 6,
+      "run.sh": 7
+    },
+    "totalConflicts": 31,
+    "mergeApplied": false,
+    "modelProbe": {
+      "originalMemory": {
+        "validForEpic": null
+      },
+      "detailedSample": {
+        "compactBytes": 125,
+        "shellStyleBytes": 139,
+        "passesNativeSizeGuard": false
+      },
+      "staleHighSnapshotNativeGate": false,
+      "recoveryHysteresis": {
+        "110": "low",
+        "125": "normal",
+        "lowState": "low",
+        "nativeWakeAt125": false
+      },
+      "defaultPolicy": {
+        "tabLimit": 3,
+        "discard": {
+          "minutes": 15,
+          "onLowMemory": true
+        },
+        "liteDiscard": {
+          "minutes": 10,
+          "onLowMemory": true
+        },
+        "maxHeight": 1080,
+        "maxFps": 60,
+        "maxBitrate": 8000000
+      },
+      "qualityProfile": {
+        "lite": "off",
+        "maxBitrate": 0
+      }
+    },
+    "profileProbe": [
+      "fresh auto profile full (1838 MB RAM; setting auto, 1838 MB RAM, 310 MB free at start) {'level': 'full', 'why': '1838 MB RAM', 'low': '0', 'reset': '', 'set': 'auto'}",
+      "one low start profile full (1838 MB RAM; setting auto, 1838 MB RAM, 210 MB free at start) {'level': 'full', 'why': '1838 MB RAM', 'low': '1', 'reset': '', 'set': 'auto'}",
+      "loader retry does not add strike profile full (1838 MB RAM; setting auto, 1838 MB RAM, 210 MB free at start) {'level': 'full', 'why': '1838 MB RAM', 'low': '1', 'reset': '', 'set': 'auto'}",
+      "second low start profile saver (210 MB free at start; setting auto, 1838 MB RAM, 210 MB free at start) {'level': 'saver', 'why': '210 MB free at start', 'low': '0', 'reset': '', 'set': 'auto'}",
+      "memory recovered, auto remains saver profile saver (210 MB free at start; setting auto, 1838 MB RAM, 500 MB free at start) {'level': 'saver', 'why': '210 MB free at start', 'low': '0', 'reset': '', 'set': 'auto'}",
+      "explicit reset auto profile full (1838 MB RAM; setting auto, 1838 MB RAM, 500 MB free at start) {'level': 'full', 'why': '1838 MB RAM', 'low': '0', 'reset': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'set': 'auto'}",
+      "missing available profile full (1838 MB RAM; setting auto, 1838 MB RAM, unknown MB free at start) {'level': 'full', 'why': '1838 MB RAM', 'low': '0', 'reset': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'set': 'auto'}",
+      "legacy lite off profile full (set in TV Tools; setting full, 1838 MB RAM, 100 MB free at start) {'level': 'full', 'why': '1838 MB RAM', 'low': '0', 'reset': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'set': 'full'}",
+      "legacy lite on profile saver (set in TV Tools; setting saver, 1838 MB RAM, 500 MB free at start) {'level': 'full', 'why': '1838 MB RAM', 'low': '0', 'reset': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'set': 'saver'}",
+      "unknown total, no available, auto profile saver (0 MB RAM; setting auto, 0 MB RAM, unknown MB free at start) {'level': 'saver', 'why': '0 MB RAM', 'low': '0', 'reset': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'set': 'auto'}",
+      "PASS source-extracted profile selection with synthetic meminfo and settings text; not physical TV nor LevelDB parser certification"
+    ],
+    "binaryDownloaded": false,
+    "physicalTVTested": false
+  }
+}

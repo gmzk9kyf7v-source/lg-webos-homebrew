@@ -1,4 +1,4 @@
-# Epic Live LAB 0.1.7 — sincronización del salvapantallas y validación física
+# Epic Live LAB 0.1.8 — arranque, integridad del perfil y ciclo de vida
 
 **Experimental, no distribuido por Homebrew Channel.** Solo rama
 `epic-live-chromium-migration`; el árbol heredado de 1.5.5 se mantiene
@@ -9,14 +9,20 @@ modifica releases, manifiestos, catálogo ni ramas estables.
   c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba). Empaquetador valida cada
   archivo nativo conservado y cada archivo de nuestra extensión.
 - IPK navegador `com.local.khronlive.lab`; companion
-  `com.local.epicplus.tv.lab`. Ambos 0.1.7. No cruzan perfiles,
+  `com.local.epicplus.tv.lab`. Ambos 0.1.8. No cruzan perfiles,
   temporales, caché, extensiones ni datos persistentes de Epic Live.
   El bloque de traspaso entre IDs de upstream se ha retirado.
-- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.12 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
+- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.13 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
   globalmente CORS, aislamiento o validaciones para reproducir.
 - La extensión bloqueadora, si se necesita en el portal, debe volver a
   instalarse/configurarse en el perfil LAB; no se copia automáticamente.
   No probar los dos navegadores simultáneamente al medir memoria.
+
+## Refuerzo de 0.1.8
+- Movimiento RAM→flash dentro de LAB mediante copia en un directorio reservado y publicación por renombrado. No se toca un perfil persistente existente ni se elimina el original si falla la copia. Si queda una copia interrumpida y desaparece el original en RAM, conservarla y detener el arranque para recuperación manual.
+- Publicación atómica de estados de hardware, perfil adaptativo, salvapantallas y versión de la extensión, rechazando destinos no regulares y sin seguir enlaces a directorios al instalar las muestras. Ante fallo de publicación de la versión se conserva el overlay anterior.
+- El companion conserva la señal de tentativa de apertura aunque expire la espera de webOS, y no reabre automáticamente al volver a primer plano. Se puede reintentar manualmente o con un relanzamiento explícito.
+- [Auditoría y protocolo](AUDITORIA_0.1.8.md).
 
 ## Refuerzo de 0.1.7
 - Cancela una supresión pendiente si llega una solicitud más reciente de modo automático, sin solapar mensajes nativos.

@@ -6,7 +6,7 @@ from options_lab import options_delta
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 LAB='com.local.khronlive.lab'
-VERSION='0.1.7'
+VERSION='0.1.8'
 SHA='4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29'
 def change(s,old,new):
     assert s.count(old)==1, f'Unexpected stable baseline: {old[:120]} ({s.count(old)})'
@@ -35,6 +35,10 @@ if [ "$(lab_option hdr 'on\\|off')" = on ] && [ "${CN_MEDIA_HDR:-}" = 1 ] && [ "
       fi ) </dev/null >/dev/null 2>&1 &
 fi
 # one-time move of a profile made by older versions in /tmp''')
+    # Transactional RAM-to-flash transfer. On failure, stop before Chromium
+    # sees a half-copied destination and preserve the original RAM directory.
+    s=change(s,'[ "$S" != "$T" ] && [ -d "$T/profile/Default" ] && [ ! -d "$S/profile/Default" ] && cp -a "$T/profile/." "$S/profile/" && rm -rf "$T/profile"',
+        'lab_move_ram_profile || { echo "LAB: profile move failed; source/staging data preserved" > "$T/start-check.log"; exit 78; }')
     # Preserve the packaged flags, never allow a temporary flag or caller to
     # redirect the independent LAB profile or load arbitrary extensions.
     s=change(s,'"$D/browser.flags" "$T/browser.flags"','"$D/browser.flags"')
@@ -46,8 +50,10 @@ fi
 	[ -n "$URL" ] || URL=$MOVED_URL''')
     # Reuse the stable transactional copy, but validate a same-version copy
     # and its staging contents. A corrupt staged copy cannot replace the old one.
+    s=change(s,'EXT=$S/ext/tvtools', 'EXT=$S/ext/tvtools\n\t[ ! -L "$S/ext" ] && [ ! -L "$EXT" ] || { echo "LAB: unsafe extension path" > "$T/start-check.log"; exit 78; }')
     s=change(s,'if [ "$(cat "$S/ext/.version" 2>/dev/null)" != "$V $X" ] || [ ! -f "$EXT/manifest.json" ]; then','if ! lab_require_extension; then')
     s=change(s,'cp -r "$D/ext/tvtools" "$NEWEXT" && [ -f "$NEWEXT/manifest.json" ]','cp -r "$D/ext/tvtools" "$NEWEXT" && lab_extension_matches "$NEWEXT"')
+    s=change(s,'\t\t\t\t\techo "$V $X" > "$S/ext/.version"\n\t\t\t\t\tKL_EXT_REFRESH=1\n\t\t\t\t\trm -rf "$OLDEXT"','\t\t\t\t\tif lab_atomic_text "$S/ext/.version" "$V $X"; then\n\t\t\t\t\t\tKL_EXT_REFRESH=1\n\t\t\t\t\t\trm -rf "$OLDEXT"\n\t\t\t\t\telse\n\t\t\t\t\t\trm -rf "$EXT"\n\t\t\t\t\t\t[ ! -d "$OLDEXT" ] || mv "$OLDEXT" "$EXT"\n\t\t\t\t\tfi')
     s=change(s,'\t\t[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools\n\tfi', '''		[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools
 		if ! lab_require_extension; then
 			echo "LAB: extension copy failed; profile preserved" > "$T/start-check.log"
@@ -57,7 +63,9 @@ fi
     s=change(s,'rm -f "$T/mem.json" "$T/mem.json.tmp"','rm -f "$T/mem.json" "$T/mem.json.tmp" "$T/lab-decoder-failed" || exit 78')
     s=change(s,'echo "{\\"sampledAt\\": ${sampled}', 'decoderFailed=false; [ ! -f "$T/lab-decoder-failed" ] || decoderFailed=true\n\techo "{\\"decoderFailed\\": $decoderFailed, \\"sampledAt\\": ${sampled}')
     s=change(s,'ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null',
-        'ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null || { echo "LAB: memory sample link failed" > "$T/start-check.log"; exit 78; }')
+        'lab_link_sample "$T/mem.json" "$EXT/mem.json" 2>/dev/null || { echo "LAB: memory sample link failed" > "$T/start-check.log"; exit 78; }')
+    s=change(s,'echo "{\\\"keepScreenOn\\\": $KEEP}" > "$T/keepscreen.json"', 'lab_atomic_text "$T/keepscreen.json" "{\\\"keepScreenOn\\\": $KEEP}" || { echo "LAB: screen state publication failed" > "$T/start-check.log"; exit 78; }')
+    s=change(s,'ln -sf "$T/keepscreen.json" "$EXT/keepscreen.json" 2>/dev/null', 'lab_link_sample "$T/keepscreen.json" "$EXT/keepscreen.json" 2>/dev/null || { echo "LAB: screen sample link failed" > "$T/start-check.log"; exit 78; }')
     s=change(s,'[ "$(cat "$EXT/hw.json" 2>/dev/null)" = "$HWJ" ] || echo "$HWJ" > "$EXT/hw.json" 2>/dev/null',
         'lab_write_hw "$HWJ" || { echo "LAB: unable to publish hardware flags" > "$T/start-check.log"; exit 78; }')
     s=change(s,'''echo '{"hardware": false, "h264": true}' > "$EXT/hw.json"''',
@@ -121,9 +129,9 @@ fi
     s=change(s,'hardware:r.hardware!==false','hardware:r.hardware===true&&typeof r.hwH264==="boolean"')
     settings.write_text(s)
     manifest=ext/'manifest.json';m=json.loads(manifest.read_text())
-    m['version']='3.9.12';m['background']['service_worker']='worker-lab-017.js'
+    m['version']='3.9.13';m['background']['service_worker']='worker-lab-018.js'
     manifest.write_text(json.dumps(m,indent=2,ensure_ascii=True)+'\n')
-    (ext/'worker-lab-017.js').write_text('"use strict";\nimportScripts("bg.js");\n')
+    (ext/'worker-lab-018.js').write_text('"use strict";\nimportScripts("bg.js");\n')
     for name in ('maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js'):
         shutil.copyfile(HERE/name,ext/name)
     options=ext/'options.html';s=options.read_text()
@@ -137,7 +145,7 @@ fi
     # Only update the exact version assertion; the historic tests keep all
     # behavioral assertions and no relaxation of the playback coverage.
     test=dest/'tests/refinement-150.py'
-    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.12'")
+    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.13'")
     # Test extraction anchor changes only; guard body/behavior assertions stay.
     st=change(st,'if ! grep -q \'guard=off\'','if [ \\"$LAB_GUARD\\" != off ]')
     test.write_text(st)
@@ -161,7 +169,7 @@ fi
         ("appinfo['title']=='Epic Live'", "appinfo['title']=='Epic Live LAB'"),
         ("Version: 1.1.26", "Version: 1.1.38"),
         ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.38'"),
-        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-017.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/trust-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
+        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-018.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/trust-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
         ("b=s.encode()\n        return m,b","assert 'Package: '+NEW+'\\n' in s and 'Version: '+VERSION+'\\n' in s and 'Architecture: arm\\n' in s,s\n            b=s.encode()\n        return m,b"),
     ]:
         if old=="title='Epic Live'":
@@ -193,6 +201,11 @@ fi
   node('p','Versión experimental '+version+'. Actualización manual desde los artefactos LAB; no uses el catálogo estable.');
 '''+s[b:]
     s=s.replace("Epic+ TV (web) '+version","Epic+ TV LAB '+version")
+    s=change(s,'acceptedHandoff=false;\nfunction read','acceptedHandoff=false,launchTried=false;\nfunction read')
+    s=change(s,"bridge.call('luna://com.webos.applicationManager/launch'", "launchTried=true;\n  bridge.call('luna://com.webos.applicationManager/launch'")
+    s=change(s,'const leftForBrowser=pending||acceptedHandoff;\n  acceptedHandoff=false;', 'const leftForBrowser=pending||acceptedHandoff||launchTried;\n  acceptedHandoff=false;launchTried=false;')
+    s=change(s,'if(document.hidden){\n  clearTimeout(minute);','if(document.hidden){\n  if(returning)return; // duplicate hidden events cannot rearm startup\n  clearTimeout(minute);')
+    s=change(s,'acceptedHandoff=false;needsStart=true;foreground();','acceptedHandoff=false;launchTried=false;needsStart=true;foreground();')
     js.write_text(s)
     html=la/'index.html';s=html.read_text().replace('Epic+ TV (web)','Epic+ TV LAB').replace('Epic+ TV</','Epic+ TV LAB</').replace('<span>0.6.4</span>','<span>'+VERSION+'</span>');html.write_text(s)
     test=la/'launcher.test.js';s=test.read_text()
@@ -208,6 +221,13 @@ h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbi
 """+s[b:]
     a=s.index("h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/versión instalada");b=s.index("\n",a)
     s=s[:a]+s[b:]
+    s=change(s,"storage.clear();h=boot();h.key(405);h.btn(0);", """// A native launch may take effect after timeout; don't reopen on return.
+storage.set('start51',JSON.stringify({mode:2,delay:5,full:true}));
+h=boot();h.tick(2000);h.tick(10000);h.calls[0].reply('{"returnValue":true}');
+visible(h,false);visible(h,false);visible(h,true);h.tick(22000);assert.equal(h.calls.length,1,"late handoff must not arm a second launch");
+h.events.webOSRelaunch();h.tick(2000);assert.equal(h.calls.length,2);
+h=boot();h.tick(2000);h.calls[0].reply('{"returnValue":false}');visible(h,false);visible(h,true);h.tick(22000);assert.equal(h.calls.length,1);h.els.open.onclick();assert.equal(h.calls.length,2);
+storage.clear();h=boot();h.key(405);h.btn(0);""")
     test.write_text(s)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('dest',type=Path);a=p.parse_args()

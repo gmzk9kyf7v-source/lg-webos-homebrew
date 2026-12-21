@@ -44,15 +44,65 @@ lab_boot_options() {
 lab_rank() { case "$1" in full) echo 0;; medium) echo 1;; saver) echo 2;; *) echo -1;; esac; }
 lab_name() { case "$1" in 0) echo full;; 1) echo medium;; 2) echo saver;; *) echo legacy;; esac; }
 lab_need() { case "$1" in 0) echo 300;; 1) echo 220;; *) echo 0;; esac; }
-lab_state() { sed -n "s/^$1=//p" "$S/lab-memprofile" 2>/dev/null | head -n 1; }
+lab_state() { [ -f "$S/lab-memprofile" ] && [ ! -L "$S/lab-memprofile" ] || return 0; sed -n "s/^$1=//p" "$S/lab-memprofile" 2>/dev/null | head -n 1; }
+# Only an ordinary file (or a missing path) can hold a state snapshot.
+# In particular, mv accepts a directory destination and can falsely report
+# success while placing the temporary file inside it.
+lab_regular_or_absent() {
+    [ ! -L "$1" ] && { [ ! -e "$1" ] || [ -f "$1" ]; }
+}
+lab_atomic_text() (
+    output=$1; content=$2
+    lab_regular_or_absent "$output" || exit 1
+    [ ! -f "$output" ] || [ "$(cat "$output")" != "$content" ] || exit 0
+    temp=$output.lab.$$
+    rm -f "$temp" || exit 1
+    (umask 077; printf '%s\n' "$content" > "$temp") &&
+      lab_regular_or_absent "$output" && mv -f "$temp" "$output" &&
+      [ -f "$output" ] && [ ! -L "$output" ] &&
+      [ "$(cat "$output")" = "$content" ] && exit 0
+    rm -f "$temp"; exit 1
+)
 lab_save_state() {
     state=$(printf 'mode=%s\nlevel=%s\nlow=%s\nreset=%s\ntotal=%s' "$1" "$2" "$3" "$4" "$5")
-    [ "$(cat "$S/lab-memprofile" 2>/dev/null)" = "$state" ] && return 0
-    (umask 077; printf '%s\n' "$state" > "$S/lab-memprofile.tmp.$$") &&
-        mv -f "$S/lab-memprofile.tmp.$$" "$S/lab-memprofile" || {
-            rm -f "$S/lab-memprofile.tmp.$$"; return 1;
-        }
+    lab_atomic_text "$S/lab-memprofile" "$state"
 }
+
+# Move only this LAB's RAM profile, and never publish a partially copied
+# Default directory. Copy to a reserved path on the same filesystem, then
+# remove ONLY an empty destination and rename the complete staged tree.
+# The RAM original remains intact on copy/rename/precondition failure.
+lab_move_ram_profile() (
+    [ "$S" != "$T" ] && [ ! -d "$S/profile/Default" ] || exit 0
+    stage=$S/.lab-profile-new
+    # After power loss RAM may be gone. An orphaned stage is untrusted but
+    # could contain the only surviving copy: refuse to erase or auto-promote.
+    if [ ! -d "$T/profile/Default" ]; then
+        [ ! -e "$stage" ] && [ ! -L "$stage" ]; exit $?
+    fi
+    [ ! -L "$T/profile" ] && [ ! -L "$T/profile/Default" ] &&
+      [ ! -L "$S" ] && [ ! -L "$S/profile" ] || exit 1
+    rm -rf "$stage" && mkdir -m 700 "$stage" || exit 1
+    if ! cp -a "$T/profile/." "$stage" || [ ! -d "$stage/Default" ]; then
+        rm -rf "$stage"; exit 1
+    fi
+    if ! rmdir "$S/profile" || [ -e "$S/profile" ] || [ -L "$S/profile" ]; then
+        rm -rf "$stage"; exit 1
+    fi
+    if ! mv "$stage" "$S/profile" || [ ! -d "$S/profile/Default" ] || [ -d "$S/profile/.lab-profile-new" ]; then
+        rm -rf "$stage"
+        # Restore the empty placeholder only if there is no replacement.
+        [ -e "$S/profile" ] || mkdir -m 700 "$S/profile"
+        exit 1
+    fi
+    rm -rf "$T/profile" || :
+    exit 0
+)
+# Explicit removal of a reserved old link prevents ln -sf from following
+# a directory (or a symlink to a directory) and reporting false success.
+lab_link_sample() (
+    rm -f "$2" && ln -s "$1" "$2" && [ -L "$2" ]
+)
 lab_profile() {
     LAB_PROFILE=legacy LAB_REASON=baseline
     LAB_REQUEST=$(lab_option memprofile 'legacy\|auto\|full\|medium\|saver')
@@ -70,6 +120,7 @@ lab_profile() {
         fi
         return;;
     esac
+    lab_regular_or_absent "$S/lab-memprofile" || { LAB_REASON=invalid-state; return; }
     if ! available_mb "$1"; then LAB_REASON=invalid-memory; return; fi
     LAB_TOTAL=$((total / 1024)); LAB_FREE=$a
     base=2
@@ -167,26 +218,23 @@ lab_native_options() {
 lab_extension_matches() {
     # Compare shipped code and UI, not session-generated hw/mem/settings files.
     target=$1
+    [ -d "$target" ] && [ ! -L "$target" ] && [ -f "$target/manifest.json" ] && [ ! -L "$target/manifest.json" ] || return 1
     cmp -s "$D/ext/tvtools/manifest.json" "$target/manifest.json" &&
-      [ -r "$target/worker-lab-017.js" ] && [ -r "$target/trust-lab.js" ] && [ -r "$target/mutation-lab.js" ] &&
+      [ -r "$target/worker-lab-018.js" ] && [ -r "$target/trust-lab.js" ] && [ -r "$target/mutation-lab.js" ] &&
       [ -r "$target/lab-health-ui.js" ] && [ -r "$target/lab-config.js" ] && [ -r "$target/lab-home.html" ] || return 1
     for source in "$D/ext/tvtools/"*.js "$D/ext/tvtools/"*.html "$D/ext/tvtools/"*.css; do
-        [ -f "$source" ] && cmp -s "$source" "$target/${source##*/}" || return 1
+        [ -f "$source" ] && [ -f "$target/${source##*/}" ] && [ ! -L "$target/${source##*/}" ] && cmp -s "$source" "$target/${source##*/}" || return 1
     done
 }
 lab_require_extension() {
     # Never boot LAB with an unrefreshable, incomplete or corrupted code overlay.
     [ "$EXT" = "$S/ext/tvtools" ] &&
+      [ ! -L "$S/ext" ] && [ -f "$S/ext/.version" ] && [ ! -L "$S/ext/.version" ] &&
       [ "$(cat "$S/ext/.version" 2>/dev/null)" = "$V $X" ] &&
       lab_extension_matches "$EXT" &&
       (umask 077; : > "$EXT/.lab-writable.$$") &&
       rm -f "$EXT/.lab-writable.$$"
 }
 lab_write_hw() {
-    # Publish a complete snapshot before Chrome starts, never a partial file.
-    [ "$(cat "$EXT/hw.json" 2>/dev/null)" = "$1" ] && return 0
-    (umask 077; printf '%s\n' "$1" > "$EXT/.hw.lab.$$") &&
-      mv -f "$EXT/.hw.lab.$$" "$EXT/hw.json" || {
-        rm -f "$EXT/.hw.lab.$$"; return 1;
-      }
+    lab_atomic_text "$EXT/hw.json" "$1"
 }

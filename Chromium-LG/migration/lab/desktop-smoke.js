@@ -69,6 +69,21 @@ async function run(){
   // Check opt-in and withdrawal across actual restarts on a disposable
   // profile. Do not edit Preferences or grant access to browsing data.
   assert(await home.locator("#chromiumTools").isHidden());
+  // Measure this build's actual native document before enabling LAB.
+  // The tabs API reports a virtual URL, which can differ from the committed
+  // chrome://new-tab-page/ document visible to Playwright.
+  async function nativeDocument(page){
+    await page.waitForFunction(()=>location.protocol!=="about:"&&document.readyState!=="loading");
+    const address=await page.evaluate(()=>location.href);
+    console.log("Native new tab document",address);
+    assert.match(address,/^chrome:\/\/(newtab|new-tab-page|new-tab-page-third-party)\/$/);
+    assert.equal(await page.locator("#chromiumTools").count(),0);
+    return address;
+  }
+  const initial=context.waitForEvent("page");
+  await home.evaluate(async()=>{await chrome.tabs.create({});});
+  const nativeURL=await nativeDocument(await initial);
+  pass("native baseline before opt-in",nativeURL);
   await context.close(); context=null;
   for(const optIn of [true,false]){
     const src=optIn?"overlay/bin/lab-newtab.json":"overlay/ext/tvtools/manifest.json";
@@ -105,7 +120,7 @@ async function run(){
       assert.equal(ntp.url(),base+"home.html");
       assert(await ntp.locator("#chromiumTools").isVisible());
     }else{
-      await ntp.waitForURL("chrome://newtab/",{waitUntil:"domcontentloaded"});
+      assert.equal(await nativeDocument(ntp),nativeURL);
       assert.equal(await ntp.locator("#chromiumTools").count(),0);
       assert(!ntp.url().startsWith(base));
     }
@@ -117,7 +132,7 @@ async function run(){
     if(!optIn){
       // Also reproduce the original failure on navigation to chrome://newtab/.
       await tab.goto("chrome://newtab/",{waitUntil:"domcontentloaded"});
-      assert.equal(await tab.locator("#chromiumTools").count(),0);
+      assert.equal(await nativeDocument(tab),nativeURL);
     }
     pass(optIn?"new tab, no optional grants":"native new tab restored", {shortcuts:true,profile:active.profile,explicitTarget:true});
     await context.close();context=null;

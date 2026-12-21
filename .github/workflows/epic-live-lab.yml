@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify-and-build:
+    needs: desktop-integration
     if: github.ref == 'refs/heads/epic-live-chromium-migration'
     runs-on: ubuntu-latest
     timeout-minutes: 20

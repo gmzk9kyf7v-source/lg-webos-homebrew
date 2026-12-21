@@ -30,7 +30,7 @@ async function run(entries,expected,opts={}){
       headers:{get:n=>n==="content-type"?"application/vnd.apple.mpegurl":n==="content-length"&&opts.header?String(bytes.length):null},
       body:{getReader:()=>({read:async()=>{reads++;if(pos===bytes.length)return {done:true};const end=Math.min(pos+4093,bytes.length),value=bytes.subarray(pos,end);pos=end;return {done:false,value}},cancel:()=>{cancels++}})}};
   };
-  const result=await ctx.KLVodRetry.verify(src,undefined,opts.automatic===true);
+  const result=await ctx.KLVodRetry.verify(src,undefined,opts.automatic===true,opts.diagnostic===true);
   assert.equal(result.ok,expected===true);
   if(expected!==true)assert.equal(result.reason,expected);
   return {requests,reads,cancels,result};
@@ -40,8 +40,9 @@ async function run(entries,expected,opts={}){
     const body=movie(hours);
     assert.equal((body.match(/#EXTINF:6\.000,/g)||[]).length,hours*600);
     assert(Buffer.byteLength(body)<limit);
-    const r=await run(new Map([[src,body]]),true);
+    const r=await run(new Map([[src,body]]),true,{diagnostic:true});
     assert.deepEqual(r.requests,[src]);assert.equal(r.cancels,0);
+    assert.equal(r.result.maxDurationSeconds,hours*3600);assert.equal(r.result.maxSegmentCount,hours*600);
     console.log("PASS finite",hours,"hours,",Buffer.byteLength(body),"bytes");
   }
   for(const size of [132019,limit]){
@@ -58,6 +59,19 @@ async function run(entries,expected,opts={}){
     const r=await run(new Map([[src,body]]),true);
     assert.equal(r.result.maxManifestBytes,size);assert.equal(r.result.byteRanges,true);
   }
+  // Metadata is optional and cannot change authorization, including extreme
+  // syntactically valid duration values whose numerical sum is unrepresentable.
+  let short="#EXTM3U\n#EXTINF:2.5,\na.ts\n#EXTINF:3.75,\nb.ts\n#EXT-X-ENDLIST\n";
+  let meta=await run(new Map([[src,short]]),true,{diagnostic:true});
+  assert.equal(meta.result.maxDurationSeconds,6);assert.equal(meta.result.maxSegmentCount,2);
+  assert(!("maxDurationSeconds" in (await run(new Map([[src,short]]),true)).result));
+  let huge=short.replace("2.5","9".repeat(400));
+  meta=await run(new Map([[src,huge]]),true,{diagnostic:true});
+  assert.equal(meta.result.maxDurationSeconds,null);assert.equal(meta.result.maxSegmentCount,2);
+  const rootList="#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=200000\na.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=400000\nb.m3u8\n";
+  meta=await run(new Map([[src,rootList],[root+"a.m3u8",movie(3)],[root+"b.m3u8",movie(4)]]),true,{diagnostic:true});
+  assert.equal(meta.result.maxDurationSeconds,14400);assert.equal(meta.result.maxSegmentCount,2400);
+  assert.deepEqual(meta.requests,[src,root+"a.m3u8",root+"b.m3u8"]);
   // An init range can be declared separately from media byte-ranges.
   let summary=await run(new Map([[src,"#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\",BYTERANGE=\"100@0\"\n#EXTINF:6,\nseg.m4s\n#EXT-X-ENDLIST\n"]]),true);
   assert.equal(summary.result.byteRanges,true);

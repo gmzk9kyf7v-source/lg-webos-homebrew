@@ -220,7 +220,7 @@ lab_extension_matches() {
     target=$1
     [ -d "$target" ] && [ ! -L "$target" ] && [ -f "$target/manifest.json" ] && [ ! -L "$target/manifest.json" ] || return 1
     cmp -s "$D/ext/tvtools/manifest.json" "$target/manifest.json" &&
-      [ -r "$target/worker-lab-0112.js" ] && [ -r "$target/trust-lab.js" ] && [ -r "$target/mutation-lab.js" ] &&
+      [ -r "$target/worker-lab-0113.js" ] && [ -r "$target/trust-lab.js" ] && [ -r "$target/mutation-lab.js" ] &&
       [ -r "$target/lab-health-ui.js" ] && [ -r "$target/lab-config.js" ] && [ -r "$target/lab-home.html" ] || return 1
     for source in "$D/ext/tvtools/"*.js "$D/ext/tvtools/"*.html "$D/ext/tvtools/"*.css; do
         [ -f "$source" ] && [ -f "$target/${source##*/}" ] && [ ! -L "$target/${source##*/}" ] && cmp -s "$source" "$target/${source##*/}" || return 1

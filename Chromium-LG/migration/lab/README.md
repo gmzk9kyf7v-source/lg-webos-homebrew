@@ -1,3 +1,12 @@
+# Epic Live LAB 0.1.13 — contexto comprobado y diagnóstico de duración HLS
+
+- Reintentos VOD (manual/auto) reutilizan la comprobación acotada de medias activas en Shadow DOM abierto y frames. Contexto no verificable: sin recarga, diagnóstico read-only aún independiente.
+- Diagnóstico de solo lectura suma EXTINF y cuenta segmentos por lista ya leída; no descarga segmentos, no certifica reproducción y no modifica límites ni clasificación.
+- TV Tools 3.9.17, motor e identidad intactos; sin cambios de calidad, buffers, flags nativos ni configuración de directo 0.1.12. Launcher solo versión.
+- [Auditoría y puertas de aceptación](AUDITORIA_0.1.13.md). CI solamente; ningún cambio de release o Homebrew. Validación física y película exacta pendientes.
+
+## Historial LAB
+
 # Epic Live LAB 0.1.12 — memoria y estabilidad del directo
 
 - Ajustar límite de pestañas o tiempo de descarga en Directo estable conserva el perfil y su política de recuperación, sin modificar límites de calidad. No reclasifica ajustes guardados anteriormente.

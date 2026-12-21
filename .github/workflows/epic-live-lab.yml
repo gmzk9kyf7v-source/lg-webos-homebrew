@@ -39,6 +39,11 @@ jobs:
           ref: cc992fd64cfea0d98b8234d915922dd74fe464c4
           path: released-lab-0111
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 07cf42654c8fc616c8a6cfb190a406a0a085c671
+          path: candidate-lab-0112
+          persist-credentials: false
       - name: Assert frozen stable source; stage LAB
         run: |
           diff -qr --exclude=dist stable-155/Chromium-LG/khronlive Chromium-LG/khronlive
@@ -53,10 +58,12 @@ jobs:
       - name: Run regression suites and LAB checks
         run: |
           bash Chromium-LG/migration/lab/run-tests.sh Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab" previous-153/Chromium-LG/khronlive previous-154/Chromium-LG/khronlive
-      - name: Compare and test update over released LAB 0.1.11
+      - name: Compare and test updates over published 0.1.11 and candidate 0.1.12
         run: |
           python3 released-lab-0111/Chromium-LG/migration/lab/prepare.py released-lab-0111/Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab-0111"
-          python3 Chromium-LG/migration/lab/test-upgrade-0112.py "$RUNNER_TEMP/epic-lab-0111" "$RUNNER_TEMP/epic-lab"
+          python3 Chromium-LG/migration/lab/test-upgrade-0113.py "$RUNNER_TEMP/epic-lab-0111" "$RUNNER_TEMP/epic-lab"
+          python3 candidate-lab-0112/Chromium-LG/migration/lab/prepare.py candidate-lab-0112/Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab-0112"
+          python3 Chromium-LG/migration/lab/test-upgrade-0113.py "$RUNNER_TEMP/epic-lab-0112" "$RUNNER_TEMP/epic-lab"
       - name: Validate malformed external measurement inputs
         run: python3 Chromium-LG/migration/lab/test-measure-validation.py
       - name: Fetch and verify exact ARM upstream and locale donors
@@ -81,7 +88,7 @@ jobs:
       - name: Upload LAB only (no release, no catalog)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: epic-live-chromium-1.1.38-LAB-0.1.12
+          name: epic-live-chromium-1.1.38-LAB-0.1.13
           path: |
             ${{ runner.temp }}/epic-lab/dist/*.ipk
             ${{ runner.temp }}/epic-lab/dist/*.json
@@ -113,7 +120,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: epic-live-LAB-0.1.12-desktop-evidence
+          name: epic-live-LAB-0.1.13-desktop-evidence
           path: ${{ runner.temp }}/epic-smoke-evidence/*.json
           if-no-files-found: warn
           retention-days: 30

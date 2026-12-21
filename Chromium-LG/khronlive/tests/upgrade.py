@@ -9,15 +9,15 @@ assert 'rm -rf "$S/ext"' not in script and 'rm -rf "$S/ubol"' not in script
 manifest=json.loads((root/'overlay/ext/tvtools/manifest.json').read_text())
 digest=hashlib.sha256(base64.b64decode(manifest['key'])).hexdigest()[:32]
 assert ''.join(chr(ord('a')+int(c,16)) for c in digest)=='ikkplgnegbekkbamfelhaeahnaddgnma'
-assert manifest['background']['service_worker']=='worker-155.js'
+assert manifest['background']['service_worker']=='worker-156.js'
 previous=os.environ.get('KL_PREVIOUS_ROOT')
 if previous:
     previous=Path(previous)
     oldmanifest=json.loads((previous/'overlay/ext/tvtools/manifest.json').read_text())
-    assert oldmanifest['version']=='3.9.4' and oldmanifest['key']==manifest['key']
+    assert oldmanifest['version']=='3.9.5' and oldmanifest['key']==manifest['key']
     assert oldmanifest['permissions']==manifest['permissions'] and oldmanifest['host_permissions']==manifest['host_permissions']
     assert (previous/'overlay/bin/run.sh').read_bytes()==(root/'overlay/bin/run.sh').read_bytes()
-    assert (root/'overlay/ext/tvtools/worker-154.js').read_bytes()==(previous/'overlay/ext/tvtools/worker-154.js').read_bytes()
+    assert (root/'overlay/ext/tvtools/worker-155.js').read_bytes()==(previous/'overlay/ext/tvtools/worker-155.js').read_bytes()
 part=script[script.index('\tEXT=$S/ext/tvtools'):script.index('\t# Free memory for TV Tools')]
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     t=Path(tmp);s=t/'stored';d=t/'package'
@@ -26,30 +26,30 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
     files={p:p.read_bytes() for p in s.rglob('*') if p.is_file()}
     old=s/'ext/tvtools'
     if previous: shutil.copytree(previous/'overlay/ext/tvtools',old)
-    else: old.mkdir();(old/'manifest.json').write_text('{"version":"3.9.4"}')
+    else: old.mkdir();(old/'manifest.json').write_text('{"version":"3.9.5"}')
     (old/'monitor.js').write_text('legacy monitor')
-    (s/'ext/.version').write_text('1.5.4 old')
+    (s/'ext/.version').write_text('1.5.5 old')
     shutil.copytree(root/'overlay/ext/tvtools',d/'ext/tvtools')
-    (d/'appinfo.json').write_text('{"version": "1.5.5"}')
+    (d/'appinfo.json').write_text('{"version": "1.5.6"}')
     for _ in range(2):
         subprocess.run(['sh','-c',part],env={'S':str(s),'D':str(d),'PATH':'/usr/bin:/bin'},check=True)
         assert all(p.read_bytes()==b for p,b in files.items())
-        assert (old/'worker-155.js').is_file()
+        assert (old/'worker-156.js').is_file()
         assert not (old/'monitor.js').exists()
-        assert json.loads((old/'manifest.json').read_text())['version']=='3.9.5'
-        assert (s/'ext/.version').read_text().startswith('1.5.5 ')
+        assert json.loads((old/'manifest.json').read_text())['version']=='3.9.6'
+        assert (s/'ext/.version').read_text().startswith('1.5.6 ')
 # Fault injection: a failed copy/swap retains populated profile and prior extension;
 # an interrupted swap restores/retries the new bundle on restart.
 for mode in ('cp-failure','swap-failure','interrupted-swap'):
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         t=Path(tmp);s=t/'stored';d=t/'package';bin=t/'bin';bin.mkdir()
         old=s/'ext/tvtools';old.mkdir(parents=True)
-        (old/'manifest.json').write_text('{"version":"3.9.4"}')
-        (s/'ext/.version').write_text('1.5.4 old')
+        (old/'manifest.json').write_text('{"version":"3.9.5"}')
+        (s/'ext/.version').write_text('1.5.5 old')
         (s/'profile/Default').mkdir(parents=True);(s/'profile/Default/Bookmarks').write_text('PRESERVE')
         (s/'ext/other').mkdir();(s/'ext/other/sentinel').write_text('KEEP')
         shutil.copytree(root/'overlay/ext/tvtools',d/'ext/tvtools')
-        (d/'appinfo.json').write_text('{"version":"1.5.5"}')
+        (d/'appinfo.json').write_text('{"version":"1.5.6"}')
         if mode=='cp-failure':
             (bin/'cp').write_text('#!/bin/sh\ncase "$*" in *".tvtools-new"*) exit 1;; esac\nexec /bin/cp "$@"\n');(bin/'cp').chmod(0o755)
         elif mode=='swap-failure':
@@ -59,7 +59,7 @@ for mode in ('cp-failure','swap-failure','interrupted-swap'):
         subprocess.run(['sh','-c',part],env={'S':str(s),'D':str(d),'PATH':str(bin)+':/usr/bin:/bin'},check=True)
         assert (s/'profile/Default/Bookmarks').read_text()=='PRESERVE'
         assert (s/'ext/other/sentinel').read_text()=='KEEP'
-        assert json.loads((old/'manifest.json').read_text())['version']==('3.9.5' if mode=='interrupted-swap' else '3.9.4')
+        assert json.loads((old/'manifest.json').read_text())['version']==('3.9.6' if mode=='interrupted-swap' else '3.9.5')
         print('PASS upgrade fault:',mode)
 # Test the actual small-log copy function from run.sh: unchanged files keep their timestamps.
 copy_function=script[script.index('copy_small_if_changed() {'):script.index('\n\t\t  save() {')]

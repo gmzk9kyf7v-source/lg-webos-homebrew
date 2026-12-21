@@ -12,7 +12,7 @@ source=launcher
 launcher=base/'launcher'
 shutil.copytree(source,launcher)
 packages=[]
-for app,version in [('com.local.epicplus.tv','0.6.4'),('com.local.khronlive','1.5.5')]:
+for app,version in [('com.local.epicplus.tv','0.6.4'),('com.local.khronlive','1.5.6')]:
  name=f'{app}_{version}.manifest.json'
  packages.append({'id':app,'manifestUrl':'https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/'+name})
  (base/name).write_text(json.dumps({'id':app,'version':version}))

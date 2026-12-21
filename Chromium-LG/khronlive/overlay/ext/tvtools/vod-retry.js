@@ -4,7 +4,7 @@
 // credentials, media segments, keys, or redirects are introduced.
 var KLVodRetry=(function(){
   var tried=new WeakMap();
-  var MAX_FILES=8,MAX_FILE=131072,MAX_TOTAL=524288,DEADLINE=6000;
+  var MAX_FILES=8,MAX_FILE=262144,MAX_TOTAL=524288,DEADLINE=6000;
   function rangeError(v){
     return !!(v&&v.error&&typeof v.error.message==="string"&&v.error.message.includes("Range requests are not allowed for cross-origin content"));
   }

@@ -1,4 +1,4 @@
-name: Build Epic Live 1.5.5
+name: Build Epic Live 1.5.6
 on:
   push:
     branches: [chromium-lg]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: khronlive-1.5.5
+  group: khronlive-1.5.6
   cancel-in-progress: false
 jobs:
   build:
@@ -31,6 +31,28 @@ jobs:
           ref: 61ac5d935a55574b794db5ea74ecb1f6b17cf41b
           path: previous-154
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9d5995082a9b9dea5ac465654d780d72b9749fe6
+          path: stable-155
+          persist-credentials: false
+      - name: Assert exact runtime delta
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,json
+          old=pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'stable-155/Chromium-LG/khronlive/overlay'
+          new=pathlib.Path('overlay')
+          a={p.relative_to(old):p.read_bytes() for p in old.rglob('*') if p.is_file()}
+          b={p.relative_to(new):p.read_bytes() for p in new.rglob('*') if p.is_file()}
+          ext=pathlib.Path('ext/tvtools')
+          assert b.keys()-a.keys()=={ext/'worker-156.js'} and not a.keys()-b.keys()
+          assert {p for p in a if a[p]!=b[p]}=={ext/'manifest.json',ext/'vod-retry.js'}
+          assert a[ext/'vod-retry.js'].replace(b'MAX_FILE=131072',b'MAX_FILE=262144')==b[ext/'vod-retry.js']
+          oldm=json.loads(a[ext/'manifest.json']);newm=json.loads(b[ext/'manifest.json'])
+          assert {**oldm,'version':'3.9.6','background':{'service_worker':'worker-156.js'}}==newm
+          assert a[ext/'worker-155.js']==b[ext/'worker-156.js']
+          print('PASS: unchanged live, player, startup, buffers, permissions, branding and profile')
+          PY
       - name: Test overlay
         run: |
           for f in overlay/ext/tvtools/*.js; do node --check "$f"; done
@@ -39,6 +61,7 @@ jobs:
           node tests/bridge-100.js
           node tests/refinement-110.js
           node tests/vod-130.js
+          node tests/vod-long.js
           node tests/auto-vod-140.js
           node tests/live.js
           node tests/view.js
@@ -52,7 +75,7 @@ jobs:
           node tests/http-154.js
           node tests/regression-155.js
           node tests/worker-155.js
-          KL_PREVIOUS_ROOT="$GITHUB_WORKSPACE/previous-154/Chromium-LG/khronlive" python3 tests/upgrade.py
+          KL_PREVIOUS_ROOT="$GITHUB_WORKSPACE/stable-155/Chromium-LG/khronlive" python3 tests/upgrade.py
           python3 tests/refinement-150.py
           if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then python3 tests/hls-origin-lab.py --self-test; else echo "FFmpeg unavailable; lab HTTP test not run on this runner"; fi
           sh -n overlay/bin/run.sh
@@ -72,9 +95,34 @@ jobs:
           python3 locale_pack.py original.ipk donor-en-US.pak donor-es.pak overlay/browser/locales/es.pak > dist/locale-info.json
           echo 'c43b53f0a550e04d534a3b48d8f18177f5f7d0640f02b4312442bba92ceb8185  overlay/browser/locales/es.pak' | sha256sum -c
           python3 repack.py original.ipk dist
-      - name: Publish new prerelease
+      - name: Publish authorized 1.5.6 prerelease, verify public package
+        if: contains(github.event.head_commit.message, '[publish-stable-1.5.6]')
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create khronlive-v1.5.5 --target "$GITHUB_SHA" --prerelease --title "Epic Live 1.5.5 / Epic+ TV 0.6.4 — stability refinement" --notes-file README_ES.md dist/com.local.khronlive_1.5.5_arm.ipk dist/build-info.json dist/locale-info.json dist/com.local.epicplus.tv_0.6.4_all.ipk dist/launcher-build-info.json
+          set -euo pipefail
+          cd dist
+          tag=khronlive-v1.5.6
+          package=com.local.khronlive_1.5.6_arm.ipk
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          i=json.loads(pathlib.Path('build-info.json').read_text())
+          p=pathlib.Path('com.local.khronlive_1.5.6_arm.ipk')
+          assert i['id']=='com.local.khronlive' and i['version']=='1.5.6'
+          assert i['architecture']=='arm' and i['upstreamVersion']=='1.1.26' and i['nativeEngineUnchanged'] is True
+          assert i['sha256']==hashlib.sha256(p.read_bytes()).hexdigest() and i['size']==p.stat().st_size
+          PY
+          sha256sum "$package" > SHA256SUMS
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$package" SHA256SUMS build-info.json locale-info.json --target "$GITHUB_SHA" --prerelease --title "Epic Live 1.5.6 — recuperación HLS VOD larga" --notes "Recuperación VOD con manifiestos de hasta 256 KiB; conserva límite total de 512 KiB, CORS y reproducción en directo. Mismo ID, icono azul, perfil y motor ARM 1.1.26. Epic+ TV 0.6.4 no cambia. Pruebas físicas en LG pendientes."
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh release view "$tag" --json isDraft --jq '.isDraft|not')" = true
+          mkdir -p verify
+          curl --fail --location --retry 5 --retry-all-errors --max-time 180 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$package" -o "verify/$package"
+          cp SHA256SUMS verify/
+          (cd verify && sha256sum -c SHA256SUMS)
+          stat -c '%n %s' "$package"
+          cat SHA256SUMS
+          echo "Verified public release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"

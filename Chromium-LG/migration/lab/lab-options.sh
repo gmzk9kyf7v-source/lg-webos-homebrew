@@ -1,22 +1,59 @@
 # Only sourced by Epic Live LAB; no command is evaluated from media.opts.
+lab_load_options() {
+    # cnrun's native parser reads at most 255 bytes. Disable all LAB opt-ins
+    # rather than disagree with it over a truncated or unreadable file.
+    LAB_OPTIONS= LAB_OPTIONS_VALID=1
+    [ -e "$T/media.opts" ] || return 0
+    [ -f "$T/media.opts" ] && [ -r "$T/media.opts" ] || { LAB_OPTIONS_VALID=0; return 0; }
+    size=$(LC_ALL=C head -c 256 "$T/media.opts" 2>/dev/null | wc -c)
+    case "$size" in ''|*[!0-9[:space:]]*) LAB_OPTIONS_VALID=0; return 0;; esac
+    [ "$size" -le 255 ] 2>/dev/null || { LAB_OPTIONS_VALID=0; return 0; }
+    # Preserve the last newline while measuring byte length; reject embedded NUL
+    # or a concurrent change in file length rather than accepting a new option.
+    raw=$(LC_ALL=C head -c 256 "$T/media.opts" 2>/dev/null; printf '.')
+    raw=${raw%.}
+    actual=$(printf '%s' "$raw" | LC_ALL=C wc -c)
+    [ "$actual" -eq "$size" ] 2>/dev/null || { LAB_OPTIONS_VALID=0; return 0; }
+    LAB_OPTIONS=$raw
+}
 lab_option() {
-    # Last exact value wins; a malformed line does not become a shell argument.
-    sed -n "s/^$1=\\($2\\)$/\\1/p" "$T/media.opts" 2>/dev/null | tail -n 1
+    [ "${LAB_OPTIONS_VALID:-0}" = 1 ] || return 0
+    # Conflicting or malformed repeated values are ambiguous; fail closed.
+    values=$(printf '%s\n' "$LAB_OPTIONS" | sed -n "s/^$1=//p" | LC_ALL=C sort -u)
+    [ -n "$values" ] || return 0
+    case "$values" in *'
+'*) return 0;; esac
+    printf '%s\n' "$values" | sed -n "s/^\\($2\\)$/\\1/p"
 }
 lab_rank() { case "$1" in full) echo 0;; medium) echo 1;; saver) echo 2;; *) echo -1;; esac; }
 lab_name() { case "$1" in 0) echo full;; 1) echo medium;; 2) echo saver;; *) echo legacy;; esac; }
 lab_need() { case "$1" in 0) echo 300;; 1) echo 220;; *) echo 0;; esac; }
 lab_state() { sed -n "s/^$1=//p" "$S/lab-memprofile" 2>/dev/null | head -n 1; }
+lab_save_state() {
+    state=$(printf 'mode=%s\nlevel=%s\nlow=%s\nreset=%s\ntotal=%s' "$1" "$2" "$3" "$4" "$5")
+    [ "$(cat "$S/lab-memprofile" 2>/dev/null)" = "$state" ] && return 0
+    (umask 077; printf '%s\n' "$state" > "$S/lab-memprofile.tmp.$$") &&
+        mv -f "$S/lab-memprofile.tmp.$$" "$S/lab-memprofile" || {
+            rm -f "$S/lab-memprofile.tmp.$$"; return 1;
+        }
+}
 lab_profile() {
     LAB_PROFILE=legacy LAB_REASON=baseline
     LAB_REQUEST=$(lab_option memprofile 'legacy\|auto\|full\|medium\|saver')
     case "$LAB_REQUEST" in
-      full|medium|saver) LAB_PROFILE=$LAB_REQUEST LAB_REASON=manual; return;;
+      full|medium|saver)
+        LAB_PROFILE=$LAB_REQUEST LAB_REASON=manual
+        lab_save_state manual "$LAB_PROFILE" 0 '' '' || LAB_REASON=manual-state-write-failed
+        return;;
       auto) ;;
-      *) return;;
+      *)
+        # Preserve state on invalid input. An explicit return to legacy resets
+        # Auto on the next entry; no write on an untouched default profile.
+        if [ "$LAB_REQUEST" = legacy ] || { [ "${LAB_OPTIONS_VALID:-0}" = 1 ] && [ -f "$S/lab-memprofile" ] && ! printf '%s\n' "$LAB_OPTIONS" | grep -q '^memprofile='; }; then
+            [ ! -f "$S/lab-memprofile" ] || lab_save_state legacy legacy 0 '' '' || LAB_REASON=legacy-state-write-failed
+        fi
+        return;;
     esac
-    # available_mb is the stable validated sampler. Do not select or persist a
-    # new memory profile on incomplete input; preserve the legacy policy.
     if ! available_mb "$1"; then LAB_REASON=invalid-memory; return; fi
     LAB_TOTAL=$((total / 1024)); LAB_FREE=$a
     base=2
@@ -26,11 +63,13 @@ lab_profile() {
     low=$(lab_state low); [ "$low" = 1 ] || low=0
     reset=$(lab_state reset)
     req=$(lab_option memreset '[0-9a-f]\{32\}')
-    if [ "$level" -lt "$base" ] || { [ -n "$req" ] && [ "$req" != "$reset" ]; }; then
+    case "$reset" in *[!0-9a-f]*) reset=;; esac
+    [ "${#reset}" = 32 ] || reset=
+    if [ "$(lab_state mode)" != auto ] || [ "$(lab_state total)" != "$LAB_TOTAL" ] ||
+       [ "$level" -lt "$base" ] || { [ -n "$req" ] && [ "$req" != "$reset" ]; }; then
         level=$base; low=0
     fi
     [ -z "$req" ] || reset=$req
-    case "$reset" in *[!0-9a-f]*) reset=;; esac
     if [ "${CN_LOADER_RETRY:-}" != 1 ]; then
         if [ "$level" -lt 2 ] && [ "$LAB_FREE" -lt "$(lab_need "$level")" ]; then
             if [ "$low" = 1 ]; then level=$((level + 1)); low=0; else low=1; fi
@@ -39,50 +78,78 @@ lab_profile() {
         fi
     fi
     LAB_PROFILE=$(lab_name "$level"); LAB_REASON=auto
-    # Consume reset and advance level in a single rename. No write when unchanged.
-    state=$(printf 'level=%s\nlow=%s\nreset=%s' "$LAB_PROFILE" "$low" "$reset")
-    if [ "$(cat "$S/lab-memprofile" 2>/dev/null)" != "$state" ]; then
-        (umask 077; printf '%s\n' "$state" > "$S/lab-memprofile.tmp") &&
-            mv -f "$S/lab-memprofile.tmp" "$S/lab-memprofile" || :
-    fi
+    lab_save_state auto "$LAB_PROFILE" "$low" "$reset" "$LAB_TOTAL" || {
+        LAB_PROFILE=legacy LAB_REASON=auto-state-write-failed
+    }
 }
 lab_hdr() {
     CN_TV_HDR=0
-    # No force-on with unknown TV support. Cached capability is not trusted.
+    # Recognize the complete, successful, single-key config response; reject
+    # unrelated/nested/duplicate keys, errors, incomplete JSON and stale files.
+    # Other valid response shapes conservatively remain SDR pending LG testing.
+    reply=${LAB_HDR_REPLY:-}
     if [ "$(lab_option hdr 'on\|off')" = on ] && [ "${CN_MEDIA_HDR:-}" = 1 ] &&
-       [ "${CN_NDL_API:-}" = new ] &&
-       grep -q '"tv.model.supportHDR"[[:space:]]*:[[:space:]]*true[[:space:]]*[,}]' "$T/hdr.reply" 2>/dev/null &&
-       grep -q '"returnValue"[[:space:]]*:[[:space:]]*true[[:space:]]*[,}]' "$T/hdr.reply" 2>/dev/null; then
-        CN_TV_HDR=1
+       [ "${CN_NDL_API:-}" = new ] && [ -n "$reply" ] && [ -f "$reply" ]; then
+        size=$(LC_ALL=C head -c 2049 "$reply" | wc -c)
+        if [ "$size" -le 2048 ] 2>/dev/null; then
+            ws='[[:space:]]*'
+            cap='"configs"'$ws':'$ws'\{'$ws'"tv\.model\.supportHDR"'$ws':'$ws'true'$ws'\}'
+            ok='"returnValue"'$ws':'$ws'true'
+            if LC_ALL=C tr '\n\r\t' '   ' < "$reply" | grep -Eq "^$ws\{$ws($ok$ws,$ws$cap|$cap$ws,$ws$ok)$ws\}$ws\$"; then
+                CN_TV_HDR=1
+            fi
+        fi
     fi
     export CN_TV_HDR
 }
 lab_audio() {
-    # Only remove newly advertised Dolby formats, never advertise a decoder
-    # that the native launcher did not supply. Explicit opt-in for A/B tests.
-    [ "$(lab_option dolby 'on\|off')" != on ] || return 0
-    if [ -n "${CN_MEDIA_ES_AUDIO:-}" ]; then
-        audio=
-        oldifs=$IFS; IFS=,
-        for codec in $CN_MEDIA_ES_AUDIO; do
-            case "$codec" in aac|opus) audio=${audio:+$audio,}$codec;; esac
-        done
-        IFS=$oldifs
-        CN_MEDIA_ES_AUDIO=$audio
-        export CN_MEDIA_ES_AUDIO
-    fi
+    # Only the native launcher's exact list may advertise new Dolby codecs.
+    [ "$(lab_option dolby 'on\|off')" = on ] && [ "${CN_NDL_API:-}" = new ] || {
+        if [ -n "${CN_MEDIA_ES_AUDIO:-}" ]; then
+            audio=
+            case ",$CN_MEDIA_ES_AUDIO," in *,aac,*) audio=aac;; esac
+            case ",$CN_MEDIA_ES_AUDIO," in *,opus,*) audio=${audio:+$audio,}opus;; esac
+            CN_MEDIA_ES_AUDIO=$audio
+            export CN_MEDIA_ES_AUDIO
+        fi
+    }
 }
 lab_native_options() {
-    # The 1.1.38 filtered alarm ignores Epic's richer and timestamped samples
-    # and conflicts with recovery hysteresis. Never expose it in this phase.
+    # 0080 cannot safely filter Epic's rich/stale pressure samples.
     unset CN_TVTOOLS_MEMORY CN_WEBOS_NAV_RECLAIM
     LAB_STORAGE= LAB_NTP_OFF=
     [ "$(lab_option storage 'separate\|in-process')" != in-process ] || LAB_STORAGE=--webos-in-process-storage
     [ "$(lab_option navtrim 'on\|off')" != on ] || export CN_WEBOS_NAV_RECLAIM=1
-    [ "$(lab_option cachetrim 'legacy\|saver')" != saver ] || export CN_MEM_PURGE_MB=250
+    # Preserve explicit native pressure-disable test override; never re-enable
+    # a timed purge when the original setting disabled it.
+    if [ "$(lab_option cachetrim 'legacy\|saver')" = saver ] && [ "${CN_MEM_PURGE_MB:-}" != 1 ] && [ "${CN_MEM_CRITICAL_MB:-}" != 1 ]; then
+        export CN_MEM_PURGE_MB=250
+    fi
     case "$(lab_option newtab 'classic\|lite')" in
         lite) LAB_NTP_OFF=,NtpOneGoogleBar,NtpFooter;;
+        classic) ;;
+        *) if ! printf '%s\n' "${LAB_OPTIONS:-}" | grep -q '^newtab='; then
+               case "${LAB_PROFILE:-legacy}" in medium|saver) LAB_NTP_OFF=,NtpOneGoogleBar,NtpFooter;; esac
+           fi;;
     esac
     lab_hdr
     lab_audio
+}
+lab_require_extension() {
+    # Never boot LAB with an unrefreshable/read-only or incomplete extension.
+    [ "$EXT" = "$S/ext/tvtools" ] &&
+      [ "$(cat "$S/ext/.version" 2>/dev/null)" = "$V $X" ] &&
+      cmp -s "$D/ext/tvtools/manifest.json" "$EXT/manifest.json" &&
+      [ -r "$EXT/manifest.json" ] && [ -r "$EXT/worker-lab-011.js" ] &&
+      [ -r "$EXT/page.js" ] && [ -r "$EXT/bridge.js" ] &&
+      (umask 077; : > "$EXT/.lab-writable.$$") &&
+      rm -f "$EXT/.lab-writable.$$"
+}
+lab_write_hw() {
+    # Publish a complete snapshot before Chrome starts, never a partial file.
+    [ "$(cat "$EXT/hw.json" 2>/dev/null)" = "$1" ] && return 0
+    (umask 077; printf '%s\n' "$1" > "$EXT/.hw.lab.$$") &&
+      mv -f "$EXT/.hw.lab.$$" "$EXT/hw.json" || {
+        rm -f "$EXT/.hw.lab.$$"; return 1;
+      }
 }

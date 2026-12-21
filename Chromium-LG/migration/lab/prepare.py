@@ -4,7 +4,7 @@ import argparse, json, shutil
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 LAB='com.local.khronlive.lab'
-VERSION='0.1.0'
+VERSION='0.1.1'
 SHA='4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29'
 def change(s,old,new):
     assert s.count(old)==1, f'Unexpected stable baseline: {old[:120]} ({s.count(old)})'
@@ -18,13 +18,40 @@ def prepare(base,dest):
     start=s.index('# New app id (0.0.67)')
     end=s.index('\nif [ -x "$B/chrome" ]; then',start)
     s=s[:start]+'# LAB: never import or export any other application profile.\nMOVED_URL=\n'+s[end:]
-    s=change(s,'# one-time move of a profile made by older versions in /tmp','''# Only query HDR on explicit request; this file is per-LAB start.
-rm -f "$T/hdr.reply"
-if [ "$(lab_option hdr 'on\\|off')" = on ] && [ "${CN_MEDIA_HDR:-}" = 1 ]; then
-    ( sleep 3 | luna-send-pub -n 1 -w 2500 luna://com.webos.service.config/getConfigs \\
-        '{"configNames":["tv.model.supportHDR"]}' > "$T/hdr.reply" 2>&1 ) </dev/null >/dev/null 2>&1 &
+    s=change(s,'# one-time move of a profile made by older versions in /tmp','''# Freeze experimental options once per startup, matching cnrun's 255-byte limit.
+lab_load_options
+# Unique current-start filename; publish only a completed successful reply.
+rm -f "$T"/hdr.reply.*
+LAB_HDR_REPLY="$T/hdr.reply.$$"
+if [ "$(lab_option hdr 'on\\|off')" = on ] && [ "${CN_MEDIA_HDR:-}" = 1 ] && [ "${CN_NDL_API:-}" = new ]; then
+    ( if sleep 3 | luna-send-pub -n 1 -w 2500 luna://com.webos.service.config/getConfigs \
+        '{"configNames":["tv.model.supportHDR"]}' > "$LAB_HDR_REPLY.pending" 2>&1; then
+          mv -f "$LAB_HDR_REPLY.pending" "$LAB_HDR_REPLY"
+      else
+          rm -f "$LAB_HDR_REPLY.pending"
+      fi ) </dev/null >/dev/null 2>&1 &
 fi
 # one-time move of a profile made by older versions in /tmp''')
+    # Preserve the packaged flags, never allow a temporary flag or caller to
+    # redirect the independent LAB profile or load arbitrary extensions.
+    s=change(s,'"$D/browser.flags" "$T/browser.flags"','"$D/browser.flags"')
+    s=change(s,'$EXTRA "$@" ${URL:+"$URL"}','$EXTRA ${URL:+"$URL"}')
+    s=change(s,'\t[ -n "$URL" ] || URL=$MOVED_URL','''	# A single direct URL is also accepted; never forward caller flags.
+	if [ -z "$URL" ]; then
+		case "$1" in http://*|https://*) URL=$1 ;; esac
+	fi
+	[ -n "$URL" ] || URL=$MOVED_URL''')
+    s=change(s,'\t# Free memory for TV Tools','''	if ! lab_require_extension; then
+		echo "LAB: extension copy failed; profile preserved" > "$T/start-check.log"
+		exit 78
+	fi
+	# Free memory for TV Tools''')
+    s=change(s,'ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null',
+        'ln -sf "$T/mem.json" "$EXT/mem.json" 2>/dev/null || { echo "LAB: memory sample link failed" > "$T/start-check.log"; exit 78; }')
+    s=change(s,'[ "$(cat "$EXT/hw.json" 2>/dev/null)" = "$HWJ" ] || echo "$HWJ" > "$EXT/hw.json" 2>/dev/null',
+        'lab_write_hw "$HWJ" || { echo "LAB: unable to publish hardware flags" > "$T/start-check.log"; exit 78; }')
+    s=change(s,'''echo '{"hardware": false, "h264": true}' > "$EXT/hw.json"''',
+        '''lab_write_hw "{\\"hardware\\": false, \\"h264\\": true, \\"lowmem\\": $LOWMEM, \\"freeMB\\": $FREE}"''')
     s=change(s,'\t# Locale pack matches', '''\t# LAB: retain the existing Lite and page-policy semantics by default.
 \tlab_profile /proc/meminfo
 \tif [ "$LAB_PROFILE" = saver ] && [ "$LITE_SET" = auto ]; then
@@ -38,6 +65,22 @@ fi
     s=change(s,'AimEnabled,AllowAiModeMatches,OmniboxMiaZPS$OMNI_OFF', 'AimEnabled,AllowAiModeMatches,OmniboxMiaZPS$LAB_NTP_OFF$OMNI_OFF')
     run.write_text(s)
     shutil.copyfile(HERE/'lab-options.sh',dest/'overlay/bin/lab-options.sh')
+    ext=dest/'overlay/ext/tvtools'
+    bg=ext/'bg.js';s=bg.read_text()
+    a=s.index('fetch(chrome.runtime.getURL("hw.json"))')
+    b=s.index('// USER AGENT',a)
+    s=s[:a]+(HERE/'hardware-loader.js').read_text()+'\n'+s[b:]
+    bg.write_text(s)
+    settings=ext/'settings.js';s=settings.read_text()
+    s=change(s,'hardware:r.hardware!==false','hardware:r.hardware===true&&typeof r.hwH264==="boolean"')
+    settings.write_text(s)
+    manifest=ext/'manifest.json';m=json.loads(manifest.read_text())
+    m['version']='3.9.6';m['background']['service_worker']='worker-lab-011.js'
+    manifest.write_text(json.dumps(m,indent=2,ensure_ascii=True)+'\n')
+    (ext/'worker-lab-011.js').write_text('"use strict";\nimportScripts("bg.js");\n')
+    # Only update the exact version assertion; the historic tests keep all
+    # behavioral assertions and no relaxation of the playback coverage.
+    test=dest/'tests/refinement-150.py';test.write_text(change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.6'"))
     r=dest/'repack.py';s=r.read_text()
     for old,new in [
         ("NEW='com.local.khronlive'",f"NEW='{LAB}'"),
@@ -48,7 +91,7 @@ fi
         ("appinfo['title']=='Epic Live'", "appinfo['title']=='Epic Live LAB'"),
         ("Version: 1.1.26", "Version: 1.1.38"),
         ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.38'"),
-        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh'}"),
+        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-011.js'}"),
         ("b=s.encode()\n        return m,b","assert 'Package: '+NEW+'\\n' in s and 'Version: '+VERSION+'\\n' in s and 'Architecture: arm\\n' in s,s\n            b=s.encode()\n        return m,b"),
     ]:
         if old=="title='Epic Live'":
@@ -87,11 +130,11 @@ fi
     s=s[:a]+s[b:]
     # XHR must never be reached. Throw if LAB attempts a stable lookup.
     # Inspect harness separately: the mock is not used by the adapted assertions.
-    s=s.replace("com.local.khronlive","com.local.khronlive.lab").replace("<span>0.6.4</span>","<span>0.1.0</span>")
+    s=s.replace("com.local.khronlive","com.local.khronlive.lab").replace("<span>0.6.4</span>","<span>0.1.1</span>")
     a=s.index("h.key(403);h.els.net.onclick();");b=s.index("h=boot();delete h.ctx.window.PalmServiceBridge",a)
     s=s[:a]+"""h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/catálogo estable no consultado/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');assert.equal(h.calls[0].body.id,'com.local.khronlive.lab');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Versión experimental 0\\.1\\.0/);
+h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Versión experimental 0\\.1\\.1/);
 """+s[b:]
     a=s.index("h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/versión instalada");b=s.index("\n",a)
     s=s[:a]+s[b:]

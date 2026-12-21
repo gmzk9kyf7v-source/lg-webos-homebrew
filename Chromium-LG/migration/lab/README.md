@@ -1,4 +1,4 @@
-# Epic Live LAB 0.1.0 — primera integración de Chromium 1.1.38
+# Epic Live LAB 0.1.1 — auditoría y refuerzo de Chromium 1.1.38
 
 **Experimental, no distribuido por Homebrew Channel.** Solo rama
 `epic-live-chromium-migration`; el árbol heredado de 1.5.5 se mantiene
@@ -9,12 +9,10 @@ modifica releases, manifiestos, catálogo ni ramas estables.
   c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba). Empaquetador valida cada
   archivo nativo conservado y cada archivo de nuestra extensión.
 - IPK navegador `com.local.khronlive.lab`; companion
-  `com.local.epicplus.tv.lab`. Ambos 0.1.0. No cruzan perfiles,
+  `com.local.epicplus.tv.lab`. Ambos 0.1.1. No cruzan perfiles,
   temporales, caché, extensiones ni datos persistentes de Epic Live.
   El bloque de traspaso entre IDs de upstream se ha retirado.
-- Conserva sin modificaciones todos los scripts de TV Tools 3.9.5
-  incluidos los de HLS, VOD, DNR, UA por sitio, puntero, ahorro,
-  protecciones de pestañas y diagnóstico. No elimina ni desactiva
+- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.6 cambia exclusivamente el lector de hardware, la política inicial ante capacidad desconocida y el worker/manifest de actualización; permisos y clave conservados. No elimina ni desactiva
   globalmente CORS, aislamiento o validaciones para reproducir.
 - La extensión bloqueadora, si se necesita en el portal, debe volver a
   instalarse/configurarse en el perfil LAB; no se copia automáticamente.
@@ -22,23 +20,22 @@ modifica releases, manifiestos, catálogo ni ramas estables.
 
 ## Controles de prueba (no son ajustes de la versión estable)
 
-En Developer Mode, antes de iniciar LAB, escribir las opciones deseadas
+En Developer Mode, con LAB cerrado, antes de iniciar LAB, escribir las opciones deseadas
 como líneas exactas de `/tmp/com.local.khronlive.lab/media.opts` y
 reiniciar LAB. Sin opciones se conserva la política de 1.5.5; el
 motor nativo distinto requiere validar reproducción de nuevo.
-La carpeta temporal puede perderse tras reinicio. No tocar las rutas
-de producción. Conserva las opciones de diagnóstico preexistentes.
+La carpeta temporal puede perderse tras reinicio. No tocar las rutas de producción. Las opciones LAB se leen una vez; el archivo debe tener como máximo 255 bytes y no contener valores contradictorios. Las opciones de diagnóstico preexistentes en media.opts se conservan; el archivo browser.flags temporal y los argumentos CLI arbitrarios ya no se reenvían para impedir que redirijan el perfil. Se acepta el target HTTP(S) y fullscreen del lanzador.
 
 | Opción | Por defecto | Experimento |
 |---|---|---|
-| memprofile=legacy/auto/full/medium/saver | legacy (Lite antiguo) | Auto empieza por RAM total válida (1700/1000 MiB); baja un nivel tras dos arranques con RAM insuficiente, sin contar reintento de cnrun. Saver activa Lite solo si no existe una selección explícita. Los perfiles no alteran límites de vídeo ni buffers. |
+| memprofile=legacy/auto/full/medium/saver | legacy (Lite antiguo) | Auto empieza por RAM total válida (1700/1000 MiB); baja un nivel tras dos arranques con RAM insuficiente, sin contar reintento de cnrun. Reinicia cálculo al volver desde perfil manual/legacy o cambiar RAM total; si falla persistencia se usa legacy. Medium y Saver aligeran componentes NTP; Saver activa Lite solo si no existe una selección explícita. Los perfiles no alteran límites de vídeo ni buffers. |
 | memreset=32 caracteres hexadecimales | sin reset | Cambiar ID reinicia decisión Auto, consumo atómico. |
 | storage=separate/in-process | separate | Almacenamiento en proceso del navegador; medir bloqueo del hilo IO y persistencia. |
 | navtrim=off/on | off | Recuperación nativa diferida de heap al navegar; comprobar páginas con iframes y vídeo. |
-| cachetrim=legacy/saver | legacy | Purga a 250 MiB; verificar ausencia de pausas. |
-| hdr=off/on | no anuncio HDR | Solo HDR si NDL nuevo y la consulta de capacidades devuelve soporte real; si respuesta tardía/ausente, SDR. |
+| cachetrim=legacy/saver | legacy | Purga a 250 MiB; nunca anula mempressure=off; verificar ausencia de pausas. |
+| hdr=off/on | no anuncio HDR | Solo HDR si NDL nuevo y la consulta de capacidades devuelve una respuesta completa y válida del mismo arranque; si tardía, incompleta, ambigua, distinta de forma reconocida o ausente, SDR. |
 | dolby=off/on | no nuevos códecs Dolby anunciados | Respeta capacidades AAC/Opus existentes; opt-in AC3/EAC3 si cnrun los anuncia. No demuestra decodificación real. |
-| newtab=classic/lite | classic | Opción lite desactiva componentes pesados de NTP nativo; no sustituye la página ni amplía permisos. |
+| newtab=classic/lite | classic | Opción lite desactiva componentes pesados de NTP nativo (por defecto en Medium/Saver); classic prevalece si se selecciona. No sustituye la página ni amplía permisos. |
 
 No habilitamos el filtro de alarma 0080: el JSON rico de Epic puede
 superar 128 bytes, una muestra obsoleta puede bloquear el despertar, y
@@ -48,6 +45,12 @@ RAM haya vuelto a valores normales. Se conserva la alarma clásica de
 upstream, NTP completo con sitios frecuentes/favicon y una interfaz
 para los perfiles requieren una fase separada; no deben importar el
 descarte directo ni ampliar permisos de forma silenciosa.
+
+## Segunda revisión: cambios y límites
+
+La extensión se verifica tras la copia (marcador de paquete, manifiesto, worker, scripts y capacidad de escritura); si falla se detiene LAB con diagnóstico, sin tocar el perfil anterior. Se comprueba el enlace de RAM y se escribe hw.json de forma atómica; la pérdida del decoder conserva el estado Lite. La lectura del worker tiene deadline de 1.5 s y no autoriza hardware con datos ausentes, ambiguos o vencidos por timeout. Esto puede limitar temporalmente un inicio a un perfil conservador si el hardware no se confirma.
+
+Consulta [AUDITORIA_0.1.1.md](AUDITORIA_0.1.1.md) para hallazgos, riesgos restantes y criterios de aceptación.
 
 ## Criterios de validación
 

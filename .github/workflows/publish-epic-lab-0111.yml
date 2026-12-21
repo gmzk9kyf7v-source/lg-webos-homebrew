@@ -1,0 +1,123 @@
+name: Publish verified Epic TV LAB 0.1.11 (authorized)
+on:
+  push:
+    branches: [epic-live-chromium-migration]
+    paths:
+      - '.github/workflows/publish-epic-lab-0111.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: epic-lab-publish-0111
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/epic-live-chromium-migration' && contains(github.event.head_commit.message, '[publish-lab-0.1.11]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: cc992fd64cfea0d98b8234d915922dd74fe464c4
+      BUILD_RUN: '50878560529'
+      ARTIFACT_ID: '17471536592'
+      ARTIFACT_NAME: epic-live-chromium-1.1.38-LAB-0.1.11
+      TAG: epic-lab-v0.1.11
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: cc992fd64cfea0d98b8234d915922dd74fe464c4
+          persist-credentials: false
+      - name: Require exact green build and non-expired artifact
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" > "$RUNNER_TEMP/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN/jobs" > "$RUNNER_TEMP/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" > "$RUNNER_TEMP/artifact.json"
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          r=json.loads((p/'run.json').read_text())
+          assert r['head_sha']==os.environ['SOURCE_SHA'] and r['conclusion']=='success' and r['event']=='push'
+          jobs=json.loads((p/'jobs.json').read_text())['jobs']
+          assert {j['name']:j['conclusion'] for j in jobs}=={'verify-and-build':'success','desktop-integration':'success'}
+          a=json.loads((p/'artifact.json').read_text())
+          assert a['id']==int(os.environ['ARTIFACT_ID']) and a['name']==os.environ['ARTIFACT_NAME'] and a['expired'] is False
+          assert a['size_in_bytes']==117474346 and a['digest']=='sha256:7987c840e0984f381acf8e87b777c12795e96ca9bfc66ee2f2c0bc2800f59c24'
+          assert a['workflow_run']['id']==int(os.environ['BUILD_RUN']) and a['workflow_run']['head_sha']==os.environ['SOURCE_SHA']
+          print('PASS exact source, CI jobs and original artifact digest')
+          PY
+      - name: Verify the exact tested ARM and launcher packages, IDs, icons, source and update identity
+        run: |
+          set -euo pipefail
+          python3 Chromium-LG/migration/lab/prepare.py Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab-source"
+          d="$RUNNER_TEMP/lab-release"; mkdir -p "$d"
+          gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir "$d"
+          cd "$d"
+          sha256sum -c SHA256SUMS
+          echo 'a13115e49b4cb8d1b8216916103708e0360a00f6a6a3e390e53f55555134240b  com.local.khronlive.lab_0.1.11_arm.ipk' | sha256sum -c
+          echo '29b466cc821672a81649d1d1f76a2cf8cf2e8366439c8c754b21ae671a1a5766  com.local.epicplus.tv.lab_0.1.11_all.ipk' | sha256sum -c
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess,tarfile,tempfile,io
+          stage=pathlib.Path(os.environ['RUNNER_TEMP'],'epic-lab-source')
+          i=json.loads(pathlib.Path('build-info.json').read_text())
+          assert i['id']=='com.local.khronlive.lab' and i['version']=='0.1.11' and i['architecture']=='arm'
+          assert i['upstreamVersion']=='1.1.38' and i['nativeEngineUnchanged'] is True
+          assert i['sha256']=='a13115e49b4cb8d1b8216916103708e0360a00f6a6a3e390e53f55555134240b' and i['size']==118654586
+          for app,kind,arch,size,source in (
+              ('com.local.khronlive.lab','native','arm',118654586,stage/'overlay'),
+              ('com.local.epicplus.tv.lab','web','all',9106,stage/'launcher')):
+              pkg=pathlib.Path(app+'_0.1.11_'+arch+'.ipk')
+              assert pkg.stat().st_size==size
+              assert subprocess.check_output(['ar','t',str(pkg)]).decode().splitlines()==['debian-binary','control.tar.gz','data.tar.gz']
+              with tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['ar','p',str(pkg),'control.tar.gz'])),mode='r:gz') as f:
+                  text=f.extractfile('control').read().decode()
+                  assert 'Package: '+app+'\n' in text and 'Version: 0.1.11\n' in text and 'Architecture: '+arch+'\n' in text
+              with tempfile.TemporaryFile() as raw:
+                  subprocess.run(['ar','p',str(pkg),'data.tar.gz'],stdout=raw,check=True)
+                  raw.seek(0)
+                  with tarfile.open(fileobj=raw,mode='r:gz') as f:
+                      prefix='usr/palm/applications/'+app+'/'
+                      appinfo=json.load(f.extractfile(prefix+'appinfo.json'))
+                      info=json.load(f.extractfile('usr/palm/packages/'+app+'/packageinfo.json'))
+                      assert appinfo['id']==info['id']==app and appinfo['version']==info['version']=='0.1.11' and appinfo['type']==kind
+                      assert f.extractfile(prefix+'icon.png').read()==(source/'icon.png').read_bytes()
+                      assert f.extractfile(prefix+'largeIcon.png').read()==(source/'largeIcon.png').read_bytes()
+                      assert all('/com.local.khronlive/' not in n and '/com.local.epicplus.tv/' not in n for n in f.getnames())
+                      if kind=='native':
+                          assert appinfo['title']=='Epic Live LAB' and appinfo['iconColor']=='#000000'
+                          assert f.extractfile(prefix+'bin/run.sh').read()==(source/'bin/run.sh').read_bytes()
+                          for name in ('manifest.json','worker-lab-0111.js','vod-retry.js','auto-vod.js','bridge.js','diagnostics.js','popup.html'):
+                              assert f.extractfile(prefix+'ext/tvtools/'+name).read()==(source/'ext/tvtools'/name).read_bytes()
+                          manifest=json.loads(f.extractfile(prefix+'ext/tvtools/manifest.json').read())
+                          assert manifest['version']=='3.9.15' and manifest['background']['service_worker']=='worker-lab-0111.js'
+                          assert '--user-data-dir="$S/profile"' in (source/'bin/run.sh').read_text()
+                      else:
+                          assert appinfo['title']=='Epic+ TV LAB' and b"browser='com.local.khronlive.lab'" in f.extractfile(prefix+'app.js').read()
+                      print('Verified exact test package',app,'0.1.11',size)
+          PY
+      - name: Create authorized prerelease from the original tested source
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/lab-release"
+          browser=com.local.khronlive.lab_0.1.11_arm.ipk
+          launcher=com.local.epicplus.tv.lab_0.1.11_all.ipk
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" "$browser" "$launcher" SHA256SUMS build-info.json locale-info.json \
+              --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --prerelease \
+              --title 'Epic TV LAB 0.1.11 (experimental, iconos negros)' \
+              --notes 'Paquetes exactos del CI aprobado 50878560529. Mitiga el reintento automático de manifiestos largos: diagnóstico sin modificar el vídeo, prueba manual acotada; mantiene CORS, reproducción en directo, motor 1.1.38, perfiles e IDs LAB. El problema CORS del título concreto y la reproducción prolongada en LG siguen pendientes. Epic Live azul no cambia.'
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$SOURCE_SHA"
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft|not)')" = true
+          mkdir -p verify
+          for package in "$browser" "$launcher"; do
+            curl --fail --location --retry 5 --retry-all-errors --max-time 180 "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$package" -o "verify/$package"
+          done
+          cp SHA256SUMS verify/
+          (cd verify && sha256sum -c SHA256SUMS)
+          stat -c '%n %s' "$browser" "$launcher"
+          cat SHA256SUMS
+          echo "Verified public LAB release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"

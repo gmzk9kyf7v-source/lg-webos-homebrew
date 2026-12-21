@@ -13,8 +13,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/benchmark-browsers
-      NODE_PATH: ${{ runner.temp }}/benchmark-deps/node_modules
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -33,10 +31,14 @@ jobs:
           SHA
       - name: Provision Chromium desktop
         run: |
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/benchmark-browsers"
+          export NODE_PATH="$RUNNER_TEMP/benchmark-deps/node_modules"
           npm install --prefix "$RUNNER_TEMP/benchmark-deps" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.58.2
           node "$NODE_PATH/playwright/cli.js" install chromium
       - name: Compare packaged engines and run paired localhost playback
         run: |
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/benchmark-browsers"
+          export NODE_PATH="$RUNNER_TEMP/benchmark-deps/node_modules"
           python3 -B Chromium-LG/migration/validation/compare-ipks-0115.py "$RUNNER_TEMP/actual-ipks" "$RUNNER_TEMP/bench-evidence"
           node Chromium-LG/migration/validation/compare-desktop-0115.js "$RUNNER_TEMP/bench-evidence"
       - name: Upload versioned comparison evidence

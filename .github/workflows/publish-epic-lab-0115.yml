@@ -18,6 +18,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       SOURCE_SHA: 2bf81a6681f79faa9a0beaa7383a9d5742180ce5
+      RELEASE_SOURCE_SHA: 16d72df9ea8704087d577476ba5bc575907912b6
       BUILD_RUN: '50924222503'
       CHECK_RUN: '50924407085'
       CHECK_SHA: ab2527951ed6011efafc8747913a4b5566758224
@@ -32,6 +33,11 @@ jobs:
             jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .conclusion == "success"'
           gh api "repos/$GH_REPO/actions/runs/$CHECK_RUN" |
             jq -e --arg sha "$CHECK_SHA" '.head_sha == $sha and .conclusion == "success"'
+          tree_at() {
+            gh api "repos/$GH_REPO/git/trees/$1" --jq ".tree[] | select(.path == \"$2\") | .sha"
+          }
+          test "$(tree_at "$RELEASE_SOURCE_SHA" Chromium-LG)" = "$(tree_at "$SOURCE_SHA" Chromium-LG)"
+          test "$(tree_at "$RELEASE_SOURCE_SHA" .github)" = "$(tree_at main .github)"
           mkdir "$RUNNER_TEMP/lab-assets"
           gh run download "$BUILD_RUN" --name epic-live-chromium-1.1.38-LAB-0.1.15 --dir "$RUNNER_TEMP/lab-assets"
           python3 -B Chromium-LG/migration/release/check-lab-0115.py "$RUNNER_TEMP/lab-assets"
@@ -50,11 +56,11 @@ jobs:
               test "$?" -eq 2
             fi
             gh release create "$tag" "$assets"/*.ipk "$assets/SHA256SUMS" "$assets/build-info.json" "$assets/locale-info.json" \
-              --target "$SOURCE_SHA" --draft --prerelease --latest=false \
+              --target "$RELEASE_SOURCE_SHA" --draft --prerelease --latest=false \
               --title 'Epic Live LAB 0.1.15' --notes-file Chromium-LG/migration/release/epic-lab-0115.md
           fi
           gh release view "$tag" --json isDraft,isPrerelease,targetCommitish |
-            jq -e --arg sha "$SOURCE_SHA" '.isPrerelease and .targetCommitish == $sha'
+            jq -e --arg sha "$RELEASE_SOURCE_SHA" '.isPrerelease and .targetCommitish == $sha'
           gh release download "$tag" --dir "$RUNNER_TEMP/lab-release"
           python3 -B Chromium-LG/migration/release/check-lab-0115.py "$RUNNER_TEMP/lab-release"
           if [ "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true ]; then
@@ -63,4 +69,4 @@ jobs:
           gh release view "$tag" --json isDraft,isPrerelease,url |
             jq -e 'select(.isPrerelease and (.isDraft | not)) | .url'
           gh api "repos/$GH_REPO/git/ref/tags/$tag" |
-            jq -e --arg sha "$SOURCE_SHA" '.object.type == "commit" and .object.sha == $sha'
+            jq -e --arg sha "$RELEASE_SOURCE_SHA" '.object.type == "commit" and .object.sha == $sha'

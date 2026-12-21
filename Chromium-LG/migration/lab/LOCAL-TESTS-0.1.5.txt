@@ -6,6 +6,7 @@ PASS LAB maintenance: one-cycle watchdog, events, due time, low/unknown RAM, hys
 PASS LAB mutation: hung discard, continued RAM monitoring, worker restart journal, full browser restart recovery
 PASS LAB mutation: late reservation, no overlapping writes, 50 recovery requests coalesced, malformed/failed journal, bounded fullscreen
 PASS LAB message trust: extension tab, popup, exact page, same origin, top frame
+PASS LAB options UI: boot race, latest hardware event wins, preserves newer settings, ignores other storage areas
 PASS LAB home: safe navigation, no ambient traffic, local shortcut validation, serialized edits, sender isolation, storage failure and late writes, malformed URI rejection, focus/IME handling
 PASS LAB config: one opt-in per file, base rollback, all 13 variants bounded, no ambient download or unsafe override
 === test
@@ -151,12 +152,12 @@ PASS HTTP: media body returned before gated tail, complete original/clone bytes 
 {"scenario":"memory candidate ordering","normalComparisons":[220,0],"randomEquivalent":5000}
 {"scenario":"screen saver stress","before":{"checks":1001,"nativeActions":1000},"after":{"checks":2,"nativeActions":2}}
 PASS: invalid memory does not authorize emergency, legitimate zero retained, bounded persistent crash snapshots, no repeated flash writes for unchanged logs, identity stable
-127.0.0.1 - - [21/Dec/2026 15:06:38] "GET /cors/master.m3u8 HTTP/1.1" 200 -
-127.0.0.1 - - [21/Dec/2026 15:06:38] "GET /cors/stream.m3u8 HTTP/1.1" 200 -
-127.0.0.1 - - [21/Dec/2026 15:06:38] "GET /cors/stream.ts HTTP/1.1" 206 -
-127.0.0.1 - - [21/Dec/2026 15:06:38] "GET /opaque/master.m3u8 HTTP/1.1" 200 -
-127.0.0.1 - - [21/Dec/2026 15:06:38] "GET /opaque/stream.m3u8 HTTP/1.1" 200 -
-127.0.0.1 - - [21/Dec/2026 15:06:38] "GET /opaque/stream.ts HTTP/1.1" 206 -
+127.0.0.1 - - [21/Dec/2026 15:09:14] "GET /cors/master.m3u8 HTTP/1.1" 200 -
+127.0.0.1 - - [21/Dec/2026 15:09:14] "GET /cors/stream.m3u8 HTTP/1.1" 200 -
+127.0.0.1 - - [21/Dec/2026 15:09:14] "GET /cors/stream.ts HTTP/1.1" 206 -
+127.0.0.1 - - [21/Dec/2026 15:09:14] "GET /opaque/master.m3u8 HTTP/1.1" 200 -
+127.0.0.1 - - [21/Dec/2026 15:09:14] "GET /opaque/stream.m3u8 HTTP/1.1" 200 -
+127.0.0.1 - - [21/Dec/2026 15:09:14] "GET /opaque/stream.ts HTTP/1.1" 206 -
 PASS: synthetic HLS master, VOD, H.264 + AAC, authorized/unauthorized HTTP headers and byte-range bounds
 PASS upgrade fault: cp-failure
 PASS upgrade fault: swap-failure

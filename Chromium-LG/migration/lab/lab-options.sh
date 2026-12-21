@@ -5,17 +5,23 @@ lab_load_options() {
     LAB_OPTIONS= LAB_OPTIONS_VALID=1
     [ -e "$T/media.opts" ] || return 0
     [ -f "$T/media.opts" ] && [ -r "$T/media.opts" ] || { LAB_OPTIONS_VALID=0; return 0; }
-    size=$(LC_ALL=C head -c 256 "$T/media.opts" 2>/dev/null | wc -c)
+    # Snapshot one read in private RAM; never compare lengths from two
+    # independent reads of the editable file. Reject truncation/NUL.
+    copy="$T/.lab-options.$$"
+    if ! (umask 077; LC_ALL=C head -c 256 "$T/media.opts" > "$copy"); then
+        rm -f "$copy"; LAB_OPTIONS_VALID=0; return 0
+    fi
+    size=$(LC_ALL=C wc -c < "$copy")
+    raw=$(cat "$copy"; printf '.')
+    rm -f "$copy"
     case "$size" in ''|*[!0-9[:space:]]*) LAB_OPTIONS_VALID=0; return 0;; esac
     [ "$size" -le 255 ] 2>/dev/null || { LAB_OPTIONS_VALID=0; return 0; }
-    # Preserve the last newline while measuring byte length; reject embedded NUL
-    # or a concurrent change in file length rather than accepting a new option.
-    raw=$(LC_ALL=C head -c 256 "$T/media.opts" 2>/dev/null; printf '.')
     raw=${raw%.}
     actual=$(printf '%s' "$raw" | LC_ALL=C wc -c)
     [ "$actual" -eq "$size" ] 2>/dev/null || { LAB_OPTIONS_VALID=0; return 0; }
     LAB_OPTIONS=$raw
 }
+
 lab_option() {
     [ "${LAB_OPTIONS_VALID:-0}" = 1 ] || return 0
     # Conflicting or malformed repeated values are ambiguous; fail closed.
@@ -24,6 +30,16 @@ lab_option() {
     case "$values" in *'
 '*) return 0;; esac
     printf '%s\n' "$values" | sed -n "s/^\\($2\\)$/\\1/p"
+}
+# These inherited shell-only options are read from the same validated snapshot.
+# Native cnrun has already read its own options; its native parser is unchanged.
+lab_boot_options() {
+    LAB_GUARD=$(lab_option guard 'on\|off')
+    LAB_PRESSURE=$(lab_option mempressure 'on\|off')
+    LAB_WEBGPU=$(lab_option webgpu 'on\|off')
+    LAB_OMNI=$(lab_option omnibox 'lite\|full')
+    LAB_JS=$(lab_option js 'lite\|full')
+    LAB_LANG=$(lab_option language 'es\|en-US')
 }
 lab_rank() { case "$1" in full) echo 0;; medium) echo 1;; saver) echo 2;; *) echo -1;; esac; }
 lab_name() { case "$1" in 0) echo full;; 1) echo medium;; 2) echo saver;; *) echo legacy;; esac; }
@@ -152,8 +168,8 @@ lab_extension_matches() {
     # Compare shipped code and UI, not session-generated hw/mem/settings files.
     target=$1
     cmp -s "$D/ext/tvtools/manifest.json" "$target/manifest.json" &&
-      [ -r "$target/worker-lab-013.js" ] && [ -r "$target/mutation-lab.js" ] &&
-      [ -r "$target/lab-health-ui.js" ] && [ -r "$target/lab-home.html" ] || return 1
+      [ -r "$target/worker-lab-014.js" ] && [ -r "$target/mutation-lab.js" ] &&
+      [ -r "$target/lab-health-ui.js" ] && [ -r "$target/lab-config.js" ] && [ -r "$target/lab-home.html" ] || return 1
     for source in "$D/ext/tvtools/"*.js "$D/ext/tvtools/"*.html "$D/ext/tvtools/"*.css; do
         [ -f "$source" ] && cmp -s "$source" "$target/${source##*/}" || return 1
     done

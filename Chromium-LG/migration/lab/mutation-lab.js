@@ -33,7 +33,9 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     var r=await sessionReadResult([KL_DISCARD_JOURNAL]);
     return {ok:true,mode:klMaintenanceMode,pending:klMutationBusy(),
       journal:!r.ok?"unknown":klJournalClear(r.values[KL_DISCARD_JOURNAL])?"clear":"blocked",
-      timeouts:klHealth.mutationTimeouts,coalesced:klHealth.recoveryCoalesced};
+      timeouts:klHealth.mutationTimeouts,coalesced:klHealth.recoveryCoalesced,
+      decoder:klDecoderFailed?"fallback":klHardwareDesired&&klHardwareDesired.hardware?"available":"conservative",
+      decoderPending:!!klHardwarePending,decoderUnconfirmed:JSON.stringify(klHardwareApplied)!==JSON.stringify(klHardwareDesired)};
   })().then(reply,()=>reply({ok:false}));
   return true;
 });

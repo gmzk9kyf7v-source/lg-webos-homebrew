@@ -1,4 +1,4 @@
-# Epic Live LAB 0.1.3 — recuperación segura, integridad y diagnóstico
+# Epic Live LAB 0.1.4 — hardware, configuración de arranque y preparador de experimentos
 
 **Experimental, no distribuido por Homebrew Channel.** Solo rama
 `epic-live-chromium-migration`; el árbol heredado de 1.5.5 se mantiene
@@ -9,10 +9,10 @@ modifica releases, manifiestos, catálogo ni ramas estables.
   c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba). Empaquetador valida cada
   archivo nativo conservado y cada archivo de nuestra extensión.
 - IPK navegador `com.local.khronlive.lab`; companion
-  `com.local.epicplus.tv.lab`. Ambos 0.1.3. No cruzan perfiles,
+  `com.local.epicplus.tv.lab`. Ambos 0.1.4. No cruzan perfiles,
   temporales, caché, extensiones ni datos persistentes de Epic Live.
   El bloque de traspaso entre IDs de upstream se ha retirado.
-- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.8 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
+- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.9 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
   globalmente CORS, aislamiento o validaciones para reproducir.
 - La extensión bloqueadora, si se necesita en el portal, debe volver a
   instalarse/configurarse en el perfil LAB; no se copia automáticamente.
@@ -42,7 +42,41 @@ La carpeta temporal puede perderse tras reinicio. No tocar las rutas de producci
 No habilitamos el filtro de alarma 0080: el JSON rico de Epic puede
 superar 128 bytes, una muestra obsoleta puede bloquear el despertar, y
 la histéresis 100/120 de Epic necesita ejecutar recuperación aunque la
-RAM haya vuelto a valores normales. Se conserva la alarma de 30 s y las comprobaciones conservadoras. El adaptador LAB opcional evita como máximo una consulta redundante, manteniendo la muestra RAM y las protecciones. El override completo de nuevas pestañas, sitios frecuentes/favicon y la interfaz de perfiles siguen pendientes; no importar descarte directo ni ampliar permisos de forma silenciosa.
+RAM haya vuelto a valores normales. Se conserva la alarma de 30 s y las comprobaciones conservadoras. El adaptador LAB opcional evita como máximo una consulta redundante, manteniendo la muestra RAM y las protecciones. El override completo de nuevas pestañas, sitios frecuentes/favicon y la aplicación gráfica directa de los perfiles siguen pendientes; no importar descarte directo ni ampliar permisos de forma silenciosa.
+
+## Refuerzo de 0.1.4
+
+- NDL antiguo: la señal nativa `hw.state=bad` se refleja en un marcador
+  de RAM del arranque actual y en el heartbeat existente de 5 s. Se
+  vuelve a intentar publicar hw.json si falla la escritura. El worker
+  observa una señal fresca de ese heartbeat en su arranque y en las
+  muestras habituales; conserva Lite, memoria de arranque y mantenimiento,
+  desautoriza el modo hardware y mantiene H.264 conservador. No hay
+  promoción dinámica ni recarga del vídeo. Solo el NDL antiguo confirmado
+  añade una lectura de RAM al arranque; con mantenimiento desactivado,
+  observa en la alarma existente de 30 s hasta detectar la señal. NDL
+  nuevo no añade consultas ni temporizadores.
+- Cambios de capacidad local serializados: una escritura real pendiente
+  y el último objetivo. Las lecturas se acotan, la escritura no se
+  cancela a ciegas; el mantenimiento no espera por ella. Si se rechaza,
+  se reintenta en la alarma normal. El diagnóstico manual diferencia
+  fallo, capacidad anunciada y escritura no confirmada. Si el almacenamiento
+  no responde, no se puede prometer que las páginas vean el nuevo estado.
+- Los controles shell heredados (guard, mempressure, webgpu, omnibox,
+  js, language) se extraen una vez de una instantánea en RAM, con
+  coincidencia de línea/valor exactos. Rechaza NUL, >255 bytes y
+  valores contradictorios; comentarios o subcadenas ya no desactivan
+  por accidente la protección. El parser nativo cnrun no se recompila;
+  escribir media.opts solo con LAB cerrado.
+- Todos los ajustes → Preparar un experimento LAB: genera un archivo
+  de texto de 0 o 1 línea, sin permisos nuevos, sin acceso nativo al
+  sistema de archivos ni activación automática. Permite elegir base
+  y 12 experimentos (memoria, inicio, mantenimiento, NTP, almacenamiento,
+  navtrim, caché, HDR, Dolby), no combina cambios ni incluye el bypass
+  del guard. El usuario debe conservar copia de media.opts previo,
+  transferir al tmp de LAB con su herramienta de desarrollo, reiniciar
+  y restaurar la copia para revertir. No se verificó la descarga ni
+  la interfaz física en webOS.
 
 ## Refuerzo de 0.1.3
 - Las mutaciones de almacenamiento de sesión o descarga de pestañas tienen
@@ -79,7 +113,7 @@ RAM haya vuelto a valores normales. Se conserva la alarma de 30 s y las comproba
 
 La extensión se verifica tras la copia (marcador de paquete, manifiesto, worker, scripts y capacidad de escritura); si falla se detiene LAB con diagnóstico, sin tocar el perfil anterior. Se comprueba el enlace de RAM y se escribe hw.json de forma atómica; la pérdida del decoder conserva el estado Lite. La lectura del worker tiene deadline de 1.5 s y no autoriza hardware con datos ausentes, ambiguos o vencidos por timeout. Esto puede limitar temporalmente un inicio a un perfil conservador si el hardware no se confirma.
 
-Consulta [AUDITORIA_0.1.1.md](AUDITORIA_0.1.1.md) y [AUDITORIA_0.1.2.md](AUDITORIA_0.1.2.md) y [AUDITORIA_0.1.3.md](AUDITORIA_0.1.3.md) para hallazgos, novedades, riesgos restantes y criterios de aceptación.
+Consulta [AUDITORIA_0.1.1.md](AUDITORIA_0.1.1.md) y [AUDITORIA_0.1.2.md](AUDITORIA_0.1.2.md) y [AUDITORIA_0.1.3.md](AUDITORIA_0.1.3.md) y [AUDITORIA_0.1.4.md](AUDITORIA_0.1.4.md) para hallazgos, novedades, riesgos restantes y criterios de aceptación.
 
 ## Criterios de validación
 

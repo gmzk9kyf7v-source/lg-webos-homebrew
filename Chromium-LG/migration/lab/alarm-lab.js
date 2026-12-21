@@ -3,14 +3,15 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
   if (alarm.name !== "tvtools-discard") return;
   if(klAlarmPending){klFault("alarmCoalesced");return;}
   klAlarmPending=true;
+  klQueueHardware();
   return queueMemory(async function(){
     var r;
-    try{r=await klReadOnly(()=>tvLoad());}catch(e){klInvalidateMaintenance();klFault("monitorErrors");return;}
+    try{r=await klReadOnly(()=>tvLoad());}catch(e){klInvalidateMaintenance();klFault("monitorErrors");if(klDecoderWatch)await tvMemorySample();return;}
     syncScreenSaver(r.settings);
     var d=tvDiscard(r.settings,r.lowMem),limit=Number(r.settings.tabLimit)||0;
     var protection=d.minutes>0||d.onLowMemory||limit>0;
     var recovery=r.settings.autoRecovery!==false&&r.settings.profile==="live";
-    if(!protection&&!recovery){klInvalidateMaintenance();return;}
+    if(!protection&&!recovery){klInvalidateMaintenance();if(klDecoderWatch)await tvMemorySample();return;}
     var read=await sessionReadResult(["liveMemoryState","klBootStarted"]),snapshot=read.values,verified=read.ok;
     // The classic path still queries in parallel. Adaptive always samples RAM
     // before deciding whether a tab snapshot can safely be deferred.

@@ -10,11 +10,11 @@ def src(root,p):return (root/p).read_bytes()
 stable_ext=base/'overlay/ext/tvtools';lab_ext=lab/'overlay/ext/tvtools'
 oldfiles={p.relative_to(stable_ext) for p in stable_ext.rglob('*') if p.is_file()}
 newfiles={p.relative_to(lab_ext) for p in lab_ext.rglob('*') if p.is_file()}
-assert newfiles-oldfiles=={Path(x) for x in ('worker-lab-013.js','maintenance-lab.js','mutation-lab.js','lab-health-ui.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js')} and not oldfiles-newfiles
+assert newfiles-oldfiles=={Path(x) for x in ('worker-lab-014.js','maintenance-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js')} and not oldfiles-newfiles
 changed={str(p) for p in oldfiles if (stable_ext/p).read_bytes()!=(lab_ext/p).read_bytes()}
 assert changed=={'bg.js','settings.js','manifest.json','options.html'},changed
 oldbg=(stable_ext/'bg.js').read_text();newbg=(lab_ext/'bg.js').read_text()
-assert oldbg[:oldbg.index('fetch(chrome.runtime.getURL("hw.json"))')].replace('"backup.js");','"backup.js", "maintenance-lab.js", "mutation-lab.js", "home-policy.js", "home-worker.js");')==newbg[:newbg.index('// LAB: an unavailable')]
+assert oldbg[:oldbg.index('fetch(chrome.runtime.getURL("hw.json"))')].replace('var old=await chrome.storage.local.get(Object.keys(values));','var old=await klReadOnly(()=>chrome.storage.local.get(Object.keys(values)));').replace('"backup.js");','"backup.js", "maintenance-lab.js", "mutation-lab.js", "home-policy.js", "home-worker.js");')==newbg[:newbg.index('// LAB: an unavailable')]
 def outside_alarm(s):return s[s.index('// USER AGENT'):s.index('var klAlarmPending=false')]+s[s.index('// Same-tab frame requests'):]
 expected=outside_alarm(oldbg)
 expected=expected.replace('var stored=await chrome.storage.session.get(keys);','var stored=await klReadOnly(()=>chrome.storage.session.get(keys));').replace('var tabs=await chrome.tabs.query({});','var tabs=await klReadOnly(()=>chrome.tabs.query({}));')
@@ -25,7 +25,7 @@ expected=expected[:a]+expected[a:b].replace('await chrome.tabs.get(tabId)','awai
 assert harden(expected)==outside_alarm(newbg)
 assert (stable_ext/'settings.js').read_text().replace('hardware:r.hardware!==false','hardware:r.hardware===true&&typeof r.hwH264==="boolean"')==(lab_ext/'settings.js').read_text()
 before=json.loads((stable_ext/'manifest.json').read_text());after=json.loads((lab_ext/'manifest.json').read_text())
-assert {**before,'version':'3.9.8','background':{'service_worker':'worker-lab-013.js'}}==after
+assert {**before,'version':'3.9.9','background':{'service_worker':'worker-lab-014.js'}}==after
 assert 'chrome_url_overrides' not in after
 run=src(lab,'overlay/bin/run.sh').decode();stable=src(base,'overlay/bin/run.sh').decode()
 assert '[ "$ID" = "com.local.khronlive.lab" ] || exit 78' in run
@@ -40,9 +40,11 @@ for a,b in [('# KhronLive 0.3.0:', '\n\t# Free memory for TV Tools'),('         
         expected=expected.replace('if [ "$(cat "$S/ext/.version" 2>/dev/null)" != "$V $X" ] || [ ! -f "$EXT/manifest.json" ]; then','if ! lab_require_extension; then')
         expected=expected.replace('cp -r "$D/ext/tvtools" "$NEWEXT" && [ -f "$NEWEXT/manifest.json" ]','cp -r "$D/ext/tvtools" "$NEWEXT" && lab_extension_matches "$NEWEXT"')
         expected=expected.replace('\t\t[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools\n\tfi','\t\t[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools\n\t\tif ! lab_require_extension; then\n\t\t\techo "LAB: extension copy failed; profile preserved" > "$T/start-check.log"\n\t\t\texit 78\n\t\tfi\n\tfi')
+    else:
+        expected=expected.replace("! grep -q 'guard=off' \"$T/media.opts\" 2>/dev/null",'[ "$LAB_GUARD" != off ]')
     assert expected==actual,a
 assert src(lab,'launcher/appinfo.json')!=src(base,'launcher/appinfo.json')
-info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.3'
+info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.4'
 assert b"browser='com.local.khronlive.lab'" in src(lab,'launcher/app.js')
 assert b"query('repo.json'" not in src(lab,'launcher/app.js')
 # Run the actual shell functions in isolation and attempt malicious data, stale
@@ -57,6 +59,16 @@ with tempfile.TemporaryDirectory() as t:
         return r.stdout.strip()
     def option(text): (ram/'media.opts').write_text(text)
     def sample(total,free):mem.write_text(f'MemTotal: {total*1024} kB\nMemAvailable: {free*1024} kB\n')
+    bootcmd='lab_boot_options; printf "%s|%s|%s|%s|%s|%s" "$LAB_GUARD" "$LAB_PRESSURE" "$LAB_WEBGPU" "$LAB_OMNI" "$LAB_JS" "$LAB_LANG"'
+    option('guard=off\nmempressure=off\nwebgpu=on\nomnibox=lite\njs=full\nlanguage=en-US\n')
+    assert shell(bootcmd)=='off|off|on|lite|full|en-US'
+    for invalid in ['# guard=off\nnotguard=off\nmempressure=offensive\nwebgpu=onx\njs=fuller\n',
+                    'guard=off\nguard=on\nmempressure=off\nmempressure=on\njs=full\njs=lite\n',
+                    'guard=off\n'+'x'*260, 'guard=off\n\x00']:
+        option(invalid);assert shell(bootcmd)=='|||||',repr(invalid)
+    option('guard=off\n');assert shell('lab_boot_options; printf "%s" "$LAB_GUARD"; echo guard=on > "$T/media.opts"; printf "%s" "$LAB_GUARD"')=='offoff'
+    assert not list(ram.glob('.lab-options.*'))
+    assert "grep -q 'guard=off'" not in run and "grep -q 'mempressure=off'" not in run
     def profile(**extra):return shell('lab_profile "$MEM"; printf "%s %s" "$LAB_PROFILE" "$LAB_REASON"',**extra)
     sample(1800,500);option('');assert profile()=='legacy baseline'
     option('memprofile=auto\n');assert profile()=='full auto'
@@ -125,22 +137,22 @@ with tempfile.TemporaryDirectory() as t:
     option('dolby=on\n');assert shell(cmd,**{**cap,'CN_NDL_API':'old'}).startswith('0|aac,opus|')
     # Actual extension readiness check and atomic hardware snapshot.
     extension=flash/'ext/tvtools';extension.mkdir(parents=True)
-    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.3',X='test')
+    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.4',X='test')
     package=t/'package/ext/tvtools';package.mkdir(parents=True)
-    for name in ['manifest.json','worker-lab-013.js','page.js','bridge.js','maintenance-lab.js','mutation-lab.js','lab-health-ui.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css','bg.js','settings.js']:
+    for name in ['manifest.json','worker-lab-014.js','page.js','bridge.js','maintenance-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css','bg.js','settings.js']:
         (extension/name).write_text('test');(package/name).write_text('test')
-    (flash/'ext/.version').write_text('0.1.3 test')
+    (flash/'ext/.version').write_text('0.1.4 test')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='ready'
     (flash/'ext/.version').write_text('0.1.0 old')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
-    (flash/'ext/.version').write_text('0.1.3 test')
+    (flash/'ext/.version').write_text('0.1.4 test')
     (extension/'manifest.json').write_text('corrupt')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     (extension/'manifest.json').write_text('test')
     (extension/'mutation-lab.js').write_text('corrupt')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     (extension/'mutation-lab.js').write_text('test')
-    (extension/'worker-lab-013.js').unlink()
+    (extension/'worker-lab-014.js').unlink()
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi',EXT=str(lab/'overlay/ext/tvtools'))=='refused'
     assert shell("""lab_write_hw '{"hardware":false,"lowmem":true}'; cat "$EXT/hw.json" """)=='{"hardware":false,"lowmem":true}'
@@ -153,9 +165,9 @@ with tempfile.TemporaryDirectory() as t:
     # A same-version damaged code overlay is repaired via the real swap.
     # Staging corruption or a failed copy cannot publish partially valid code.
     swap=run[run.index('# KhronLive 0.3.0:'):run.index('\n\t# Free memory for TV Tools')]
-    (t/'package/appinfo.json').write_text('{"version": "0.1.3"}')
+    (t/'package/appinfo.json').write_text('{"version": "0.1.4"}')
     profile_marker=flash/'profile-marker';profile_marker.write_text('keep')
-    (extension/'worker-lab-013.js').write_text('test')
+    (extension/'worker-lab-014.js').write_text('test')
     fix=swap+'\n echo "$KL_EXT_REFRESH"'
     assert shell(fix)=='1'
     assert shell(fix)=='0'
@@ -170,6 +182,23 @@ with tempfile.TemporaryDirectory() as t:
     except subprocess.CalledProcessError as e:assert e.returncode==78
     assert (extension/'mutation-lab.js').read_text()=='corrupt' and profile_marker.read_text()=='keep'
     assert shell(fix)=='1'
+    # Exercise the actual generated marker/watcher and heartbeat shell
+    # rather than parsing a mock JSON string alone. Failed publication
+    # retries hardware flags while the RAM marker remains available.
+    watcher=run[run.index('\tif [ "$CN_NDL_API" = old ] && [ "$HW" = true ]; then'):run.index('\n\t# NSS ships')]
+    marker=ram/'lab-decoder-failed'; state=ram/'hw.state'
+    state.write_text('bad\n')
+    pre='HW=true; CN_NDL_API=old; LOWMEM=true; FREE=90; LAB_MAINTENANCE=adaptive;\n'
+    pre+='sleep(){ return 0; }; kill(){ return 0; }; count=0;\n'
+    pre+='lab_write_hw(){ count=$((count+1)); echo "$count" > "$T/attempt"; [ "$count" -gt 1 ] || return 1; printf "%s" "$1" > "$T/published"; };\n'
+    shell(pre+watcher+'\nwait')
+    assert marker.exists() and (ram/'attempt').read_text().strip()=='2'
+    published=json.loads((ram/'published').read_text())
+    assert published==dict(labDecoderWatch=False,labMaintenance='adaptive',hardware=False,h264=True,lowmem=True,freeMB=90)
+    heartbeat=run[run.index('\tdecoderFailed=false;'):run.index('\n\t  done )',run.index('\tdecoderFailed=false;'))]
+    emit='sampled=1000000; a=90; mt=1800; st=100; sf=50; cpu=null; gpu=enabled;\n'+heartbeat
+    shell(emit);assert json.loads((ram/'mem.json').read_text())['decoderFailed'] is True
+    marker.unlink();shell(emit);assert json.loads((ram/'mem.json').read_text())['decoderFailed'] is False
     # New startup page never overrides an explicit launch target or restored session.
     option('startpage=lite\nmaintenance=adaptive\n')
     cmd2='lab_maintenance; lab_start_page; printf "%s|%s" "$LAB_MAINTENANCE" "$URL"'

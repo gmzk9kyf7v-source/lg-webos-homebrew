@@ -1,0 +1,37 @@
+PASS: independent identity, no profile handover, frozen playback code; limited capability/manifest delta, preserved flags and guards, memory profile/retry/reset/input/rollback, native A/B feature gates
+PASS LAB hardware: malformed/unavailable/timeout/late sample fails conservative; boot and runtime old-NDL fallback, no hot promotion, serialized write/retry, preserved low-memory policy
+{"case":"healthy quiet tabs","classicQueries":10,"adaptiveQueries":5,"pressureSamples":10}
+PASS LAB old decoder heartbeat: old-only watch even with maintenance disabled, stops after fallback, no extra polling on new decoder
+PASS LAB maintenance: one-cycle watchdog, events, due time, low/unknown RAM, hysteresis, clock, playing protection, late read rejection
+PASS LAB mutation: hung discard, continued RAM monitoring, worker restart journal, full browser restart recovery
+PASS LAB mutation: late reservation, no overlapping writes, 50 recovery requests coalesced, malformed/failed journal, bounded fullscreen
+PASS LAB home: safe navigation, no ambient traffic, local shortcut validation, serialized edits, sender isolation, storage failure and late writes, malformed URI rejection, focus/IME handling
+PASS LAB config: one opt-in per file, base rollback, all 13 variants bounded, no ambient download or unsafe override
+PASS: perfiles, UA, sin bloqueador ni tema forzado, límites, fallback, headers, activación dinámica, listas de segmentos, MediaCapabilities, lectura acotada
+PASS: rollback preferences, memory hysteresis, discard cooldown, active/pinned/audible/playing protection, no periodic video telemetry, preserved session budget
+PASS: identical bridge settings do not reconfigure video, hello replay works, stale reads cannot undo newer settings.
+PASS: compact profiles, advanced compatibility, no comparator, single diagnostics card, private on-demand HTML5 error
+PASS: early HTML5 error 4, authorized one-shot VOD CORS, all master renditions, bounds, no credentials or unauthorized retry, no live/DRM/source changes or background traffic
+PASS: user-driven automatic HLS, fail-closed CORS, source restoration, VOD-only retry, no healthy live traffic, cancellation, autoplay denial, manual fallback, disabled/frame/budget guards
+PASS: confirmed live, pause/seek/hidden/VOD/startup, two attempts, continuous playback, no unbuffered seek.
+PASS immersive fullscreen exit, scrolling preserved, dark reversible
+PASS backup allowlist, validation, merge and non-destructive recommended settings
+PASS: pointer hide/restore, one geometry per visible tick, zero stable buffer reads/IPC, buffered recovery, offline and invisible protection
+PASS: fail-closed recovery, dirty session writes, global limit across worker restarts, invalid clock and RAM, discard reservation, no periodic diagnostic reads.
+PASS: stale/future RAM ignored, profile no-op, UA restore/sync, timed manifest clone only, 206 and segments untouched
+PASS HLS ENDLIST placement, pairing, encryption checks and real HTTP Fetch clone/redirect metadata
+PASS fresh RAM, stalled fetch/JSON deadlines, final playback probe, concurrent mutations, sender validation and UA rollback
+PASS failed UI write and retry, invalid individual fields normalized without disk writes
+PASS changed backup confirmation rejected; revalidated import accepted
+PASS recursively detects nested video/audio and protects inaccessible frames
+PASS HTTP: media body returned before gated tail, complete original/clone bytes and redirect metadata, master filtering unchanged
+PASS: invalid memory does not authorize emergency, legitimate zero retained, bounded persistent crash snapshots, no repeated flash writes for unchanged logs, identity stable
+PASS: synthetic HLS master, VOD, H.264 + AAC, authorized/unauthorized HTTP headers and byte-range bounds
+PASS upgrade fault: cp-failure
+PASS upgrade fault: swap-failure
+PASS upgrade fault: interrupted-swap
+PASS: upgrade preserves blocker, settings, bookmarks, service workers, extension ID and profile
+PASS partial preference repair, real nested DOM ordering and bounded accepted handoff guard
+PASS Epic Live launcher, timers, lifecycle, controls, favorites, draft, catalog, connection, failures
+com.local.epicplus.tv.lab_0.1.4_all.ipk 8890 bytes SHA256 5b4e5c5f9a570c232f1c6ad90f33160922f2096ad49ed8cee6d2292c7b1e08ab
+PASS: optional companion package targets LAB only

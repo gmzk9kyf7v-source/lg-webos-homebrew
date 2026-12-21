@@ -3,8 +3,8 @@ const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path"),asse
 const E=path.join(process.argv[2],"overlay/ext/tvtools"),read=f=>fs.readFileSync(path.join(E,f),"utf8");
 const flush=()=>new Promise(r=>setImmediate(r));
 function make(mode,opts={}){
- let now=180000,mb=250,queries=0,memReads=0,discards=[],stallQuery=null,stallRead=null,stale=false;
- let session={klBootStarted:0,liveMemoryState:{low:0,state:"normal"}},settings={settingsVersion:8,tabLimit:3,discardMinutes:"auto"},tabs=[{id:1,active:true,lastAccessed:179000},{id:2,lastAccessed:170000}];
+ let now=180000,mb=250,queries=0,memReads=0,discards=[],stallQuery=null,stallRead=null,stale=false,decoderFailed=false;
+ let session={klBootStarted:0,liveMemoryState:{low:0,state:"normal"}},settings=opts.disabled?{settingsVersion:8,tabLimit:0,discardMinutes:0,autoRecovery:false,profile:"quality"}:{settingsVersion:8,tabLimit:3,discardMinutes:"auto"},tabs=[{id:1,active:true,lastAccessed:179000},{id:2,lastAccessed:170000}];
  const events={},evt=name=>({addListener:f=>(events[name]||(events[name]=[])).push(f)});
  const chrome={runtime:{id:"test",getURL:n=>n,onStartup:evt("startup"),onMessage:evt("message"),sendNativeMessage:async(_,x)=>x},
   storage:{local:{get:async()=>({settings,hardware:true,hwH264:false,lowMem:false}),set:async()=>{}},session:{get:async ks=>{if(stallRead){const f=stallRead;stallRead=null;return f.promise;}return Object.fromEntries(ks.map(k=>[k,session[k]]))},set:async s=>Object.assign(session,s)},onChanged:evt("storage")},
@@ -14,13 +14,13 @@ function make(mode,opts={}){
  for(const n of ["onCreated","onRemoved","onUpdated","onActivated","onReplaced","onMoved","onAttached","onDetached"])if(n!==opts.missingEvent)chrome.tabs[n]=evt(n);
  // Existing stable worker requires onCreated; missing event case uses onMoved.
  const c=vm.createContext({chrome,console,URL,AbortController,Date:class extends Date{static now(){return now}},setTimeout,clearTimeout,
-  fetch:async url=>({json:async()=>url==="mem.json"?(memReads++,{sampledAt:stale?now-30000:now,availMB:mb,totalMB:1800}):{hardware:true,h264:false,labMaintenance:mode}}),
+  fetch:async url=>({json:async()=>url==="mem.json"?(memReads++,{sampledAt:stale?now-30000:now,availMB:mb,totalMB:1800,decoderFailed}):{hardware:true,h264:!!opts.old,labDecoderWatch:!!opts.old,labMaintenance:mode}}),
   importScripts(...files){for(const f of files)vm.runInContext(read(f),c)}});
  vm.runInContext(read("bg.js"),c);
  const fire=(name,...args)=>{for(const f of events[name]||[])f(...args);};
  const alarm=async(step=30000)=>{now+=step;await events.alarm[0]({name:"tvtools-discard"});};
  const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
- return {c,alarm,fire,session,discards,ready:async()=>{await flush();await c.settingsSerial;},get queries(){return queries},get memReads(){return memReads},get now(){return now},set mb(v){mb=v},set stale(v){stale=v},set tabs(v){tabs=v},set settings(v){settings=v},stallQuery:()=>stallQuery=deferred(),stallRead:()=>stallRead=deferred()};
+ return {c,alarm,fire,session,discards,ready:async()=>{await flush();await c.settingsSerial;},get queries(){return queries},get memReads(){return memReads},get now(){return now},set mb(v){mb=v},set stale(v){stale=v},set decoderFailed(v){decoderFailed=v},set tabs(v){tabs=v},set settings(v){settings=v},stallQuery:()=>stallQuery=deferred(),stallRead:()=>stallRead=deferred()};
 }
 (async()=>{
  // Compare 10 identical healthy cycles with no candidate due.
@@ -59,5 +59,14 @@ function make(mode,opts={}){
  m=make("adaptive");await m.ready();m.mb=40;const stuck=m.stallRead();await m.alarm();
  assert.deepEqual(m.discards,[]);stuck.resolve({liveMemoryState:{state:"normal",low:0}});await flush();
  await m.alarm();assert.equal(m.session.liveMemoryState.state,"critical");
+ // With normal maintenance disabled, old NDL still observes the existing
+ // heartbeat until a failure is latched. New NDL adds no polling at all.
+ m=make("classic",{old:true,disabled:true});await m.ready();assert.equal(m.memReads,1);
+ await m.alarm();assert.equal(m.memReads,2);assert.equal(m.queries,0);
+ m.decoderFailed=true;await m.alarm();await m.c.klQueueHardware();
+ assert.equal(m.memReads,3);assert.equal(m.c.klHardwareApplied.hardware,false);
+ await m.alarm();assert.equal(m.memReads,3);assert.equal(m.queries,0);
+ m=make("classic",{disabled:true});await m.ready();await m.alarm();assert.equal(m.memReads,0);assert.equal(m.queries,0);
+ console.log("PASS LAB old decoder heartbeat: old-only watch even with maintenance disabled, stops after fallback, no extra polling on new decoder");
  console.log("PASS LAB maintenance: one-cycle watchdog, events, due time, low/unknown RAM, hysteresis, clock, playing protection, late read rejection");
 })().catch(e=>{console.error(e);process.exit(1)});

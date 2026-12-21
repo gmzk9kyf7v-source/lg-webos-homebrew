@@ -4,6 +4,8 @@
 
 Esta rama (`epic-live-chromium-migration`) parte exactamente de Epic Live 1.5.5 y su lanzador 0.6.4. No modifica `main`, el catálogo de Homebrew ni `chromium-lg`, no crea etiquetas ni IPK, no cambia el motor de la versión estable y no migra datos de ningún televisor. Los flujos de publicación heredados se retiran únicamente del árbol experimental. El código y el catálogo heredados son una instantánea histórica de referencia, no un catálogo de pruebas; no añadir esta rama a Homebrew Channel.
 
+**Auditoría ampliada:** [estudio técnico de integración 1.1.38](Chromium-LG/migration/ESTUDIO_INTEGRACION_1.1.38.md) · [inventario y resultados reproducibles](Chromium-LG/migration/study-evidence.json). 31 conflictos textuales, pruebas baseline correctas y contratos de memoria reproducidos. Sin cambios ejecutables del navegador ni publicación.
+
 ## 1. Base identificada
 - Epic Live 1.5.5: `9d5995082a9b9dea5ac465654d780d72b9749fe6`; Epic+ TV (web) 0.6.4; catálogo estable verificado en `ede2b3ba69daa0738c664b1c30f00779a1b5805a`.
 - Base actual del port: WebOS-Chromium 1.1.26. Candidato estable al 21/12/2026: **1.1.38** (20/12/2026), commit `c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba`. No confundir la numeración del port con la versión mayor de Chromium: el README del código identifica Chromium 151. Verificar número completo y ABI del binario cuando se descargue.

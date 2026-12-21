@@ -3,7 +3,7 @@
   "version": "0.6.3",
   "type": "web",
   "title": "Epic+ TV (web)",
-  "appDescription": "Epic+ TV (web) es el lanzador azul de Epic TV para televisores LG webOS, diseñado para acceder a la televisión en directo, películas y series mediante Epic Live. Requiere Epic Live instalado: las dos aplicaciones se utilizan juntas. Dentro de Epic Live, mantén el modo iPhone e instala uBlock Origin Lite (Raymond Hill) desde Chrome Web Store para bloquear los avisos de instalación de web apps y anuncios que interfieren con el acceso. Actualiza sin desinstalar. No es un navegador ni un reproductor propio.",
+  "appDescription": "Epic+ TV (web) es el lanzador azul de Epic TV para televisores LG webOS, diseñado para acceder a la televisión en directo, películas y series mediante Epic Live. Requiere Epic Live instalado: las dos aplicaciones se utilizan juntas. Dentro de Epic Live, mantén el modo iPhone e instala uBlock Origin Lite (Raymond Hill) desde Chrome Web Store para cumplir una finalidad similar a «Ocultar distracciones» de Safari: filtrar avisos de instalación de web apps, anuncios y otros elementos que interfieren con el acceso. Configura el modo Óptimo y, si quedan distracciones, prueba Completo en ese sitio. Actualiza sin desinstalar. No es un navegador ni un reproductor propio.",
   "shortDescription": "Lanzador para ver TV en directo, películas y series con Epic Live y uBlock Origin Lite.",
   "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
   "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-webOS",

@@ -1,31 +1,49 @@
 #!/usr/bin/env python3
 """Offline summary of the external TSV sampler, no source URLs or personal data."""
-import argparse, json, statistics, math
+import argparse, json, statistics, math, re, io
 from pathlib import Path
+def open_trial(path):
+    if not path.is_file():raise ValueError('regular trial file required')
+    limit=16*1024*1024
+    with path.open('rb') as f:
+        data=f.read(limit+1)
+    if len(data)>limit:raise ValueError('trial exceeds 16 MiB')
+    return io.StringIO(data.decode('ascii'))
+
 def num(s):
-    if s=='NA': return None
+    if s=='NA':return None
+    if not re.fullmatch(r'[0-9]{1,20}',s):raise ValueError('invalid unsigned counter')
     n=int(s)
-    if n<0: raise ValueError('negative counter')
+    if n>=2**64:raise ValueError('counter out of range')
     return n
+
+def uptime(s):
+    if s=='NA':return None
+    if not re.fullmatch(r'[0-9]{1,15}(?:[.][0-9]{1,9})?',s):raise ValueError('invalid uptime')
+    return float(s)
+
 def parse(lines):
     lines=iter(lines)
-    header=next(lines, '').strip().split('\t')
+    header=next(lines, '').rstrip('\r\n').split('\t')
     if len(header)!=4 or header[0]!='EPIC_METRICS' or header[1] not in ('1','2','3') or header[2] not in ('stable','lab'):raise ValueError('invalid header')
     version=int(header[1])
     interval=num(header[3])
     if interval is None or not 5<=interval<=60: raise ValueError('invalid interval')
     data=[];current=None
     for line in lines:
-        x=line.strip().split('\t')
+        x=line.rstrip('\r\n').split('\t')
         if x[0]=='S' and len(x)==(7 if version==1 else 11) and current is None:
             if len(data)>=720: raise ValueError('too many samples')
-            current={'index':int(x[1]),'uptime':None if x[2]=='NA' else float(x[2]),'ticks':num(x[3]),'avail':num(x[4]),'mem':num(x[5]),'swap':num(x[6]),'procs':{},'peer_count':None}
+            pids=set()
+            current={'index':num(x[1]),'uptime':uptime(x[2]),'ticks':num(x[3]),'avail':num(x[4]),'mem':num(x[5]),'swap':num(x[6]),'procs':{},'peer_count':None}
+            if current['index']!=len(data)+1:raise ValueError('sample order')
             current.update(zip(('swap_total','pswpin','pswpout','psi_full'),map(num,x[7:]) if version>=2 else (None,)*4))
-        elif x[0]=='P' and len(x)==8 and current and int(x[1])==current['index']:
+        elif x[0]=='P' and len(x)==8 and current and num(x[1])==current['index']:
             key=(num(x[2]),num(x[3]))
-            if None in key or key[0]==0 or any(k[0]==key[0] for k in current['procs']): raise ValueError('invalid process identity')
+            if None in key or key[0]==0 or key[0] in pids: raise ValueError('invalid process identity')
+            pids.add(key[0])
             current['procs'][key]=tuple(num(v) for v in x[4:])
-        elif x[0]=='E' and len(x)==(3 if version==3 else 2) and current and int(x[1])==current['index']:
+        elif x[0]=='E' and len(x)==(3 if version==3 else 2) and current and num(x[1])==current['index']:
             if version==3:current['peer_count']=num(x[2])
             if current['index']!=len(data)+1:raise ValueError('sample order')
             if current['uptime'] is not None and (not math.isfinite(current['uptime']) or current['uptime']<0): raise ValueError('invalid uptime')
@@ -74,4 +92,8 @@ def summarize_data(header,interval,data,incomplete):
     return {'variant':header[2],'format_version':int(header[1]),'interval_seconds':interval,'completed_samples':len(data),'incomplete_tail':incomplete,'browser_present_samples':sum(bool(s['procs']) for s in data),'opposite_browser_checked_samples':sum(s['peer_count'] is not None for s in data),'opposite_browser_detected_samples':sum(s['peer_count'] is not None and s['peer_count']>0 for s in data),'rss_sum_MiB_shared_pages_may_be_counted_multiple_times':stats(rss),'swap_sum_MiB':stats(swap),'cpu_percent_total_system_capacity_stable_process_set_only':stats(cpu),'process_turnover_or_absent_intervals_excluded':turnover,'system_available_MiB_not_app_consumption':stats(globalavail),'system_swap_used_MiB_not_app_consumption':stats(globalused),'system_swap_in_pages_per_second':stats(swap_in),'system_swap_out_pages_per_second':stats(swap_out),'system_memory_full_stall_percent':stats(pressure),'GPU_utilization':None,'note':'No PSS, GPU, launch or media metrics. CPU excludes intervals with process turnover. Global swap/PSI counters do not identify the browser as the cause. Rates use elapsed uptime and exclude missing or reset counters; page size not assumed. RSS can double count shared pages. Compare equal trials; no missing values are zeros.'}
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('trial',type=Path);a=p.parse_args()
-    with a.trial.open() as f:print(json.dumps(summarize(f),indent=2))
+    try:
+        with open_trial(a.trial) as f:print(json.dumps(summarize(f),indent=2,allow_nan=False))
+    except (OSError,ValueError,OverflowError) as e:
+        print(json.dumps({'error':str(e)},indent=2))
+        raise SystemExit(2)

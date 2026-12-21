@@ -78,6 +78,50 @@ class Compare(unittest.TestCase):
         cpu=r['metrics']['cpu_percent_total_system_capacity_stable_process_set_only']
         self.assertFalse(cpu['usable']);self.assertEqual(cpu['lab_coverage_percent'],0);self.assertIsNone(cpu['median_delta_lab_minus_stable'])
         r=run(b=trial('lab',reset=4));self.assertFalse(r['metrics']['system_swap_in_pages_per_second']['usable'])
+    def test_lab_pair(self):
+        classic=trial('lab')
+        adaptive=[row.replace('\t51200\t2048','\t40960\t2048') for row in trial('lab')]
+        good=run(classic,adaptive,lab_maintenance=True)
+        self.assertTrue(good['eligible_resource_comparison'])
+        self.assertTrue(good['maintenance_order_manually_attested'])
+        self.assertEqual(good['comparison'],'adaptive_minus_classic')
+        self.assertNotIn('stable',good)
+        for key in ['classic','adaptive']:
+            self.assertEqual(good[key]['report']['variant'],'lab')
+        metric=good['metrics']['rss_sum_MiB_shared_pages_may_be_counted_multiple_times']
+        self.assertEqual(metric['median_delta_adaptive_minus_classic'],-10)
+        self.assertNotIn('median_delta_lab_minus_stable',metric)
+        self.assertFalse(run(classic,adaptive)['eligible_resource_comparison'])
+        for a,b,ack in [(classic,adaptive,False),(classic,classic,True),
+                        (trial('stable'),adaptive,True),(trial('lab',peer=3),adaptive,True),
+                        (trial('lab',version=2),adaptive,True),(trial('lab',absent=4),adaptive,True)]:
+            result=run(a,b,lab_maintenance=True,same_conditions=ack)
+            self.assertFalse(result['eligible_resource_comparison'])
+            self.assertTrue(all(not v['usable'] and v['median_delta_adaptive_minus_classic'] is None
+                                for v in result['metrics'].values()))
+        with tempfile.TemporaryDirectory() as d:
+            first,second=[pathlib.Path(d)/(k+'.tsv') for k in ('classic','adaptive')]
+            first.write_text('\n'.join(classic)+'\n');second.write_text('\n'.join(adaptive)+'\n')
+            def cli(b):
+                return subprocess.run(['python3',str(here/'measure-compare.py'),str(first),str(b),
+                                       '--lab-maintenance','--min-minutes','1','--same-conditions'],capture_output=True,text=True)
+            self.assertEqual(cli(second).returncode,0)
+            self.assertEqual(cli(first).returncode,2)
+            second.write_text('\r\n'.join(classic)+'\r\n')
+            self.assertIn('identical_trial_data',cli(second).stdout)
+            with second.open('wb') as f:f.truncate(16*1024*1024+1)
+            self.assertIn('exceeds 16 MiB',cli(second).stdout)
+
+    def test_require_some_browser_coverage(self):
+        missing=trial('lab')
+        for i,row in enumerate(missing):
+            if row.startswith('P\t'):missing[i]='\t'.join(row.split('\t')[:4]+['NA']*4)
+        result=run(b=missing)
+        self.assertIn('no_comparable_browser_metric',result['pair_reasons'])
+        self.assertFalse(result['eligible_resource_comparison'])
+        self.assertFalse(any(v['usable'] for v in result['metrics'].values()))
+        for option in ({'same_conditions':'false'},{'lab_maintenance':1},{'min_minutes':True}):
+            with self.assertRaises(ValueError):run(**option)
     def test_sampler_peer(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);proc=root/'proc';proc.mkdir()

@@ -1,6 +1,18 @@
 # Epic Live — laboratorio de migración a WebOS-Chromium 1.1.38
 
-**Estado: estudio, 21 de diciembre de 2026. No instalable, no publicado, no fusionar con la línea estable.**
+## Candidato LAB 0.1.14 · 22 de diciembre de 2026
+
+El navegador y el lanzador LAB están empaquetados en la [ejecución 50921505374](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/actions/runs/50921505374). El navegador integra WebOS-Chromium 1.1.38 con Chromium ARM 151.0.7922.108 y Epic Live Tools 3.9.18. El catálogo conserva la edición azul 1.5.6, su lanzador 0.6.4 y LAB 0.1.11. La base congelada para construir LAB sigue siendo la 1.5.5.
+
+- [Resultados, sumas, paquetes, respaldos 0.1.3 y 0.1.13 y tareas pendientes](Chromium-LG/migration/validation/CI_0.1.14.md)
+- [Cambios de integración y fallos corregidos](Chromium-LG/migration/lab/AUDITORIA_0.1.14.md)
+- [Opciones y funcionamiento del candidato](Chromium-LG/migration/lab/README.md)
+- [Diagnóstico HLS local sin televisor](Chromium-LG/migration/validation/HLS_SIN_TV.md)
+- [Comparaciones externas y validación física](Chromium-LG/migration/validation/PROTOCOLO_TVLG.md)
+
+## Estudio inicial del 21 de diciembre de 2026
+
+Las secciones siguientes documentan la situación al abrir el laboratorio. Las previsiones, los permisos y las tareas de aquel estudio pertenecen a esa fecha. El estado vigente figura en el informe enlazado arriba.
 
 Esta rama (`epic-live-chromium-migration`) parte exactamente de Epic Live 1.5.5 y su lanzador 0.6.4. No modifica `main`, el catálogo de Homebrew ni `chromium-lg`, no crea etiquetas ni IPK, no cambia el motor de la versión estable y no migra datos de ningún televisor. Los flujos de publicación heredados se retiran únicamente del árbol experimental. El código y el catálogo heredados son una instantánea histórica de referencia, no un catálogo de pruebas; no añadir esta rama a Homebrew Channel.
 

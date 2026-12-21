@@ -32,6 +32,18 @@ class Validation(unittest.TestCase):
         result=module.summarize(iter((h+row).splitlines()))
         for key in ["system_swap_used_MiB_not_app_consumption","system_swap_in_pages_per_second","system_swap_out_pages_per_second","system_memory_full_stall_percent"]:
             self.assertEqual(result[key]["valid"],0)
+    def test_wire_format(self):
+        valid="EPIC_METRICS\t3\tlab\t10\nS\t1\t10.0\t4000\t20\t40\t0\t0\t0\t0\t0\nE\t1\t0\n"
+        for field in ['+4000','40_00','４０００','18446744073709551616','4000 ']:
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                module.summarize(valid.replace('4000',field).splitlines())
+        for field in ['1e1','1_0.0','+10.0','0x10','-0.0','1.2.3']:
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                module.summarize(valid.replace('10.0',field).splitlines())
+        for row in [valid.replace('E\t1\t0','E\t1\t0\t'),valid.replace('S\t1','S\tNA')]:
+            with self.assertRaises(ValueError):module.summarize(row.splitlines())
+        self.assertEqual(module.summarize(valid.replace('\n','\r\n').splitlines(True))['completed_samples'],1)
+
     def test_valid(self):
         result = module.summarize(iter("EPIC_METRICS\t1\tlab\t10\nS\t1\t1\t100\t20\t100\t0\nE\t1\n".splitlines()))
         self.assertEqual(result["completed_samples"], 1)

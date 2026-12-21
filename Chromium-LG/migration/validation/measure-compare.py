@@ -22,8 +22,8 @@ METRICS = {
     'system_memory_full_stall_percent': ('intervals','System full-memory stall (%)'),
 }
 
-def inspect_trial(lines, expected, min_minutes):
-    header,interval,data,incomplete=summary.parse(lines)
+def inspect_trial(parsed, expected, min_minutes):
+    header,interval,data,incomplete=parsed
     report=summary.summarize_data(header,interval,data,incomplete)
     reasons=[]
     if header[2]!=expected:reasons.append('wrong_variant')
@@ -56,55 +56,70 @@ def inspect_trial(lines, expected, min_minutes):
         'p05_system_available_MiB':round(sorted(available)[max(0,math.ceil(.05*len(available))-1)],2) if available else None,
     }
 
-def compare(stable_lines,lab_lines,*,min_minutes=60,same_conditions=False):
-    if not isinstance(min_minutes,int) or not 1<=min_minutes<=360:raise ValueError('min_minutes 1..360')
-    a=inspect_trial(stable_lines,'stable',min_minutes)
-    b=inspect_trial(lab_lines,'lab',min_minutes)
+def compare(stable_lines,lab_lines,*,min_minutes=60,same_conditions=False,lab_maintenance=False):
+    if type(min_minutes) is not int or not 1<=min_minutes<=360:raise ValueError('min_minutes 1..360')
+    if type(same_conditions) is not bool or type(lab_maintenance) is not bool:raise ValueError('boolean options required')
+    left,right=('classic','adaptive') if lab_maintenance else ('stable','lab')
+    suffix=right+'_minus_'+left
+    # Mode is an explicit human attestation. Do not edit the executable labels
+    # in the TSV, infer the setting from memory usage, or reuse a single trial.
+    first,second=summary.parse(stable_lines),summary.parse(lab_lines)
+    a=inspect_trial(first,'lab' if lab_maintenance else 'stable',min_minutes)
+    b=inspect_trial(second,'lab',min_minutes)
     reasons=[]
     if not same_conditions:reasons.append('same_conditions_not_attested')
+    if first[2] and first[2]==second[2]:reasons.append('identical_trial_data')
     if a['report']['interval_seconds']!=b['report']['interval_seconds']:reasons.append('different_sampling_intervals')
     if a['mem_total_KiB']!=b['mem_total_KiB']:reasons.append('different_total_ram')
     if a['swap_total_KiB'] is not None and b['swap_total_KiB'] is not None and a['swap_total_KiB']!=b['swap_total_KiB']:reasons.append('different_swap_capacity')
     ea,eb=a['elapsed_seconds'],b['elapsed_seconds']
     if ea is not None and eb is not None and abs(ea-eb)>max(2*a['report']['interval_seconds'],.05*max(ea,eb)):reasons.append('different_elapsed_duration')
+    coverage={}
+    for metric,(kind,_) in METRICS.items():
+        def fraction(trial):
+            n=trial['report']['completed_samples']-(kind=='intervals')
+            return trial['report'][metric]['valid']/n if n>0 else 0
+        coverage[metric]=(fraction(a),fraction(b))
+    if not any(min(coverage[key])>=.9 for key in METRICS if not key.startswith('system_')):
+        reasons.append('no_comparable_browser_metric')
     eligible=not reasons and not a['reasons'] and not b['reasons']
     deltas={}
-    for metric,(kind,label) in METRICS.items():
+    for metric,(_,label) in METRICS.items():
         av,bv=a['report'][metric],b['report'][metric]
-        n=a['report']['completed_samples']-(kind=='intervals')
-        m=b['report']['completed_samples']-(kind=='intervals')
-        ac=av['valid']/n if n>0 else 0
-        bc=bv['valid']/m if m>0 else 0
+        ac,bc=coverage[metric]
         sufficient=ac>=.9 and bc>=.9 and av['median'] is not None and bv['median'] is not None
         # CPU can lose samples to routine PID-set churn. Show coverage, never
         # substitute zero or pretend the observed subset represents all CPU.
         deltas[metric]={
-            'label':label,'stable_coverage_percent':round(100*ac,1),'lab_coverage_percent':round(100*bc,1),
+            'label':label,left+'_coverage_percent':round(100*ac,1),right+'_coverage_percent':round(100*bc,1),
             'usable':eligible and sufficient,
-            'median_delta_lab_minus_stable':round(bv['median']-av['median'],2) if eligible and sufficient else None,
-            'p95_delta_lab_minus_stable':round(bv['p95']-av['p95'],2) if eligible and sufficient else None,
+            'median_delta_'+suffix:round(bv['median']-av['median'],2) if eligible and sufficient else None,
+            'p95_delta_'+suffix:round(bv['p95']-av['p95'],2) if eligible and sufficient else None,
             'reason':None if eligible and sufficient else 'trial_not_comparable' if not eligible else 'insufficient_metric_coverage',
         }
     # For available RAM lower tail is useful; no p95-only false reassurance.
     if deltas['system_available_MiB_not_app_consumption']['usable']:
         deltas['system_available_MiB_not_app_consumption'].update(
-            minimum_delta_lab_minus_stable=round(b['min_system_available_MiB']-a['min_system_available_MiB'],2),
-            p05_delta_lab_minus_stable=round(b['p05_system_available_MiB']-a['p05_system_available_MiB'],2))
-    return {'eligible_resource_comparison':eligible,'pair_reasons':reasons,'stable':a,'lab':b,'metrics':deltas,
+            {'minimum_delta_'+suffix:round(b['min_system_available_MiB']-a['min_system_available_MiB'],2),
+            'p05_delta_'+suffix:round(b['p05_system_available_MiB']-a['p05_system_available_MiB'],2)})
+    return {'eligible_resource_comparison':eligible,'pair_reasons':reasons,left:a,right:b,'metrics':deltas,
+            'comparison':suffix,'maintenance_order_manually_attested':lab_maintenance and same_conditions,
             'quality_attested_same_conditions':same_conditions,
             'note':'A comparable resource trial is not a playback or migration pass. Confirm one browser only and readable proc exe links; zero detected peer processes does not prove absence in inaccessible or unsampled intervals. Same content, quality, device, conditions and session phase must be checked manually. Global swap/PSI are not attributable to Epic Live; RSS overlaps shared pages; no GPU or frame rate measured. Negative delta only means a lower observed metric, not automatic improvement.'}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('stable',type=Path);p.add_argument('lab',type=Path)
+    p.add_argument('baseline',type=Path);p.add_argument('candidate',type=Path)
+    p.add_argument('--lab-maintenance',action='store_true',
+                   help='Two separate LAB trials in confirmed classic then adaptive order, instead of stable then LAB')
     p.add_argument('--min-minutes',type=int,default=60)
     p.add_argument('--same-conditions',action='store_true',help='You checked the manual matched-trial protocol (not inferred by software)')
     a=p.parse_args()
     try:
         # Sampling output is small; bound untrusted inputs before reading.
-        if any(f.stat().st_size>16*1024*1024 for f in (a.stable,a.lab)):raise ValueError('trial exceeds 16 MiB')
-        with a.stable.open() as first,a.lab.open() as second:
-            result=compare(first,second,min_minutes=a.min_minutes,same_conditions=a.same_conditions)
+        if a.baseline.samefile(a.candidate):raise ValueError("two different trial files required")
+        with summary.open_trial(a.baseline) as first,summary.open_trial(a.candidate) as second:
+            result=compare(first,second,min_minutes=a.min_minutes,same_conditions=a.same_conditions,lab_maintenance=a.lab_maintenance)
         print(json.dumps(result,indent=2,allow_nan=False))
         return 0 if result['eligible_resource_comparison'] else 2
     except (OSError,ValueError,OverflowError) as e:

@@ -17,14 +17,19 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 65387c82c17fe6eaa92914c0bea2417d3c555475
-          path: candidate-0113
+          ref: 44b9d6c9587bbf2c57abf066c44b696a8e217506
+          path: candidate-0114
           persist-credentials: false
-      - name: Assert frozen 0.1.13 app sources and package workflow
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8a980d3ac37d2bfca10bc3fa8e7f1123e26ff48f
+          path: blue-156
+          persist-credentials: false
+      - name: Assert frozen 0.1.14 app sources and package workflow
         run: |
-          diff -qr candidate-0113/Chromium-LG/khronlive Chromium-LG/khronlive
-          diff -qr candidate-0113/Chromium-LG/migration/lab Chromium-LG/migration/lab
-          cmp candidate-0113/.github/workflows/epic-live-lab.yml .github/workflows/epic-live-lab.yml
+          diff -qr candidate-0114/Chromium-LG/khronlive Chromium-LG/khronlive
+          diff -qr candidate-0114/Chromium-LG/migration/lab Chromium-LG/migration/lab
+          cmp candidate-0114/.github/workflows/epic-live-lab.yml .github/workflows/epic-live-lab.yml
       - name: Test external sampler, legacy input and A/B gating
         working-directory: Chromium-LG/migration/validation
         run: |
@@ -32,3 +37,9 @@ jobs:
           python3 measure-test.py
           python3 test-measure-validation.py
           python3 measure-compare-test.py
+      - name: Compare published 1.5.6 overlay and test LAB against unchanged manual VOD suites
+        run: |
+          python3 -B Chromium-LG/migration/lab/prepare.py Chromium-LG/khronlive "$RUNNER_TEMP/compare-lab"
+          python3 -B Chromium-LG/migration/validation/check-stable-156.py Chromium-LG/khronlive blue-156/Chromium-LG/khronlive "$RUNNER_TEMP/compare-lab"
+      - name: Replay local playlists with the exact staged JS verifier
+        run: node Chromium-LG/migration/validation/hls-offline-test.js "$RUNNER_TEMP/compare-lab"

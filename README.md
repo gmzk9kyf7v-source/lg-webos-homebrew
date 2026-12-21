@@ -8,9 +8,9 @@ En Homebrew Channel abre **Settings → Add repository** y añade:
 
 [https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json)
 
-Si ya has añadido el repositorio, actualiza el catálogo. Actualiza **Epic Live 1.5.5 sin desinstalar**. Después actualiza **Epic+ TV (web) 0.6.4** también sin desinstalar. Para el funcionamiento multimedia previsto, utiliza ambos con uBlock Origin Lite configurado en Epic Live.
+Si ya has añadido el repositorio, actualiza el catálogo. Actualiza **Epic Live 1.5.6 sin desinstalar**. El lanzador **Epic+ TV (web) 0.6.4** no necesita actualizarse si ya lo tienes. Para el funcionamiento multimedia previsto, utiliza ambos con uBlock Origin Lite configurado en Epic Live.
 
-- **[Epic Live 1.5.5](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.5/com.local.khronlive_1.5.5_arm.ipk)**: corrige listas HLS inválidas, protección de reproducción, gestión de pestañas, ajustes, copias y diagnóstico. Conserva el motor Chromium 1.1.26, el ID, icono, perfil y configuración de calidad. [Notas de versión](KhronLive/README.md).
+- **[Epic Live 1.5.6](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.6/com.local.khronlive_1.5.6_arm.ipk)**: amplía a 256 KiB el límite de recuperación de manifiestos VOD, preservando CORS, reproducción en directo y límites globales. Conserva el motor Chromium 1.1.26, el ID, icono, perfil y configuración de calidad. [Notas de versión](KhronLive/README.md).
 - **[Epic+ TV (web) 0.6.4](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.5/com.local.epicplus.tv_0.6.4_all.ipk)**: conserva las preferencias válidas y evita la apertura duplicada; no es un reproductor nativo propio. [Guía y compilación](EpicPlus-TV-webOS/README_ES.md).
 
 El antiguo lanzador negro 0.5.5 y TV Media Check se han retirado del catálogo; sus archivos históricos se conservan. Las nuevas aplicaciones LAB negras son independientes de aquel lanzador y de las versiones azules. Chromium original se conserva intacto como alternativa.
@@ -19,12 +19,14 @@ Inicio manual predeterminado en nuevas instalaciones del lanzador. En Configurac
 
 ## Versiones LAB experimentales (iconos negros)
 
-- [Epic Live LAB 0.1.9](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.9/com.local.khronlive.lab_0.1.9_arm.ipk): navegador experimental con WebOS-Chromium 1.1.38.
-- [Epic+ TV LAB 0.1.9](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.9/com.local.epicplus.tv.lab_0.1.9_all.ipk): lanzador experimental que abre exclusivamente Epic Live LAB.
+- [Epic Live LAB 0.1.10](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.10/com.local.khronlive.lab_0.1.10_arm.ipk): navegador experimental con WebOS-Chromium 1.1.38 y la misma corrección de recuperación VOD.
+- [Epic+ TV LAB 0.1.10](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.10/com.local.epicplus.tv.lab_0.1.10_all.ipk): lanzador experimental que abre exclusivamente Epic Live LAB; actualización coordinada de versión.
 
 Instalables desde el mismo catálogo, **sin desinstalar ni reemplazar las versiones azules**. Los dos LAB tienen IDs independientes y perfiles propios. Si ya tenías LAB, actualiza ambos sin desinstalar. Aún requieren validación física prolongada en LG; no se consideran versiones estables.
 
 ## Versiones de respaldo
+
+- [Epic Live 1.5.5](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.5/com.local.khronlive_1.5.5_arm.ipk).
 
 - [Epic Live 1.5.4](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.4/com.local.khronlive_1.5.4_arm.ipk).
 - [Lanzador azul 0.6.3](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.3/com.local.epicplus.tv_0.6.3_all.ipk).

@@ -1,6 +1,11 @@
-# Epic Live 1.5.5 (antes KhronLive)
+# Epic Live 1.5.6 (antes KhronLive)
 
 Navegador independiente para ARM32 basado en WebOS-Chromium 1.1.26. Mismo ID `com.local.khronlive`, clave de extensión, ruta de perfil, preferencias, marcadores, bloqueador y otras extensiones. Actualizar desde Homebrew Channel sin desinstalar. Referencia: LG 55NANO866PA / webOS 6.5.3. No modifica Chromium original. Nuevo icono azul con Play; el lanzador azul existente pasa a abrir Epic Live (0.6.1). El lanzador negro se retira del catálogo sin eliminar versiones históricas.
+
+## Corrección 1.5.6 — recuperación de películas largas
+- Ampliación acotada de 128 a 256 KiB por manifiesto en la recuperación de VOD fallido; conserva 512 KiB acumulados, ocho archivos y seis segundos.
+- Pruebas con listas de 132.019 bytes, listas sintéticas de 3, 4 y 5 horas, casos límite y retorno al directo sin recarga. Mantiene el rechazo de listas en directo, EVENT, protegidas y sin CORS.
+- Motor, búferes, caché, red de reproducción normal, icono azul, ID, permisos y perfil sin cambios. Epic+ TV 0.6.4 no necesita actualizarse. No garantiza reproducción real sin tirones; pendiente medir en LG y probar el proveedor original.
 
 ## Correcciones 1.5.5 / 0.6.4
 - Listas HLS: no se modifican listas inválidas, ambiguas, mixtas ni con codificación UTF-8 dañada. Se mantiene la selección de calidad válida y el acceso CORS normal; sin cambios de seguridad ni de motor.

@@ -1,0 +1,14 @@
+{
+  "id": "com.local.khronlive",
+  "version": "1.5.6",
+  "type": "native",
+  "title": "Epic Live",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive/icon-1.5.0.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/khronlive-v1.5.6/Chromium-LG/khronlive",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.6/com.local.khronlive_1.5.6_arm.ipk",
+  "ipkHash": {
+    "sha256": "36c5f2ed12d05c3cd78e83e37737c357531f7b0a063f6e9b45ce4e6e7681b6f6"
+  },
+  "ipkSize": 118631162
+}

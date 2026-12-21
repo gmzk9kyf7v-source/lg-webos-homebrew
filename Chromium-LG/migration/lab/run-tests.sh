@@ -18,7 +18,7 @@ node "$HERE/home-test.js" "$LAB"
 node "$HERE/config-test.js" "$LAB"
 cd "$LAB"
 for f in overlay/ext/tvtools/*.js launcher/app.js; do node --check "$f"; done
-for test in test background bridge-100 refinement-110 vod-130 auto-vod-140 live view backup pointer fault-080 efficiency-090 refinement-151 regression-153 http-154 regression-155 worker-155; do
+for test in test background bridge-100 refinement-110 vod-130 vod-long auto-vod-140 live view backup pointer fault-080 efficiency-090 refinement-151 regression-153 http-154 regression-155 worker-155; do
   echo "=== $test"; node "tests/$test.js"
 done
 node tests/performance-154.js "$PREVIOUS/overlay/ext/tvtools"
@@ -41,11 +41,11 @@ node launcher/launcher.test.js
 python3 launcher/build.py
 python3 - <<'PY'
 import json,tarfile,subprocess,io,pathlib
-p=pathlib.Path('com.local.epicplus.tv.lab_0.1.9_all.ipk')
+p=pathlib.Path('com.local.epicplus.tv.lab_0.1.10_all.ipk')
 with tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['ar','p',str(p),'data.tar.gz'])),mode='r:gz') as f:
     prefix='usr/palm/applications/com.local.epicplus.tv.lab/'
     info=json.load(f.extractfile(prefix+'appinfo.json'))
-    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.9'
+    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.10'
     assert b"browser='com.local.khronlive.lab'" in f.extractfile(prefix+'app.js').read()
     for name in ('icon.png','largeIcon.png'):
         assert f.extractfile(prefix+name).read()==pathlib.Path('launcher',name).read_bytes()

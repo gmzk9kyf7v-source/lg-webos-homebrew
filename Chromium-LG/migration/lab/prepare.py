@@ -6,7 +6,7 @@ from options_lab import options_delta
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 LAB='com.local.khronlive.lab'
-VERSION='0.1.9'
+VERSION='0.1.10'
 SHA='4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29'
 def change(s,old,new):
     assert s.count(old)==1, f'Unexpected stable baseline: {old[:120]} ({s.count(old)})'
@@ -133,10 +133,15 @@ fi
     settings=ext/'settings.js';s=settings.read_text()
     s=change(s,'hardware:r.hardware!==false','hardware:r.hardware===true&&typeof r.hwH264==="boolean"')
     settings.write_text(s)
+    vod=ext/'vod-retry.js';vod.write_text(change(vod.read_text(),'MAX_FILE=131072','MAX_FILE=262144'))
+    vt=dest/'tests/vod-130.js';assert vt.read_text().count('132000')==2;vt.write_text(vt.read_text().replace('132000','262145'))
+    shutil.copyfile(HERE/'vod-long.js',dest/'tests/vod-long.js')
+    auto=dest/'tests/auto-vod-140.js';anchor='  // The next film in the same element can be recovered independently.'
+    auto.write_text(change(auto.read_text(),anchor,(HERE/'long-auto-fragment.js').read_text()+anchor))
     manifest=ext/'manifest.json';m=json.loads(manifest.read_text())
-    m['version']='3.9.13';m['background']['service_worker']='worker-lab-018.js'
+    m['version']='3.9.14';m['background']['service_worker']='worker-lab-0110.js'
     manifest.write_text(json.dumps(m,indent=2,ensure_ascii=True)+'\n')
-    (ext/'worker-lab-018.js').write_text('"use strict";\nimportScripts("bg.js");\n')
+    (ext/'worker-lab-0110.js').write_text('"use strict";\nimportScripts("bg.js");\n')
     for name in ('maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js'):
         shutil.copyfile(HERE/name,ext/name)
     options=ext/'options.html';s=options.read_text()
@@ -150,7 +155,7 @@ fi
     # Only update the exact version assertion; the historic tests keep all
     # behavioral assertions and no relaxation of the playback coverage.
     test=dest/'tests/refinement-150.py'
-    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.13'")
+    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.14'")
     # Test extraction anchor changes only; guard body/behavior assertions stay.
     st=change(st,'if ! grep -q \'guard=off\'','if [ \\"$LAB_GUARD\\" != off ]')
     test.write_text(st)
@@ -175,7 +180,7 @@ fi
         ("appinfo['title']=='Epic Live'", "appinfo['title']=='Epic Live LAB'"),
         ("Version: 1.1.26", "Version: 1.1.38"),
         ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.38'"),
-        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-018.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/trust-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
+        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-0110.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/trust-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
         ("b=s.encode()\n        return m,b","assert 'Package: '+NEW+'\\n' in s and 'Version: '+VERSION+'\\n' in s and 'Architecture: arm\\n' in s,s\n            b=s.encode()\n        return m,b"),
     ]:
         if old=="title='Epic Live'":

@@ -1,3 +1,12 @@
+# Epic Live LAB 0.1.10 — recuperación de películas largas
+
+- Misma corrección acotada que Epic Live 1.5.6: 256 KiB por manifiesto VOD, 512 KiB acumulados, ocho archivos y seis segundos. Mantiene CORS y no modifica la reproducción normal.
+- La fuente estable 1.5.5 permanece congelada; la preparación LAB aplica exactamente el cambio de límite. Pruebas de listas de 3/4/5 horas, 132.019 bytes, límites y retorno al directo.
+- TV Tools LAB 3.9.14. Los dos paquetes LAB conservan sus IDs, perfiles, iconos negros y motor 1.1.38. El lanzador solo recibe la nueva versión coordinada; ninguna modificación de comportamiento.
+- Actualización sin desinstalar. No implica certificación de ausencia de tirones en LG: falta probar la película del proveedor y medir reproducción prolongada en hardware.
+
+## Historial LAB
+
 # Epic Live LAB 0.1.9 — identidad negra y distribución experimental
 
 **Experimental.** La distribución en Homebrew Channel de los dos IDs LAB independientes se autoriza expresamente para 0.1.9; nunca reemplazan las entradas estables. El código procede de la rama `epic-live-chromium-migration`; la fuente heredada de 1.5.5 permanece intacta. La release experimental exige ambos trabajos CI exitosos y el catálogo se actualiza por separado tras comprobar los IPK publicados.

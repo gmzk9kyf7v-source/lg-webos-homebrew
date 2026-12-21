@@ -1,4 +1,4 @@
-# Epic Live LAB 0.1.6 — validación multimedia y medición física
+# Epic Live LAB 0.1.7 — sincronización del salvapantallas y validación física
 
 **Experimental, no distribuido por Homebrew Channel.** Solo rama
 `epic-live-chromium-migration`; el árbol heredado de 1.5.5 se mantiene
@@ -9,14 +9,20 @@ modifica releases, manifiestos, catálogo ni ramas estables.
   c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba). Empaquetador valida cada
   archivo nativo conservado y cada archivo de nuestra extensión.
 - IPK navegador `com.local.khronlive.lab`; companion
-  `com.local.epicplus.tv.lab`. Ambos 0.1.6. No cruzan perfiles,
+  `com.local.epicplus.tv.lab`. Ambos 0.1.7. No cruzan perfiles,
   temporales, caché, extensiones ni datos persistentes de Epic Live.
   El bloque de traspaso entre IDs de upstream se ha retirado.
-- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.11 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
+- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.12 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
   globalmente CORS, aislamiento o validaciones para reproducir.
 - La extensión bloqueadora, si se necesita en el portal, debe volver a
   instalarse/configurarse en el perfil LAB; no se copia automáticamente.
   No probar los dos navegadores simultáneamente al medir memoria.
+
+## Refuerzo de 0.1.7
+- Cancela una supresión pendiente si llega una solicitud más reciente de modo automático, sin solapar mensajes nativos.
+- Una corrección hacia atrás del reloj no prolonga el intervalo de reintento tras un fallo de restauración ni la tolerancia de falta de foco; se cancela la comprobación diferida al recuperar foco o volver a auto.
+- Las pruebas reproducen solicitudes durante consultas de foco y estado, y fallos nativos con cambio de reloj. Sigue pendiente la validación en webOS físico, incluido el caso de mensaje nativo ya iniciado.
+- [Auditoría y protocolo](AUDITORIA_0.1.7.md).
 
 ## Refuerzo de 0.1.6
 - Consulta acotada de foco y estado del salvapantallas; sin supresión si el foco no se confirma. Sin solapar acciones nativas.

@@ -72,7 +72,7 @@ jobs:
       - name: Upload LAB only (no release, no catalog)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: epic-live-chromium-1.1.38-LAB-0.1.6
+          name: epic-live-chromium-1.1.38-LAB-0.1.7
           path: |
             ${{ runner.temp }}/epic-lab/dist/*.ipk
             ${{ runner.temp }}/epic-lab/dist/*.json
@@ -104,7 +104,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: epic-live-LAB-0.1.6-desktop-evidence
+          name: epic-live-LAB-0.1.7-desktop-evidence
           path: ${{ runner.temp }}/epic-smoke-evidence/*.json
           if-no-files-found: warn
           retention-days: 30

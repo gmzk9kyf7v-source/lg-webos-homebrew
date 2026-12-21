@@ -1,7 +1,7 @@
 "use strict";
 // Desktop-only actual Chromium integration; never installs on a TV or uses
 // the webOS native backend. All media and navigation are synthetic/localhost.
-const fs=require("node:fs"),path=require("node:path"),os=require("node:os"),http=require("node:http"),crypto=require("node:crypto"),assert=require("node:assert/strict"),{execFileSync}=require("node:child_process");
+const fs=require("node:fs"),path=require("node:path"),os=require("node:os"),http=require("node:http"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const root=fs.mkdtempSync(path.join(os.tmpdir(),"epic-desktop-")),ext=path.join(root,"extension");
 const evidence=process.argv[3];fs.mkdirSync(evidence,{recursive:true});
@@ -16,9 +16,9 @@ function pass(name,detail){results.checks.push({name,detail});console.log("PASS 
 async function run(){
  let context,server;
  try{
-  const movie=path.join(root,"clip.webm");
-  execFileSync("ffmpeg",["-hide_banner","-loglevel","error","-f","lavfi","-i","testsrc2=size=320x180:rate=15","-t","4","-c:v","libvpx","-deadline","realtime","-an",movie]);
-  const clip=fs.readFileSync(movie);
+  // Generated locally: ffmpeg color blue, 320x180, 15 fps, 4 seconds, VP8.
+  const clip=Buffer.from(fs.readFileSync(path.join(__dirname,"desktop-clip.webm.b64"),"utf8"),"base64");
+  assert.equal(crypto.createHash("sha256").update(clip).digest("hex"),"927a3c2138f35e44eb23f25cbbe2ebecc4162255b95962b81ac65d5b8ceff2db");
   server=http.createServer((req,res)=>{
    if(req.url==="/clip.webm"){res.writeHead(200,{"Content-Type":"video/webm","Content-Length":clip.length});return res.end(clip);}
    res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end('<!doctype html><title>Local playback fixture</title><video id="v" src="/clip.webm" loop controls></video><button id="play" onclick="document.querySelector(\'video\').play()">Play</button>');

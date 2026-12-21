@@ -93,7 +93,6 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/epic-smoke-deps" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.58.2
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/epic-smoke-browsers"
           node "$RUNNER_TEMP/epic-smoke-deps/node_modules/playwright/cli.js" install chromium
-          if ! command -v ffmpeg >/dev/null; then sudo apt-get -y install ffmpeg; fi
       - name: Real desktop extension and local video smoke
         run: |
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/epic-smoke-browsers"

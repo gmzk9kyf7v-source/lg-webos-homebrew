@@ -53,6 +53,12 @@ jobs:
           import hashlib, json, pathlib, subprocess, tarfile, tempfile, urllib.request
           catalog=json.loads(pathlib.Path('repo.json').read_text())
           assert len(catalog['packages'])==len({x['id'] for x in catalog['packages']})==catalog['paging']['itemsTotal']
+          for item in catalog['packages']:
+              assert item['fullDescriptionUrl'].startswith('https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/')
+              description=pathlib.Path(item['fullDescriptionUrl'].split('/main/',1)[1]).read_text()
+              for term in ('en desarrollo activo','Epic Live','Epic+ TV (web)','uBlock Origin Lite','Ocultar distracciones','sin desinstalar'):
+                  assert term in description, term
+              assert 'En desarrollo' in item['shortDescription']
           browser=next(x for x in catalog['packages'] if x['id']=='com.local.khronlive')
           launcher=next(x for x in catalog['packages'] if x['id']=='com.local.epicplus.tv')
           manifest=json.loads(pathlib.Path(browser['manifestUrl'].rsplit('/',1)[1]).read_text())

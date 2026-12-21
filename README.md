@@ -8,16 +8,19 @@ En Homebrew Channel abre **Settings → Add repository** y añade:
 
 [https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json)
 
-Si ya has añadido el repositorio, actualiza el catálogo. Actualiza **Epic Live sin desinstalar**. Si aún tienes un lanzador azul anterior a 0.6.3, actualízalo después; si ya tienes 0.6.3, no necesitas tocarlo.
+Si ya has añadido el repositorio, actualiza el catálogo. Actualiza **Epic Live 1.5.5 sin desinstalar**. Después actualiza **Epic+ TV (web) 0.6.4** también sin desinstalar. Para el funcionamiento multimedia previsto, utiliza ambos con uBlock Origin Lite configurado en Epic Live.
 
-- **[Epic Live 1.5.4](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.4/com.local.khronlive_1.5.4_arm.ipk)**: refinamiento de listas HLS, exploración multimedia, puntero, gestión de pestañas y sincronización. Conserva el ID, icono, perfil, calidad y motor original. El lanzador 0.6.3 no necesita actualizarse. [Notas de versión](KhronLive/README.md).
-- **[Epic+ TV (web) 0.6.3](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.3/com.local.epicplus.tv_0.6.3_all.ipk)**: lanzador azul; corrige repetición de teclas, cambios de reloj y mensajes del catálogo, conserva favoritos y preferencias. No es un reproductor nativo propio. [Guía y compilación](EpicPlus-TV-webOS/README_ES.md).
+- **[Epic Live 1.5.5](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.5/com.local.khronlive_1.5.5_arm.ipk)**: corrige listas HLS inválidas, protección de reproducción, gestión de pestañas, ajustes, copias y diagnóstico. Conserva el motor Chromium 1.1.26, el ID, icono, perfil y configuración de calidad. [Notas de versión](KhronLive/README.md).
+- **[Epic+ TV (web) 0.6.4](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.5/com.local.epicplus.tv_0.6.4_all.ipk)**: conserva las preferencias válidas y evita la apertura duplicada; no es un reproductor nativo propio. [Guía y compilación](EpicPlus-TV-webOS/README_ES.md).
 
 El lanzador negro separado y TV Media Check se han retirado del catálogo; sus archivos históricos se conservan. Puedes eliminar solo el lanzador negro de tu TV si ya no lo necesitas. Chromium original se conserva intacto como alternativa.
 
 Inicio manual predeterminado en nuevas instalaciones del lanzador. En Configuración puedes activar la cuenta atrás de 5, 10 o 15 segundos o el modo rápido de 2 segundos. Las preferencias existentes se conservan.
 
 ## Versiones de respaldo
+
+- [Epic Live 1.5.4](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.4/com.local.khronlive_1.5.4_arm.ipk).
+- [Lanzador azul 0.6.3](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.3/com.local.epicplus.tv_0.6.3_all.ipk).
 
 - [Epic Live 1.5.3](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.3/com.local.khronlive_1.5.3_arm.ipk).
 

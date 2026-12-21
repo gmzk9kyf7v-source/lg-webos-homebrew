@@ -2,13 +2,17 @@
 'use strict';
 const $=id=>document.getElementById(id), menu=$('menu'),panel=$('panel');
 const portal='https://epictvparaiphone.top/iphone/', browser='com.local.khronlive';
-const version='0.6.3',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
+const version='0.6.4',root='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/';
 const defaults={mode:0,delay:5,full:true}, modes=['Manual','Cuenta atrás','Rápido'];
 let active='',pending=false,seq=0,bridge=null,request=null,timer=null,attempts=0,last='Sin intentos',lastOK=null,acceptedHandoff=false;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){return false;}}
 let prefs=read('start51',defaults), favorites=read('favorites51',[]);
-if(![0,1,2].includes(prefs.mode)||![5,10,15].includes(prefs.delay)||typeof prefs.full!=='boolean')prefs=defaults;
+// Repair only the damaged preference, retaining the other valid choices.
+prefs={...(prefs&&typeof prefs==='object'&&!Array.isArray(prefs)?prefs:{}),
+ mode:[0,1,2].includes(prefs.mode)?prefs.mode:defaults.mode,
+ delay:[5,10,15].includes(prefs.delay)?prefs.delay:defaults.delay,
+ full:typeof prefs.full==='boolean'?prefs.full:defaults.full};
 function clean(value){
  if(!/^https:\/\/[^/\\?#]/i.test(value)||/[\s\\\x00-\x1f]/.test(value))return '';
  try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=1024)return u.href;}catch(e){}
@@ -37,7 +41,10 @@ function home(){
  say('Elige una opción y pulsa OK.');$(previous||'open').focus();
 }
 function launch(url,full){
- stop();if(pending||(lastOK!==null&&elapsedNow()-lastOK<1000))return;
+ stop();const since=lastOK===null?Infinity:elapsedNow()-lastOK;
+ // webOS may accept a launch well before changing visibility. Bound the guard
+ // so a user can retry if the accepted handoff never actually takes place.
+ if(pending||since<1000||(acceptedHandoff&&since<10000))return;
  if(typeof window.PalmServiceBridge!=='function'){last='Interfaz de webOS no disponible';say(last);return;}
  const id=++seq,t=elapsedNow();acceptedHandoff=false;pending=true;attempts++;say('Abriendo Epic Live…');
  function finish(s,ok){

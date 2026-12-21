@@ -27,7 +27,7 @@ first, current = overlay(frozen), overlay(published)
 changed = {p for p in first.keys() | current.keys() if first.get(p) != current.get(p)}
 assert changed == {"ext/tvtools/" + name for name in ("manifest.json", "worker-156.js", "vod-retry.js")}, changed
 assert manifest(published) == {**manifest(frozen), "version": "3.9.6", "background": {"service_worker": "worker-156.js"}}
-assert manifest(candidate) == {**manifest(published), "version": "3.9.18", "background": {"service_worker": "worker-lab-0114.js"}}
+assert manifest(candidate) == {**manifest(published), "version": "3.9.19", "background": {"service_worker": "worker-lab-0115.js"}}
 vod = "ext/tvtools/vod-retry.js"
 assert first[vod].replace(b"MAX_FILE=131072", b"MAX_FILE=262144", 1) == current[vod]
 assert b"MAX_FILE=262144,AUTO_MAX_FILE=131072,MAX_TOTAL=524288,DEADLINE=6000" in (candidate / "overlay" / vod).read_bytes()

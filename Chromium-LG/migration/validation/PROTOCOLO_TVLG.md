@@ -1,6 +1,6 @@
 # Validación A/B de Epic Live en TVLG
 
-El [candidato LAB 0.1.14](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/actions/runs/50921505374) emplea WebOS-Chromium 1.1.38 con Chromium ARM 151.0.7922.108. El catálogo conserva la edición estable 1.5.6 y LAB 0.1.11. Estas herramientas externas no modifican el IPK, los indicadores nativos ni la reproducción. Solo se ejecutan a petición. Los datos de prueba son simulados.
+El [candidato LAB 0.1.15](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/actions/runs/50924222503) emplea WebOS-Chromium 1.1.38 con Chromium ARM 151.0.7922.108. El catálogo conserva la edición estable 1.5.6 y LAB 0.1.11. Estas herramientas externas no modifican el IPK, los indicadores nativos ni la reproducción. Solo se ejecutan a petición. Los datos de prueba son simulados.
 
 Para revisar el caso de VOD antes del ensayo físico, consulta el [diagnóstico HLS sin televisor](HLS_SIN_TV.md).
 
@@ -12,7 +12,7 @@ Una observación de cero procesos de la otra edición no prueba ausencia fuera d
 
 ## Preparación
 
-1. Obtener la versión LAB 0.1.14 verificada y hacer una actualización normal sobre el mismo ID negro **cuando se autorice su publicación/instalación**. No desinstalar LAB 0.1.11 ni azul; mantener copia de seguridad previa compatible. Confirmar iconos, sesión, favoritos, ajustes, bloqueador, lanzador, inicio y salida.
+1. Obtener la versión LAB 0.1.15 verificada y hacer una actualización normal sobre el mismo ID negro **cuando se autorice su publicación/instalación**. No desinstalar LAB 0.1.11 ni azul; mantener copia de seguridad previa compatible. Confirmar iconos, sesión, favoritos, ajustes, bloqueador, lanzador, inicio y salida.
 2. Anotar en papel o en un registro local: modelo LG, versión webOS, etiqueta de contenido sin URL/token, versión de Epic Live y motor, modo de memoria/maintenance, resolución real, FPS, bitrate/códec si disponibles, pista de audio, si uso HDR/SDR, tipo de red y fase de sesión (frío o caliente). En la primera comparación, mantener experimentos LAB desactivados como vienen de fábrica y no cambiar parámetros de calidad. Cualquier ajuste voluntario requiere una prueba comparativa independiente.
 3. Ejecutar Resource Monitor y las mismas mediciones en ambos ensayos, no añadir herramientas diferentes a uno solo. Verificar que todas las muestras se toman mientras el contenido avanza; si se cierra la app o hay fallo, registrar la incidencia.
 4. Para aislar el efecto del mantenimiento adaptativo usa dos sesiones independientes de la misma versión LAB. Primero el modo clásico y después el adaptativo. Confirma cuál está activo desde **Comprobar estado**. No cambies otros parámetros.
@@ -75,7 +75,7 @@ El comparador exige duración suficiente, intervalos nominales iguales, duracion
 
 Registrar las dos sesiones, sin nombres de listas/credenciales/URLs si no se desea compartirlos.
 
-| Prueba | Estable 1.5.6 | LAB 0.1.14 |
+| Prueba | Estable 1.5.6 | LAB 0.1.15 |
 |---|---|---|
 | Fecha / hora / modo frío o caliente | | |
 | Resolución real / fps / codec / bitrate | | |
@@ -92,11 +92,11 @@ Registrar las dos sesiones, sin nombres de listas/credenciales/URLs si no se des
 | RAM disponible mínima / mediana / swap ocupada / páginas swap/s / PSI si disponible | | |
 | Sesión / favoritos / extensiones / launcher después de actualizar | | |
 
-Cuando se dispone de contadores de vídeo acumulados, comparar los incrementos de fotogramas perdidos / fotogramas totales del mismo elemento y sesión. No usar diferencias si los contadores reinician o si cambia el medio. A igual calidad, valorar fluidez real, errores y tiempos de espera antes que un descenso de RSS. No provocar fallo de red o presión de memoria en sesiones de uso importantes; probar estos eventos en sesiones autorizadas. Si los resultados discrepan, repetir ensayos con orden invertido y mismas condiciones. La duración declarada HLS (diagnóstico de LAB 0.1.14) solo describe las listas. Para el título real que daba pantalla negra, hacer **Comprobar vídeo ahora → Diagnosticar HLS sin reintentar**, registrar tamaños, duración declarada, segmentos, rangos y mensaje nativo sin URL o token. No asumir que subir buffers arregla CORS/origen.
+Cuando se dispone de contadores de vídeo acumulados, comparar los incrementos de fotogramas perdidos / fotogramas totales del mismo elemento y sesión. No usar diferencias si los contadores reinician o si cambia el medio. A igual calidad, valorar fluidez real, errores y tiempos de espera antes que un descenso de RSS. No provocar fallo de red o presión de memoria en sesiones de uso importantes; probar estos eventos en sesiones autorizadas. Si los resultados discrepan, repetir ensayos con orden invertido y mismas condiciones. La duración declarada HLS (diagnóstico de LAB 0.1.15) solo describe las listas. Para el título real que daba pantalla negra, hacer **Comprobar vídeo ahora → Diagnosticar HLS sin reintentar**, registrar tamaños, duración declarada, segmentos, rangos y mensaje nativo sin URL o token. No asumir que subir buffers arregla CORS/origen.
 
 ## Criterios de promoción de azul
 
-- Paquetes aislados y pruebas de integración verificados para 0.1.14 mediante [la ejecución de construcción](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/actions/runs/50921505374).
+- Paquetes aislados y pruebas de integración verificados para 0.1.15 mediante [la ejecución de construcción](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/actions/runs/50924222503).
 - Instalación física sobre LAB anterior, persistencia, arranque y recuperación compatibles; no desinstalar ni prometer downgrade.
 - Pruebas representativas en TVLG: mismas características de vídeo, sin nuevas pantallas negras, tirones, fallos de audio, cierres o regresiones de navegación. La comparación de recursos no valida por sí sola el playback.
 - Clasificación y resolución de la incompatibilidad HLS real o delimitación comprobada al proveedor autorizado. No desactivar CORS, aislamiento ni guard.

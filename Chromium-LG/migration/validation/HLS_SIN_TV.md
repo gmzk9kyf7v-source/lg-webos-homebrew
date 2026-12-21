@@ -1,6 +1,6 @@
 # Diagnóstico de una lista HLS fuera del televisor
 
-El objetivo es averiguar si el verificador de recuperación de Epic Live LAB 0.1.14 aceptaría la estructura de una lista de vídeo bajo demanda. Solo se necesita una copia local autorizada. Mantén en privado las URL, el nombre del contenido y las credenciales. No hace falta enviar la lista.
+El objetivo es averiguar si el verificador de recuperación de Epic Live LAB 0.1.15 aceptaría la estructura de una lista de vídeo bajo demanda. Solo se necesita una copia local autorizada. Mantén en privado las URL, el nombre del contenido y las credenciales. No hace falta enviar la lista.
 
 ## Ejecución
 
@@ -22,6 +22,7 @@ El informe JSON solo incluye indicadores, motivos acotados, tamaños, duraciones
 | diagnostic.accepted | La lista supera la comprobación manual de estructura y tamaño. El código de salida es 0 al superarla y 2 ante un rechazo o un error. |
 | automaticListCheck | Resultado con las restricciones de la comprobación automática de listas. También se requieren las demás condiciones de vídeo y contexto para reintentar en la aplicación. |
 | manual-long | Se superan 128 KiB en alguna lista. No se autoriza una recarga automática por esa vía. |
+| encoding | La lista contiene una secuencia UTF-8 no válida o incompleta. |
 | invalid-range | La longitud, el desplazamiento o la continuidad del rango no se han podido verificar. |
 | limit | Se ha alcanzado un límite del verificador, por ejemplo 256 KiB por lista en manual, 512 KiB en total u ocho listas. |
 | missing_offline_variant | Falta una variante local o la referencia no coincide con los nombres suministrados. |

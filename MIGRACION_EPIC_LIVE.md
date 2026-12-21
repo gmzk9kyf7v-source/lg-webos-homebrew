@@ -1,5 +1,13 @@
 # Epic Live — laboratorio de migración a WebOS-Chromium 1.1.38
 
+## Revisión LAB 0.1.15 · 22 de diciembre de 2026
+
+Chromium ARM 151.0.7922.108 mediante WebOS-Chromium 1.1.38. La revisión valida los iconos en la reparación de la extensión y diferencia los errores de codificación UTF-8 de los fallos de acceso a la lista HLS. El análisis local HLS emplea el mismo código que la aplicación.
+
+- [Informe de la revisión](Chromium-LG/migration/validation/CI_0.1.15.md)
+- [Construcción y pruebas](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/actions/runs/50924222503)
+- [Diagnóstico HLS local](Chromium-LG/migration/validation/HLS_SIN_TV.md)
+
 ## Candidato LAB 0.1.14 · 22 de diciembre de 2026
 
 El navegador y el lanzador LAB están empaquetados en la [ejecución 50921505374](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/actions/runs/50921505374). El navegador integra WebOS-Chromium 1.1.38 con Chromium ARM 151.0.7922.108 y Epic Live Tools 3.9.18. El catálogo conserva la edición azul 1.5.6, su lanzador 0.6.4 y LAB 0.1.11. La base congelada para construir LAB sigue siendo la 1.5.5.

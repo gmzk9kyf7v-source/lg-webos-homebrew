@@ -4,10 +4,10 @@
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const {createHash}=require("node:crypto");
 const {execFileSync}=require("node:child_process");
-const expected="3b27d22be16fc1fa9cafaf6e5fbb7e594d9ed0c9b9bbedba730287b444172fac";
+const expected="c8a778d644229617d03fc6ad3c816091298186e18b4d68514284f8efba5b2b3e";
 const origin="https://hls.example.invalid/";
-const accepted=new Set(["invalid-range","not-playlist","not-vod","protected","limit","manual-long","timeout"]);
-const base={lab:"0.1.14",offline:true,httpVerified:false,playbackVerified:false};
+const accepted=new Set(["invalid-range","not-playlist","not-vod","protected","limit","manual-long","encoding","timeout"]);
+const base={lab:"0.1.15",offline:true,httpVerified:false,playbackVerified:false};
 const fail=issue=>({...base,issue});
 
 function verifier(){

@@ -17,19 +17,19 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 44b9d6c9587bbf2c57abf066c44b696a8e217506
-          path: candidate-0114
+          ref: 2bf81a6681f79faa9a0beaa7383a9d5742180ce5
+          path: candidate-0115
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: 8a980d3ac37d2bfca10bc3fa8e7f1123e26ff48f
           path: blue-156
           persist-credentials: false
-      - name: Assert frozen 0.1.14 app sources and package workflow
+      - name: Assert frozen 0.1.15 app sources and package workflow
         run: |
-          diff -qr candidate-0114/Chromium-LG/khronlive Chromium-LG/khronlive
-          diff -qr candidate-0114/Chromium-LG/migration/lab Chromium-LG/migration/lab
-          cmp candidate-0114/.github/workflows/epic-live-lab.yml .github/workflows/epic-live-lab.yml
+          diff -qr candidate-0115/Chromium-LG/khronlive Chromium-LG/khronlive
+          diff -qr candidate-0115/Chromium-LG/migration/lab Chromium-LG/migration/lab
+          cmp candidate-0115/.github/workflows/epic-live-lab.yml .github/workflows/epic-live-lab.yml
       - name: Test external sampler, legacy input and A/B gating
         working-directory: Chromium-LG/migration/validation
         run: |

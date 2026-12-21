@@ -27,6 +27,8 @@ function cli(...files){
   const bad=save("bad.m3u8",media.replace("10@0","10"));
   assert.equal(cli(bad).diagnostic.reason,"invalid-range");
   const large=save("long.m3u8",head+Array.from({length:3000},(_,i)=>"#EXTINF:6,\n#EXT-X-BYTERANGE:3000000@"+(i*3000000)+"\nvideo.ts\n").join("")+"#EXT-X-ENDLIST\n");
+  const encoding=save("encoding.m3u8",Buffer.concat([Buffer.from(head),Buffer.from([0xe2,0x82])]));
+  assert.equal(cli(encoding).diagnostic.reason,"encoding");
   const long=cli(large);assert.equal(long.diagnostic.maxDurationSeconds,18000);
   assert.equal(long.automaticListCheck.reason,"manual-long");
   assert.equal(cli(save("size.m3u8",Buffer.alloc(262145))).diagnostic.reason,"limit");

@@ -1,0 +1,15 @@
+{
+  "id": "com.local.khronlive.lab",
+  "version": "0.1.11",
+  "type": "native",
+  "title": "Epic Live LAB",
+  "shortDescription": "Experimental: Chromium 1.1.38. Instalación independiente de Epic Live.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive-LAB/icon-0.1.11.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/epic-lab-v0.1.11/Chromium-LG/migration/lab",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.11/com.local.khronlive.lab_0.1.11_arm.ipk",
+  "ipkHash": {
+    "sha256": "a13115e49b4cb8d1b8216916103708e0360a00f6a6a3e390e53f55555134240b"
+  },
+  "ipkSize": 118654586
+}

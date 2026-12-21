@@ -19,12 +19,14 @@ Inicio manual predeterminado en nuevas instalaciones del lanzador. En Configurac
 
 ## Versiones LAB experimentales (iconos negros)
 
-- [Epic Live LAB 0.1.10](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.10/com.local.khronlive.lab_0.1.10_arm.ipk): navegador experimental con WebOS-Chromium 1.1.38 y la misma corrección de recuperación VOD.
-- [Epic+ TV LAB 0.1.10](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.10/com.local.epicplus.tv.lab_0.1.10_all.ipk): lanzador experimental que abre exclusivamente Epic Live LAB; actualización coordinada de versión.
+- [Epic Live LAB 0.1.11](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.11/com.local.khronlive.lab_0.1.11_arm.ipk): navegador experimental con WebOS-Chromium 1.1.38; evita el reintento automático de listas VOD largas y añade diagnóstico HLS sin modificar el vídeo. La recuperación manual sigue acotada; el fallo CORS del título concreto y la prueba física en LG siguen pendientes.
+- [Epic+ TV LAB 0.1.11](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.11/com.local.epicplus.tv.lab_0.1.11_all.ipk): lanzador experimental que abre exclusivamente Epic Live LAB; actualización coordinada de versión.
 
 Instalables desde el mismo catálogo, **sin desinstalar ni reemplazar las versiones azules**. Los dos LAB tienen IDs independientes y perfiles propios. Si ya tenías LAB, actualiza ambos sin desinstalar. Aún requieren validación física prolongada en LG; no se consideran versiones estables.
 
 ## Versiones de respaldo
+
+- [Epic TV LAB 0.1.10 (navegador y lanzador)](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/tag/epic-lab-v0.1.10).
 
 - [Epic Live 1.5.5](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v1.5.5/com.local.khronlive_1.5.5_arm.ipk).
 

@@ -21,15 +21,15 @@
     {
       "id": "com.local.khronlive.lab",
       "title": "Epic Live LAB",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive-LAB/icon-0.1.10.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive.lab_0.1.10.manifest.json",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive-LAB/icon-0.1.11.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive.lab_0.1.11.manifest.json",
       "shortDescription": "Experimental: Chromium 1.1.38. Instalación independiente de Epic Live."
     },
     {
       "id": "com.local.epicplus.tv.lab",
       "title": "Epic+ TV LAB",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-LAB/icon-0.1.10.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lab_0.1.10.manifest.json",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-LAB/icon-0.1.11.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lab_0.1.11.manifest.json",
       "shortDescription": "Experimental: lanzador de Epic Live LAB; no sustituye al lanzador azul."
     }
   ]

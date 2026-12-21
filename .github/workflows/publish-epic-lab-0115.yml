@@ -1,0 +1,66 @@
+name: Publish verified Epic Live LAB 0.1.15
+on:
+  push:
+    branches: [epic-live-chromium-migration]
+    paths: ['.github/workflows/publish-epic-lab-0115.yml']
+permissions: {}
+concurrency:
+  group: publish-epic-lab-0.1.15
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_SHA: 2bf81a6681f79faa9a0beaa7383a9d5742180ce5
+      BUILD_RUN: '50924222503'
+      CHECK_RUN: '50924407085'
+      CHECK_SHA: ab2527951ed6011efafc8747913a4b5566758224
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch and authenticate the two verified IPKs
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN" |
+            jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .conclusion == "success"'
+          gh api "repos/$GH_REPO/actions/runs/$CHECK_RUN" |
+            jq -e --arg sha "$CHECK_SHA" '.head_sha == $sha and .conclusion == "success"'
+          mkdir "$RUNNER_TEMP/lab-assets"
+          gh run download "$BUILD_RUN" --name epic-live-chromium-1.1.38-LAB-0.1.15 --dir "$RUNNER_TEMP/lab-assets"
+          python3 -B Chromium-LG/migration/release/check-lab-0115.py "$RUNNER_TEMP/lab-assets"
+      - name: Attach, verify and publish the LAB prerelease
+        run: |
+          set -euo pipefail
+          tag=epic-lab-v0.1.15
+          assets="$RUNNER_TEMP/lab-assets"
+          mkdir "$RUNNER_TEMP/lab-release"
+          previous=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | .id")
+          if [ -z "$previous" ]; then
+            if git ls-remote --exit-code origin "refs/tags/$tag"; then
+              echo "A release tag already exists; refusing to reuse it" >&2
+              exit 1
+            else
+              test "$?" -eq 2
+            fi
+            gh release create "$tag" "$assets"/*.ipk "$assets/SHA256SUMS" "$assets/build-info.json" "$assets/locale-info.json" \
+              --target "$SOURCE_SHA" --draft --prerelease --latest=false \
+              --title 'Epic Live LAB 0.1.15' --notes-file Chromium-LG/migration/release/epic-lab-0115.md
+          fi
+          gh release view "$tag" --json isDraft,isPrerelease,targetCommitish |
+            jq -e --arg sha "$SOURCE_SHA" '.isPrerelease and .targetCommitish == $sha'
+          gh release download "$tag" --dir "$RUNNER_TEMP/lab-release"
+          python3 -B Chromium-LG/migration/release/check-lab-0115.py "$RUNNER_TEMP/lab-release"
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$tag" --draft=false --latest=false
+          fi
+          gh release view "$tag" --json isDraft,isPrerelease,url |
+            jq -e 'select(.isPrerelease and (.isDraft | not)) | .url'
+          gh api "repos/$GH_REPO/git/ref/tags/$tag" |
+            jq -e --arg sha "$SOURCE_SHA" '.object.type == "commit" and .object.sha == $sha'

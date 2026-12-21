@@ -10,4 +10,14 @@
 <section class="panel"><h2>Accesos rápidos</h2><div class="shortcuts" id="links"><a href="https://epictvparaiphone.top/iphone/" rel="noreferrer">Epic TV</a></div>
 <details><summary>Gestionar accesos</summary><form id="addForm"><label for="label">Nombre</label><input id="label" maxlength="40" autocomplete="off"><label for="address">Dirección HTTPS</label><input id="address" maxlength="2048" autocomplete="off" placeholder="https://…"><button type="submit">Añadir acceso</button></form></details>
 </section>
+<section class="panel" id="chromiumTools" hidden>
+<h2>Herramientas opcionales de Chromium</h2>
+<p>El buscador del navegador usa el texto del campo de arriba. Si muestras los sitios frecuentes, aquí se verán sus dominios e iconos. Chromium puede pedir permiso y recordarlo.</p>
+<div class="actions">
+<button type="button" id="defaultSearch">Usar buscador del navegador</button>
+<button type="button" id="showSites">Mostrar sitios frecuentes</button>
+<button type="button" id="forgetTools">Retirar permisos opcionales</button>
+</div>
+<p role="status" id="toolsStatus"></p><div class="shortcuts" id="sites"></div>
+</section>
 </main><script src="home-policy.js"></script><script src="lab-home.js"></script></body></html>

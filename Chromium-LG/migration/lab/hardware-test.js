@@ -29,6 +29,12 @@ function make(){
  let complete,signal;m.loader=async(_,o)=>{signal=o.signal;return {json:()=>new Promise(r=>complete=r)}};
  await c.klLoadHardwareFlags();assert(signal.aborted);assert.deepEqual(writes.at(-1),baseline);
  const n=writes.length;complete({hardware:true});await flush();assert.equal(writes.length,n);
+ for(const [level,reason,ok] of [["legacy","baseline",true],["full","manual",true],["medium","auto",true],
+     ["saver","auto",true],["legacy","auto-state-write-failed",true],["custom","manual",false],["medium","other",false]]){
+   m.loader=async()=>({json:async()=>({hardware:true,h264:false,labProfile:level,labReason:reason})});
+   await c.klLoadHardwareFlags();assert.deepEqual(c.klBootProfile&&{...c.klBootProfile},ok?{level,reason}:null);
+   assert(!("profile" in m.writes.at(-1)));
+ }
  // Old hardware is checked using the existing RAM sample, not a new timer.
  m=make();c=m.c;m.loader=async()=>({json:async()=>({hardware:true,h264:true,labDecoderWatch:true,labMaintenance:"adaptive",lowmem:true,freeMB:90})});
  await c.klLoadHardwareFlags();assert.equal(m.reads,1);assert(c.klDecoderWatch);

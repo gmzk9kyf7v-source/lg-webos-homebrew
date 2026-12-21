@@ -2,6 +2,7 @@
 // software decoding. Limit the boot read; a late response cannot overwrite
 // the fallback. Use the existing RAM heartbeat to observe old NDL failures.
 var klHardwareDesired=null,klHardwareApplied=null,klHardwarePending=null;
+var klBootProfile=null;
 var klDecoderWatch=false,klDecoderFailed=false;
 function klHardwareValues(j) {
   j=j&&typeof j==="object"&&!Array.isArray(j)?j:{};
@@ -33,6 +34,13 @@ async function klLoadHardwareFlags(){
   if(!result.ok&&controller)controller.abort();
   var j=result.ok?result.value:null;
   if(typeof klSetMaintenanceMode==="function")klSetMaintenanceMode(j&&typeof j.hardware==="boolean"&&typeof j.h264==="boolean"&&j.labMaintenance==="adaptive"?"adaptive":"classic");
+  klBootProfile=null;
+  if(j&&typeof j.hardware==="boolean"&&typeof j.h264==="boolean"&&
+      ["legacy","full","medium","saver"].includes(j.labProfile)&&
+      ["baseline","auto","manual","invalid-state","invalid-memory","legacy-state-write-failed",
+       "manual-state-write-failed","auto-state-write-failed"].includes(j.labReason)){
+    klBootProfile={level:j.labProfile,reason:j.labReason};
+  }
   var values=klHardwareValues(j);
   // A fallback is one-way during this worker. No hot promotion of codecs.
   if(klDecoderFailed){values={...values,hardware:false,hwH264:true};}

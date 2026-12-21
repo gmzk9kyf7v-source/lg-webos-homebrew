@@ -20,12 +20,18 @@ function labHomeSearch(provider,query){
   if(!Object.hasOwn(LAB_SEARCH,provider)||typeof query!=="string"||!query.trim()||query.length>2048)return null;
   const u=new URL(LAB_SEARCH[provider]);u.searchParams.set("q",query.trim());return u.href;
 }
+function labSearchTerm(entry){
+  // A malformed URL, address with credentials or token-bearing path must
+  // never turn into a search just because direct navigation was rejected.
+  if(typeof entry!=="string"||entry.length>2048)return null;
+  const term=entry.trim();
+  if(!term||/^(?:[a-z][a-z0-9+.-]*\s*:|[\\/])/i.test(term)||
+      /[\\\x00-\x1f\x7f]/.test(term)||/^[^\s]*@[^\s]+/.test(term)||
+      /^[^\s]+\.[^\s]+[/?#]/.test(term))return null;
+  return term;
+}
 function labHomeDestination(provider,entry){
-  const direct=labHomeAddress(entry);
-  if(direct)return direct;
-  // Do not hand a malformed/credential-bearing URL to a search provider.
-  if(typeof entry!=="string"||/^\s*(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(entry)||/^[^\s]+@[^\s]+\.[^\s]+$/.test(entry.trim()))return null;
-  return labHomeSearch(provider,entry);
+  return labHomeAddress(entry)||labHomeSearch(provider,labSearchTerm(entry));
 }
 function labHomeItems(raw){
   if(!Array.isArray(raw))return [];

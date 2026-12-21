@@ -1,3 +1,15 @@
+# Epic Live LAB 0.1.14 · candidato de integración
+
+WebOS-Chromium 1.1.38, Epic Live Tools 3.9.18 y lanzador LAB 0.1.14. El catálogo sigue ofreciendo LAB 0.1.11. El flujo de esta rama solo genera artefactos de prueba. No instala ni publica.
+
+- En Ajustes → Preparar un experimento LAB, la opción **Inicio de Epic en cada pestaña nueva** genera `newtab=home`. Con LAB cerrado sigue el procedimiento de [controles de prueba](#controles-de-prueba-no-son-ajustes-de-la-versión-estable). Quita la opción y reinicia para volver al manifiesto clásico. `newtab=lite` sigue aligerando la página de Chromium. `startpage=lite` afecta solo al inicio sin destino ni restauración.
+- La página local usa la ruta `home.html` del parche 0081 y conserva el enlace histórico. En la variante opcional se pueden consultar los sitios frecuentes y sus iconos o usar el buscador predeterminado. Cada acción requiere permiso del navegador. La consulta de sitios muestra como máximo seis orígenes HTTPS, sin rutas ni títulos. **Retirar permisos opcionales** elimina las concesiones desde la propia página. El manifiesto de serie no pide esos permisos.
+- **Comprobar estado** indica el nivel de memoria y el motivo al arrancar. La selección de los experimentos nativos sigue usando `media.opts`. Se conserva el perfil de vídeo.
+- Los reintentos de VOD fallido verifican las declaraciones de rangos de bytes antes de autorizar una recarga. El diagnóstico diferencia listas parciales, errores HTTP observables, tipo de contenido y rangos no verificables. No obtiene segmentos ni claves.
+- [Alcance de la migración y pruebas](AUDITORIA_0.1.14.md). El [respaldo anterior](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/backup/epic-lab-0.1.13) sigue separado.
+
+## Historial LAB
+
 # Epic Live LAB 0.1.13 — contexto comprobado y diagnóstico de duración HLS
 
 - Reintentos VOD (manual/auto) reutilizan la comprobación acotada de medias activas en Shadow DOM abierto y frames. Contexto no verificable: sin recarga, diagnóstico read-only aún independiente.
@@ -96,14 +108,14 @@ La carpeta temporal puede perderse tras reinicio. No tocar las rutas de producci
 | cachetrim=legacy/saver | legacy | Purga a 250 MiB; nunca anula mempressure=off; verificar ausencia de pausas. |
 | hdr=off/on | no anuncio HDR | Solo HDR si NDL nuevo y la consulta de capacidades devuelve una respuesta completa y válida del mismo arranque; si tardía, incompleta, ambigua, distinta de forma reconocida o ausente, SDR. |
 | dolby=off/on | no nuevos códecs Dolby anunciados | Respeta capacidades AAC/Opus existentes; opt-in AC3/EAC3 si cnrun los anuncia. No demuestra decodificación real. |
-| newtab=classic/lite | classic | Opción lite desactiva componentes pesados de NTP nativo (por defecto en Medium/Saver); classic prevalece si se selecciona. No sustituye la página ni amplía permisos. |
+| newtab=classic/lite/home | classic | Opción lite desactiva componentes pesados de NTP nativo (por defecto en Medium/Saver); classic prevalece si se selecciona. Solo home sustituye la página y declara permisos opcionales. |
 | maintenance=classic/adaptive | classic | Reduce consultas redundantes de pestañas solo con presión normal, datos verificables, RAM ≥140 MiB, snapshot reciente e invalidación por cambios. La alarma RAM sigue a 30 s; máximo un ciclo omitido. |
 | startpage=classic/lite | classic | En un arranque sin target ni restauración personalizada, abre el inicio ligero de la propia extensión. También accesible desde Todos los ajustes. No modifica la página de cada nueva pestaña, Chrome URL overrides ni Preferences. |
 
 No habilitamos el filtro de alarma 0080: el JSON rico de Epic puede
 superar 128 bytes, una muestra obsoleta puede bloquear el despertar, y
 la histéresis 100/120 de Epic necesita ejecutar recuperación aunque la
-RAM haya vuelto a valores normales. Se conserva la alarma de 30 s y las comprobaciones conservadoras. El adaptador LAB opcional evita como máximo una consulta redundante, manteniendo la muestra RAM y las protecciones. El override completo de nuevas pestañas, sitios frecuentes/favicon y la aplicación gráfica directa de los perfiles siguen pendientes; no importar descarte directo ni ampliar permisos de forma silenciosa.
+RAM haya vuelto a valores normales. Se conserva la alarma de 30 s y las comprobaciones conservadoras. El adaptador LAB opcional evita como máximo una consulta redundante, manteniendo la muestra RAM y las protecciones. Desde 0.1.14 se ofrece la página de nueva pestaña como variante opcional. Se conserva la aplicación manual de los perfiles nativos.
 
 ## Refuerzo de 0.1.4
 

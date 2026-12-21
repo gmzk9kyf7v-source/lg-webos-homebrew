@@ -5,6 +5,7 @@ const LAB_EXPERIMENTS=Object.freeze({
   base:{label:"Base conservadora (sin opciones LAB)",line:"",note:"Permite volver al comportamiento base de LAB; no vuelve a Chromium 1.1.26."},
   adaptive:{label:"Mantenimiento adaptativo",line:"maintenance=adaptive",note:"Reduce consultas redundantes de pestañas cuando la RAM está normal."},
   home:{label:"Inicio ligero",line:"startpage=lite",note:"Solo abre la página local al iniciar sin un destino ni restauración personalizada."},
+  newtab:{label:"Inicio de Epic en cada pestaña nueva",line:"newtab=home",note:"Usa la página local de Epic en las pestañas nuevas. Los sitios frecuentes, los iconos y el buscador del navegador requieren permiso al usarlos."},
   ntp:{label:"Nueva pestaña aligerada",line:"newtab=lite",note:"Desactiva componentes nativos opcionales de la página de nueva pestaña."},
   auto:{label:"Perfil de memoria automático",line:"memprofile=auto",note:"Selecciona un perfil según RAM disponible y total; probar cambios de nivel."},
   full:{label:"Perfil de memoria completo",line:"memprofile=full",note:"No activa Lite adicional. No cambia la selección Lite del usuario."},

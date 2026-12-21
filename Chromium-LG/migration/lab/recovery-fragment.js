@@ -55,3 +55,12 @@
   }
   assert.equal((await auth.manual(ticket,true)).checked,true);assert.equal(failed.loads,0);
   console.log("PASS LAB VOD mutation guard: bounded shadow/iframe/unknown protection, no network on blocked retry, read-only still available, in-flight recheck, exact popup");
+  // Malformed byte ranges cannot authorize a reload. No segment/key access.
+  for(const manualMode of [true,false]){
+    const rejected=await environment(),failed=rejected.video();
+    rejected.setVideos([failed]);rejected.setBody(vod.replace("segment.ts","#EXT-X-BYTERANGE:40\nsegment.ts"));
+    if(manualMode)assert.equal((await rejected.manual(rejected.stats().corsTicket)).reason,"invalid-range");
+    else{rejected.err(failed);rejected.click();await wait();assert.equal(rejected.stats().autoVod.reason,"invalid-range");}
+    assert.deepEqual(rejected.requests,[src]);assert.equal(failed.loads,0);assert.equal(failed.plays,0);
+    assert(!failed.hasAttribute("crossorigin"));
+  }

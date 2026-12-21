@@ -7,7 +7,7 @@ const {createHls,runHls}=require("./desktop-hls.js");
 const root=fs.mkdtempSync(path.join(os.tmpdir(),"epic-desktop-")),ext=path.join(root,"extension");
 const evidence=process.argv[3];fs.mkdirSync(evidence,{recursive:true});
 fs.cpSync(path.join(process.argv[2],"overlay/ext/tvtools"),ext,{recursive:true});
-fs.writeFileSync(path.join(ext,"hw.json"),JSON.stringify({hardware:true,h264:false,lowmem:false,freeMB:300,labMaintenance:"classic",labDecoderWatch:false}));
+fs.writeFileSync(path.join(ext,"hw.json"),JSON.stringify({hardware:true,h264:false,lowmem:false,freeMB:300,labMaintenance:"classic",labDecoderWatch:false,labProfile:"medium",labReason:"auto"}));
 fs.writeFileSync(path.join(ext,"mem.json"),JSON.stringify({sampledAt:Date.now(),availMB:300,totalMB:1800}));
 fs.writeFileSync(path.join(ext,"keepscreen.json"),'{"keepScreenOn":false}');
 const manifest=JSON.parse(fs.readFileSync(path.join(ext,"manifest.json")));
@@ -43,7 +43,8 @@ async function run(){
   pass("real options tab saves settings",metadata);
   await options.locator("#labHealthCheck").click();
   await options.waitForFunction(()=>document.querySelector("#labHealthStatus").textContent.includes("Mantenimiento: clásico"));
-  pass("real worker health UI");
+  assert.match(await options.locator("#labHealthStatus").textContent(),/medio \(selección automática\)/);
+  pass("real worker health UI and independent native memory profile");
   await worker.evaluate(()=>chrome.storage.local.set({hardware:false,hwH264:true}));
   await options.waitForFunction(()=>document.querySelector("#status").textContent.includes("por software"));
   assert.equal(await options.evaluate(async()=> (await chrome.storage.local.get("settings")).settings.profile),"performance");
@@ -65,6 +66,44 @@ async function run(){
   const playback=await page.locator("video").evaluate(v=>({currentTime:v.currentTime,readyState:v.readyState,width:v.videoWidth}));
   pass("local HTML5 VP8/WebM actually advances",playback);
   await runHls(page,hls,pass);
+  // Check opt-in and withdrawal across actual restarts on a disposable
+  // profile. Do not edit Preferences or grant access to browsing data.
+  assert(await home.locator("#chromiumTools").isHidden());
+  await context.close(); context=null;
+  for(const optIn of [true,false]){
+    const src=optIn?"overlay/bin/lab-newtab.json":"overlay/ext/tvtools/manifest.json";
+    fs.copyFileSync(path.join(process.argv[2],src),path.join(ext,"manifest.json"));
+    context=await chromium.launchPersistentContext(path.join(root,"profile"),{channel:"chromium",headless:true,
+      args:["--disable-extensions-except="+ext,"--load-extension="+ext]});
+    context.setDefaultTimeout(15000);
+    await context.route(/^https?:\/\//,route=>route.abort());
+    const tab=await context.newPage();
+    await tab.goto(base+"home.html");
+    await tab.getByRole("link",{name:"Prueba local"}).waitFor();
+    assert.equal(await tab.locator("#chromiumTools").isVisible(),optIn);
+    const active=await tab.evaluate(async()=>({
+      manifest:chrome.runtime.getManifest(),permissions:(await chrome.permissions.getAll()).permissions,
+      profile:(await chrome.storage.local.get("settings")).settings.profile
+    }));
+    assert.equal(active.profile,"performance");
+    assert.deepEqual(active.manifest.permissions,manifest.permissions);
+    assert(!active.permissions.some(x=>["search","topSites","favicon"].includes(x)));
+    if(optIn){
+      assert.deepEqual(active.manifest.optional_permissions.slice().sort(),["favicon","search","topSites"]);
+      assert.equal(active.manifest.chrome_url_overrides.newtab,"home.html");
+    }else assert(!active.manifest.chrome_url_overrides);
+    const ntp=await context.newPage();
+    await ntp.goto("chrome://newtab/",{waitUntil:"domcontentloaded"});
+    if(optIn){
+      await ntp.getByRole("link",{name:"Prueba local"}).waitFor();
+      assert(await ntp.locator("#chromiumTools").isVisible());
+    }else{
+      assert.equal(await ntp.locator("#chromiumTools").count(),0);
+      assert(!ntp.url().startsWith(base));
+    }
+    pass(optIn?"new-tab override, no optional grants":"native new tab restored", {shortcuts:true,profile:active.profile});
+    await context.close();context=null;
+  }
   results.success=true;
  }finally{
   fs.writeFileSync(path.join(evidence,"desktop-smoke.json"),JSON.stringify(results,null,2)+"\n");

@@ -44,6 +44,11 @@ jobs:
           ref: 07cf42654c8fc616c8a6cfb190a406a0a085c671
           path: candidate-lab-0112
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 65387c82c17fe6eaa92914c0bea2417d3c555475
+          path: candidate-lab-0113
+          persist-credentials: false
       - name: Assert frozen stable source; stage LAB
         run: |
           diff -qr --exclude=dist stable-155/Chromium-LG/khronlive Chromium-LG/khronlive
@@ -58,12 +63,14 @@ jobs:
       - name: Run regression suites and LAB checks
         run: |
           bash Chromium-LG/migration/lab/run-tests.sh Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab" previous-153/Chromium-LG/khronlive previous-154/Chromium-LG/khronlive
-      - name: Compare and test updates over published 0.1.11 and candidate 0.1.12
+      - name: Compare upgrades from LAB 0.1.11, 0.1.12 and 0.1.13
         run: |
           python3 released-lab-0111/Chromium-LG/migration/lab/prepare.py released-lab-0111/Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab-0111"
-          python3 Chromium-LG/migration/lab/test-upgrade-0113.py "$RUNNER_TEMP/epic-lab-0111" "$RUNNER_TEMP/epic-lab"
+          python3 Chromium-LG/migration/lab/test-upgrade-0114.py "$RUNNER_TEMP/epic-lab-0111" "$RUNNER_TEMP/epic-lab"
           python3 candidate-lab-0112/Chromium-LG/migration/lab/prepare.py candidate-lab-0112/Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab-0112"
-          python3 Chromium-LG/migration/lab/test-upgrade-0113.py "$RUNNER_TEMP/epic-lab-0112" "$RUNNER_TEMP/epic-lab"
+          python3 Chromium-LG/migration/lab/test-upgrade-0114.py "$RUNNER_TEMP/epic-lab-0112" "$RUNNER_TEMP/epic-lab"
+          python3 candidate-lab-0113/Chromium-LG/migration/lab/prepare.py candidate-lab-0113/Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab-0113"
+          python3 Chromium-LG/migration/lab/test-upgrade-0114.py "$RUNNER_TEMP/epic-lab-0113" "$RUNNER_TEMP/epic-lab"
       - name: Validate malformed external measurement inputs
         run: python3 Chromium-LG/migration/lab/test-measure-validation.py
       - name: Fetch and verify exact ARM upstream and locale donors
@@ -85,10 +92,25 @@ jobs:
           test "$LAB_VERSION" = "$(python3 -c 'import json;print(json.load(open("launcher/appinfo.json"))["version"])')"
           mv "com.local.epicplus.tv.lab_${LAB_VERSION}_all.ipk" dist/
           (cd dist && sha256sum *.ipk > SHA256SUMS)
+      - name: Verify native ARM ABI, engine, libraries and exact overlay in the IPK
+        working-directory: ${{ runner.temp }}/epic-lab
+        run: |
+          test "$(python3 -c 'import json;print(json.load(open("dist/build-info.json"))["version"])')" = 0.1.14
+          python3 "$GITHUB_WORKSPACE/Chromium-LG/migration/lab/verify-ipk.py" . dist/com.local.khronlive.lab_0.1.14_arm.ipk
+      - name: Reproduce both original 0.1.13 IPKs and check their CI hashes
+        run: |
+          bash Chromium-LG/migration/lab/rebuild-0113.sh candidate-lab-0113 "$RUNNER_TEMP/epic-lab/original.ipk" "$RUNNER_TEMP/epic-lab/overlay/browser/locales/es.pak" "$RUNNER_TEMP/verified-backup"
+      - name: Retain verified 0.1.13 recovery copy separately
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: epic-live-LAB-0.1.13-verified-backup
+          path: ${{ runner.temp }}/verified-backup/
+          if-no-files-found: error
+          retention-days: 90
       - name: Upload LAB only (no release, no catalog)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: epic-live-chromium-1.1.38-LAB-0.1.13
+          name: epic-live-chromium-1.1.38-LAB-0.1.14
           path: |
             ${{ runner.temp }}/epic-lab/dist/*.ipk
             ${{ runner.temp }}/epic-lab/dist/*.json
@@ -120,7 +142,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: epic-live-LAB-0.1.13-desktop-evidence
+          name: epic-live-LAB-0.1.14-desktop-evidence
           path: ${{ runner.temp }}/epic-smoke-evidence/*.json
           if-no-files-found: warn
           retention-days: 30

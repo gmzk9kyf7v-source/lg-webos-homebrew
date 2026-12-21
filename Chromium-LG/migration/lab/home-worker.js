@@ -34,7 +34,7 @@ async function klHomeChange(operation){
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(!msg||msg.type!=="kl-lab-home-change")return;
-  if(!klTrustedExtensionPage(sender,["lab-home.html"])){
+  if(!klTrustedExtensionPage(sender,["lab-home.html","home.html"])){
     reply({ok:false,reason:"Solicitud no autorizada."});return false;
   }
   if(klHomeWritePending||klHomeQueued>=4){reply({ok:false,reason:"Hay un guardado pendiente. Inténtalo más tarde."});return false;}

@@ -13,7 +13,7 @@ def src(root,p):return (root/p).read_bytes()
 stable_ext=base/'overlay/ext/tvtools';lab_ext=lab/'overlay/ext/tvtools'
 oldfiles={p.relative_to(stable_ext) for p in stable_ext.rglob('*') if p.is_file()}
 newfiles={p.relative_to(lab_ext) for p in lab_ext.rglob('*') if p.is_file()}
-assert newfiles-oldfiles=={Path(x) for x in ('worker-lab-0113.js','maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js')} and not oldfiles-newfiles
+assert newfiles-oldfiles=={Path(x) for x in ('worker-lab-0114.js','maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','home.html','lab-home.html','lab-home.css','lab-home.js')} and not oldfiles-newfiles
 changed={str(p) for p in oldfiles if (stable_ext/p).read_bytes()!=(lab_ext/p).read_bytes()}
 assert changed=={'bg.js','settings.js','ui.js','manifest.json','options.html','options.js',*DELTAS},changed
 for name,delta in DELTAS.items():assert delta((stable_ext/name).read_text())==(lab_ext/name).read_text(),name
@@ -31,8 +31,12 @@ assert memory_delta.settings((stable_ext/'settings.js').read_text().replace('har
 assert memory_delta.ui((stable_ext/'ui.js').read_text())==(lab_ext/'ui.js').read_text()
 assert options_delta((stable_ext/'options.js').read_text())==(lab_ext/'options.js').read_text()
 before=json.loads((stable_ext/'manifest.json').read_text());after=json.loads((lab_ext/'manifest.json').read_text())
-assert {**before,'version':'3.9.17','background':{'service_worker':'worker-lab-0113.js'}}==after
-assert 'chrome_url_overrides' not in after
+assert {**before,'version':'3.9.18','background':{'service_worker':'worker-lab-0114.js'}}==after
+assert 'chrome_url_overrides' not in after and 'optional_permissions' not in after
+assert json.loads(src(lab,'overlay/bin/lab-newtab.json'))=={
+    **after,'chrome_url_overrides':{'newtab':'home.html'},
+    'optional_permissions':['topSites','favicon','search']}
+assert src(lab_ext,'home.html')==src(lab_ext,'lab-home.html')
 run=src(lab,'overlay/bin/run.sh').decode();stable=src(base,'overlay/bin/run.sh').decode()
 assert '[ "$ID" = "com.local.khronlive.lab" ] || exit 78' in run
 assert 'handover-wait' not in run and 'org.nativechromium.browser' not in run
@@ -43,9 +47,9 @@ for a,b in [('# KhronLive 0.3.0:', '\n\t# Free memory for TV Tools'),('         
     expected=stable[stable.index(a):stable.index(b,stable.index(a))]
     actual=run[run.index(a):run.index(b,run.index(a))]
     if a.startswith('# KhronLive'):
-        expected=expected.replace('EXT=$S/ext/tvtools', 'EXT=$S/ext/tvtools\n\t[ ! -L "$S/ext" ] && [ ! -L "$EXT" ] || { echo "LAB: unsafe extension path" > "$T/start-check.log"; exit 78; }')
+        expected=expected.replace('EXT=$S/ext/tvtools', 'EXT=$S/ext/tvtools\n\tlab_select_manifest\n\t[ ! -L "$S/ext" ] && [ ! -L "$EXT" ] || { echo "LAB: unsafe extension path" > "$T/start-check.log"; exit 78; }')
         expected=expected.replace('if [ "$(cat "$S/ext/.version" 2>/dev/null)" != "$V $X" ] || [ ! -f "$EXT/manifest.json" ]; then','if ! lab_require_extension; then')
-        expected=expected.replace('cp -r "$D/ext/tvtools" "$NEWEXT" && [ -f "$NEWEXT/manifest.json" ]','cp -r "$D/ext/tvtools" "$NEWEXT" && lab_extension_matches "$NEWEXT"')
+        expected=expected.replace('cp -r "$D/ext/tvtools" "$NEWEXT" && [ -f "$NEWEXT/manifest.json" ]','cp -r "$D/ext/tvtools" "$NEWEXT" && lab_stage_manifest "$NEWEXT" && lab_extension_matches "$NEWEXT"')
         expected=expected.replace('\t\t\t\t\techo "$V $X" > "$S/ext/.version"\n\t\t\t\t\tKL_EXT_REFRESH=1\n\t\t\t\t\trm -rf "$OLDEXT"','\t\t\t\t\tif lab_atomic_text "$S/ext/.version" "$V $X"; then\n\t\t\t\t\t\tKL_EXT_REFRESH=1\n\t\t\t\t\t\trm -rf "$OLDEXT"\n\t\t\t\t\telse\n\t\t\t\t\t\trm -rf "$EXT"\n\t\t\t\t\t\t[ ! -d "$OLDEXT" ] || mv "$OLDEXT" "$EXT"\n\t\t\t\t\tfi')
         expected=expected.replace('\t\t[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools\n\tfi','\t\t[ -f "$EXT/manifest.json" ] || EXT=$D/ext/tvtools\n\t\tif ! lab_require_extension; then\n\t\t\techo "LAB: extension copy failed; profile preserved" > "$T/start-check.log"\n\t\t\texit 78\n\t\tfi\n\tfi')
     else:
@@ -65,7 +69,7 @@ for folder,kind,names in [('overlay','browser',('icon.png','largeIcon.png','spla
         assert dims=={'icon.png':(80,80),'largeIcon.png':(130,130),'splash.png':(1920,1080)}[name]
 assert "iconColor='#000000'" in src(lab,'repack.py').decode()
 assert src(lab,'launcher/appinfo.json')!=src(base,'launcher/appinfo.json')
-info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.13'
+info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.14'
 assert b"browser='com.local.khronlive.lab'" in src(lab,'launcher/app.js')
 assert b"query('repo.json'" not in src(lab,'launcher/app.js')
 # Run the actual shell functions in isolation and attempt malicious data, stale
@@ -158,22 +162,22 @@ with tempfile.TemporaryDirectory() as t:
     option('dolby=on\n');assert shell(cmd,**{**cap,'CN_NDL_API':'old'}).startswith('0|aac,opus|')
     # Actual extension readiness check and atomic hardware snapshot.
     extension=flash/'ext/tvtools';extension.mkdir(parents=True)
-    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.13',X='test')
+    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.14',X='test')
     package=t/'package/ext/tvtools';package.mkdir(parents=True)
-    for name in ['manifest.json','worker-lab-0113.js','page.js','bridge.js','maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css','bg.js','settings.js']:
+    for name in ['manifest.json','worker-lab-0114.js','page.js','bridge.js','maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css','bg.js','settings.js']:
         (extension/name).write_text('test');(package/name).write_text('test')
-    (flash/'ext/.version').write_text('0.1.13 test')
+    (flash/'ext/.version').write_text('0.1.14 test')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='ready'
     (flash/'ext/.version').write_text('0.1.0 old')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
-    (flash/'ext/.version').write_text('0.1.13 test')
+    (flash/'ext/.version').write_text('0.1.14 test')
     (extension/'manifest.json').write_text('corrupt')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     (extension/'manifest.json').write_text('test')
     (extension/'mutation-lab.js').write_text('corrupt')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     (extension/'mutation-lab.js').write_text('test')
-    (extension/'worker-lab-0113.js').unlink()
+    (extension/'worker-lab-0114.js').unlink()
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi',EXT=str(lab/'overlay/ext/tvtools'))=='refused'
     assert shell("""lab_write_hw '{"hardware":false,"lowmem":true}'; cat "$EXT/hw.json" """)=='{"hardware":false,"lowmem":true}'
@@ -186,9 +190,9 @@ with tempfile.TemporaryDirectory() as t:
     # A same-version damaged code overlay is repaired via the real swap.
     # Staging corruption or a failed copy cannot publish partially valid code.
     swap=run[run.index('# KhronLive 0.3.0:'):run.index('\n\t# Free memory for TV Tools')]
-    (t/'package/appinfo.json').write_text('{"version": "0.1.13"}')
+    (t/'package/appinfo.json').write_text('{"version": "0.1.14"}')
     profile_marker=flash/'profile-marker';profile_marker.write_text('keep')
-    (extension/'worker-lab-0113.js').write_text('test')
+    (extension/'worker-lab-0114.js').write_text('test')
     fix=swap+'\n echo "$KL_EXT_REFRESH"'
     assert shell(fix)=='1'
     assert shell(fix)=='0'
@@ -230,13 +234,13 @@ with tempfile.TemporaryDirectory() as t:
     watcher=run[run.index('\tif [ "$CN_NDL_API" = old ] && [ "$HW" = true ]; then'):run.index('\n\t# NSS ships')]
     marker=ram/'lab-decoder-failed'; state=ram/'hw.state'
     state.write_text('bad\n')
-    pre='HW=true; CN_NDL_API=old; LOWMEM=true; FREE=90; LAB_MAINTENANCE=adaptive;\n'
+    pre='HW=true; CN_NDL_API=old; LOWMEM=true; FREE=90; LAB_MAINTENANCE=adaptive; LAB_PROFILE=medium; LAB_REASON=auto;\n'
     pre+='sleep(){ return 0; }; kill(){ return 0; }; count=0;\n'
     pre+='lab_write_hw(){ count=$((count+1)); echo "$count" > "$T/attempt"; [ "$count" -gt 1 ] || return 1; printf "%s" "$1" > "$T/published"; };\n'
     shell(pre+watcher+'\nwait')
     assert marker.exists() and (ram/'attempt').read_text().strip()=='2'
     published=json.loads((ram/'published').read_text())
-    assert published==dict(labDecoderWatch=False,labMaintenance='adaptive',hardware=False,h264=True,lowmem=True,freeMB=90)
+    assert published==dict(labProfile="medium",labReason="auto",labDecoderWatch=False,labMaintenance='adaptive',hardware=False,h264=True,lowmem=True,freeMB=90)
     heartbeat=run[run.index('\tdecoderFailed=false;'):run.index('\n\t  done )',run.index('\tdecoderFailed=false;'))]
     emit='sampled=1000000; a=90; mt=1800; st=100; sf=50; cpu=null; gpu=enabled;\n'+heartbeat
     shell(emit);assert json.loads((ram/'mem.json').read_text())['decoderFailed'] is True
@@ -244,7 +248,7 @@ with tempfile.TemporaryDirectory() as t:
     # New startup page never overrides an explicit launch target or restored session.
     option('startpage=lite\nmaintenance=adaptive\n')
     cmd2='lab_maintenance; lab_start_page; printf "%s|%s" "$LAB_MAINTENANCE" "$URL"'
-    home='chrome-extension://ikkplgnegbekkbamfelhaeahnaddgnma/lab-home.html'
+    home='chrome-extension://ikkplgnegbekkbamfelhaeahnaddgnma/home.html'
     arg={'TVT':'ikkplgnegbekkbamfelhaeahnaddgnma','RESTORE':'','URL':'','FULL':''}
     assert shell(cmd2,**arg)=='adaptive|'+home
     assert shell(cmd2,**{**arg,'URL':'https://example.test/'})=='adaptive|https://example.test/'

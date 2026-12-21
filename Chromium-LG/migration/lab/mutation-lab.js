@@ -31,7 +31,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   }
   (async()=>{
     var r=await sessionReadResult([KL_DISCARD_JOURNAL]);
-    return {ok:true,mode:klMaintenanceMode,pending:klMutationBusy(),
+    return {ok:true,mode:klMaintenanceMode,boot:klBootProfile,pending:klMutationBusy(),
       journal:!r.ok?"unknown":klJournalClear(r.values[KL_DISCARD_JOURNAL])?"clear":"blocked",
       timeouts:klHealth.mutationTimeouts,coalesced:klHealth.recoveryCoalesced,
       decoder:klDecoderFailed?"fallback":klHardwareDesired&&klHardwareDesired.hardware?"available":"conservative",

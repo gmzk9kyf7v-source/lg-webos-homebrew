@@ -41,6 +41,10 @@ function make(shared){
  vm.runInContext(read("lab-health-ui.js"),ui);
  let requests=0;ui.labHealthInit({getElementById:id=>nodes[id]},async()=>{requests++;return status});
  assert.equal(requests,0);await nodes.labHealthCheck.onclick();assert.match(nodes.labHealthStatus.textContent,/Descarga incierta/);assert.equal(nodes.labHealthCheck.disabled,false);
+ status.boot={level:"medium",reason:"auto"};await nodes.labHealthCheck.onclick();
+ assert.match(nodes.labHealthStatus.textContent,/medio \(selección automática\)/);
+ status.boot={level:"__proto__",reason:"secret"};await nodes.labHealthCheck.onclick();
+ assert(!nodes.labHealthStatus.textContent.includes("secret"));
  let n=make(m.state);await n.ready();await n.alarm();assert.deepEqual(m.state.discards,[2]);assert.equal((await n.request()).recover,false);
  d.resolve();await step();assert.equal(m.c.klMutationBusy(),false);
  await m.alarm();await n.alarm();assert.deepEqual(m.state.discards,[2]);assert.equal(m.state.session.klDiscardJournal,true);

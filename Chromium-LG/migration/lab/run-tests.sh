@@ -16,6 +16,8 @@ node "$HERE/trust-test.js" "$LAB"
 node "$HERE/options-test.js" "$LAB"
 node "$HERE/screen-test.js" "$LAB"
 node "$HERE/home-test.js" "$LAB"
+node "$HERE/newtab-test.js" "$LAB"
+node "$HERE/vod-ranges.js" "$LAB"
 node "$HERE/config-test.js" "$LAB"
 cd "$LAB"
 for f in overlay/ext/tvtools/*.js launcher/app.js; do node --check "$f"; done
@@ -42,11 +44,11 @@ node launcher/launcher.test.js
 python3 launcher/build.py
 python3 - <<'PY'
 import json,tarfile,subprocess,io,pathlib
-p=pathlib.Path('com.local.epicplus.tv.lab_0.1.13_all.ipk')
+p=pathlib.Path('com.local.epicplus.tv.lab_0.1.14_all.ipk')
 with tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['ar','p',str(p),'data.tar.gz'])),mode='r:gz') as f:
     prefix='usr/palm/applications/com.local.epicplus.tv.lab/'
     info=json.load(f.extractfile(prefix+'appinfo.json'))
-    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.13'
+    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.14'
     assert b"browser='com.local.khronlive.lab'" in f.extractfile(prefix+'app.js').read()
     for name in ('icon.png','largeIcon.png'):
         assert f.extractfile(prefix+name).read()==pathlib.Path('launcher',name).read_bytes()

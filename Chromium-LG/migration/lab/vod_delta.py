@@ -3,6 +3,7 @@ No change to the native engine, network permissions or healthy playback.
 """
 import recovery_delta
 import duration_delta
+import range_delta
 
 def change(s,old,new):
     assert s.count(old)==1, (old[:120],s.count(old))
@@ -10,14 +11,14 @@ def change(s,old,new):
 
 def vod_delta(s):
     s=change(s,'MAX_FILE=131072','MAX_FILE=262144,AUTO_MAX_FILE=131072')
-    s=change(s,'return {kind:"vod"};','return {kind:"vod",byteRanges:lines.some(x=>x.startsWith("#EXT-X-BYTERANGE:")||(/^#EXT-X-MAP:/.test(x)&&/(?:^|,)BYTERANGE=/.test(x.slice(11))))};')
+    s=change(s,'return {kind:"vod"};','return {kind:"vod",byteRanges:hasRanges};')
     s=change(s,'async function verify(src,external){','async function verify(src,external,automatic){\n    // Older automatic limit: long manifests are a deliberate manual-only trial.\n    // This is an extension recovery limit, not a native duration or size limit.\n    var fileLimit=automatic===true?AUTO_MAX_FILE:MAX_FILE,maxBytes=0,byteRanges=false;')
     s=change(s,'if(Number(r.headers.get("content-length"))>MAX_FILE||!r.body)fail("limit");','if(Number(r.headers.get("content-length"))>MAX_FILE||!r.body)fail("limit");\n      if(Number(r.headers.get("content-length"))>fileLimit)fail("manual-long");')
     s=change(s,'if(size>MAX_FILE||total>MAX_TOTAL)fail("limit");','if(size>MAX_FILE||total>MAX_TOTAL)fail("limit");\n          if(size>fileLimit)fail("manual-long");')
     s=change(s,'return classify(out+decoder.decode());','var info=classify(out+decoder.decode());\n        maxBytes=Math.max(maxBytes,size);byteRanges=byteRanges||info.byteRanges===true;\n        return info;')
     s=change(s,'return {ok:true};','return {ok:true,manifestCount:count,maxManifestBytes:maxBytes,totalManifestBytes:total,byteRanges:byteRanges};')
     s=change(s,'["cors","not-playlist","not-vod","protected","limit"]','["cors","not-playlist","not-vod","protected","limit","manual-long"]')
-    return duration_delta.vod(s)
+    return range_delta.vod(duration_delta.vod(s))
 
 def auto_delta(s):
     return change(s,'KLVodRetry.verify(src,controller.signal)','KLVodRetry.verify(src,controller.signal,true)')
@@ -51,6 +52,6 @@ def diagnostic_delta(s):
     }
     out.textContent=r&&r.started?''')
     s=change(s,'  finally{stats.disabled=false;stats.focus();}\n});','  finally{stats.disabled=false;stats.focus();}\n}\nklCorsRetry.addEventListener("click",()=>klCorsAction(false));\nif(klCorsCheck)klCorsCheck.addEventListener("click",()=>klCorsAction(true));')
-    return duration_delta.diagnostics(recovery_delta.diagnostics(s))
+    return range_delta.diagnostics(duration_delta.diagnostics(recovery_delta.diagnostics(s)))
 
 DELTAS={'vod-retry.js':vod_delta,'auto-vod.js':auto_delta,'bridge.js':bridge_delta,'popup.html':popup_delta,'diagnostics.js':diagnostic_delta}

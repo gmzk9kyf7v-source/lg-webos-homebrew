@@ -65,3 +65,88 @@ if(typeof document!=="undefined"&&typeof chrome!=="undefined"&&chrome.storage&&c
     listener=>chrome.storage.onChanged.addListener((changes,area)=>{if(area==="local"&&changes[LAB_HOME_KEY])listener(changes[LAB_HOME_KEY].newValue);}));
 
 }
+
+// Available only in the explicitly selected new-tab manifest. No history,
+// icon or search API calls on load. A grant never auto-displays visited sites.
+function labChromiumTools(doc,api,win){
+  if(api.runtime.getManifest().chrome_url_overrides?.newtab!=="home.html"||!api.permissions)return;
+  const $=id=>doc.getElementById(id);
+  const sites=$("sites"),show=$("showSites"),search=$("defaultSearch"),forget=$("forgetTools");
+  const status=text=>{$("toolsStatus").textContent=text;};
+  let revision=0,busy=false;
+  function clear(){
+    revision++;sites.replaceChildren();show.textContent="Mostrar sitios frecuentes";
+  }
+  function locked(value){
+    busy=value;show.disabled=search.disabled=forget.disabled=value;
+  }
+  function render(rows){
+    const unique=new Set();
+    if(!Array.isArray(rows))return;
+    for(const row of rows.slice(0,40)){
+      if(typeof row?.url!=="string"||!/^https:\/\//i.test(row.url))continue;
+      const safe=labHomeAddress(row.url);
+      if(!safe)continue;
+      const url=new URL(safe);
+      if(unique.has(url.origin))continue;
+      unique.add(url.origin);
+      const link=doc.createElement("a"),img=doc.createElement("img");
+      link.href=url.origin+"/";link.rel="noreferrer";link.textContent=url.host;
+      const icon=new URL(api.runtime.getURL("_favicon/"));
+      icon.searchParams.set("pageUrl",link.href);icon.searchParams.set("size","32");
+      img.alt="";img.addEventListener("error",()=>img.remove(),{once:true});
+      img.src=icon.href;link.prepend(img);sites.append(link);
+      if(unique.size===6)break;
+    }
+  }
+  show.onclick=async()=>{
+    if(busy)return;
+    if(sites.childElementCount){clear();status("");return;}
+    const task=++revision;locked(true);
+    try{
+      const granted=await api.permissions.request({permissions:["topSites","favicon"]});
+      if(task!==revision)return;
+      if(!granted){status("Sin permiso para mostrar los sitios frecuentes.");return;}
+      const rows=await api.topSites.get();
+      if(task!==revision)return;
+      render(rows);
+      if(sites.childElementCount){show.textContent="Ocultar sitios frecuentes";status("Solo se muestran sitios HTTPS. Los enlaces abren su página principal.");}
+      else status("No hay sitios HTTPS disponibles.");
+    }catch{if(task===revision){clear();status("No se pudieron consultar los sitios frecuentes.");}}
+    finally{locked(false);}
+  };
+  search.onclick=async()=>{
+    if(busy)return;
+    const entry=$("entry").value,term=labSearchTerm(entry);
+    if(!term||labHomeAddress(entry)){status("Escribe una búsqueda. Para navegar, usa Abrir dirección.");return;}
+    const task=++revision;locked(true);
+    try{
+      const granted=await api.permissions.request({permissions:["search"]});
+      if(task!==revision||$("entry").value!==entry)return;
+      if(!granted){status("Sin permiso para usar el buscador del navegador.");return;}
+      await api.search.query({text:term,disposition:"CURRENT_TAB"});
+    }catch{if(task===revision)status("No se pudo usar el buscador del navegador.");}
+    finally{locked(false);}
+  };
+  forget.onclick=async()=>{
+    if(busy)return;
+    clear();locked(true);
+    try{
+      const names=["topSites","favicon","search"];
+      const active=async()=>{
+        const {permissions}=await api.permissions.getAll();
+        return names.filter(n=>permissions.includes(n));
+      };
+      const present=await active();
+      if(present.length)await api.permissions.remove({permissions:present});
+      status((await active()).length?"Quedan permisos por retirar.":"Permisos opcionales retirados.");
+    }catch{status("No se pudo confirmar la retirada de permisos.");}
+    finally{locked(false);}
+  };
+  api.permissions.onRemoved.addListener(()=>{clear();status("");});
+  win.addEventListener("pagehide",()=>{clear();status("");});
+  $("chromiumTools").hidden=false;
+}
+if(typeof document!=="undefined"&&typeof chrome!=="undefined"&&chrome.runtime?.getManifest){
+  labChromiumTools(document,chrome,window);
+}

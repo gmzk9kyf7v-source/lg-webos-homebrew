@@ -187,12 +187,12 @@ lab_maintenance() {
 }
 lab_start_page() {
     # Never replace a target supplied by webOS or user-defined session restore.
-    # No chrome_url_overrides or Preferences edit: remove the option to revert.
+    # The startpage choice is independent of the optional new-tab override.
     [ -z "$URL" ] && [ -z "$FULL" ] || return 0
     case "${RESTORE:-}" in ''|5) ;; *) return 0;; esac
     [ "$(lab_option startpage 'classic\|lite')" = lite ] || return 0
     [ "$TVT" = ikkplgnegbekkbamfelhaeahnaddgnma ] || return 0
-    URL=chrome-extension://$TVT/lab-home.html
+    URL=chrome-extension://$TVT/home.html
 }
 lab_native_options() {
     # 0080 cannot safely filter Epic's rich/stale pressure samples.
@@ -205,8 +205,8 @@ lab_native_options() {
     if [ "$(lab_option cachetrim 'legacy\|saver')" = saver ] && [ "${CN_MEM_PURGE_MB:-}" != 1 ] && [ "${CN_MEM_CRITICAL_MB:-}" != 1 ]; then
         export CN_MEM_PURGE_MB=250
     fi
-    case "$(lab_option newtab 'classic\|lite')" in
-        lite) LAB_NTP_OFF=,NtpOneGoogleBar,NtpFooter;;
+    case "$(lab_option newtab 'classic\|lite\|home')" in
+        lite|home) LAB_NTP_OFF=,NtpOneGoogleBar,NtpFooter;;
         classic) ;;
         *) if ! printf '%s\n' "${LAB_OPTIONS:-}" | grep -q '^newtab='; then
                case "${LAB_PROFILE:-legacy}" in medium|saver) LAB_NTP_OFF=,NtpOneGoogleBar,NtpFooter;; esac
@@ -215,12 +215,27 @@ lab_native_options() {
     lab_hdr
     lab_audio
 }
+# Only an exact opt-in selects the packaged new-tab variant. Compare the
+# chosen manifest at every boot, even if the package version did not change.
+lab_select_manifest() {
+    LAB_MANIFEST=$D/ext/tvtools/manifest.json
+    if [ "$(lab_option newtab 'classic\|lite\|home')" = home ]; then
+        LAB_MANIFEST=$D/bin/lab-newtab.json
+    fi
+}
+lab_stage_manifest() {
+    [ "$LAB_MANIFEST" = "$D/bin/lab-newtab.json" ] || return 0
+    [ -f "$LAB_MANIFEST" ] && [ ! -L "$LAB_MANIFEST" ] &&
+      [ -d "$1" ] && [ ! -L "$1" ] &&
+      [ -f "$1/manifest.json" ] && [ ! -L "$1/manifest.json" ] &&
+      cp "$LAB_MANIFEST" "$1/manifest.json"
+}
 lab_extension_matches() {
     # Compare shipped code and UI, not session-generated hw/mem/settings files.
     target=$1
     [ -d "$target" ] && [ ! -L "$target" ] && [ -f "$target/manifest.json" ] && [ ! -L "$target/manifest.json" ] || return 1
-    cmp -s "$D/ext/tvtools/manifest.json" "$target/manifest.json" &&
-      [ -r "$target/worker-lab-0113.js" ] && [ -r "$target/trust-lab.js" ] && [ -r "$target/mutation-lab.js" ] &&
+    cmp -s "${LAB_MANIFEST:-$D/ext/tvtools/manifest.json}" "$target/manifest.json" &&
+      [ -r "$target/worker-lab-0114.js" ] && [ -r "$target/trust-lab.js" ] && [ -r "$target/mutation-lab.js" ] &&
       [ -r "$target/lab-health-ui.js" ] && [ -r "$target/lab-config.js" ] && [ -r "$target/lab-home.html" ] || return 1
     for source in "$D/ext/tvtools/"*.js "$D/ext/tvtools/"*.html "$D/ext/tvtools/"*.css; do
         [ -f "$source" ] && [ -f "$target/${source##*/}" ] && [ ! -L "$target/${source##*/}" ] && cmp -s "$source" "$target/${source##*/}" || return 1

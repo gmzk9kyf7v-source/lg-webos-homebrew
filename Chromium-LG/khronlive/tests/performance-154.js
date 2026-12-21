@@ -38,12 +38,14 @@ async function runFetch(){
  for(const size of [1,7,33,4096,65536]){
   const t=h[1];t.reset();const r=t.response(media,'https://example.test/stream.m3u8',size);assert.equal(await t.ctx.fetch(),r);assert.equal(await r.text(),media);
  }
- // Fuzz equivalence on valid and malformed master attributes (excluding intentionally rejected mixed master/media).
+ // Valid master variants keep identical output; 1.5.5 deliberately returns malformed masters unchanged.
  let count=0;
  for(const tag of ['CODECS="avc1,mp4a"','X="x,BANDWIDTH=9"','BANDWIDTH=1000000,BANDWIDTH=9999999','bad-attr','FRAME-RATE=60','RESOLUTION=3840x2160','BANDWIDTH=0','CODECS="vp09"']){
   for(const band of [0,1000,8000000,9000000]){
    const body='#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH='+band+',RESOLUTION=1280x720,'+tag+'\na.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1280x720\nb.m3u8\n';
-   const vals=[];for(const t of h){t.response(body);vals.push(await(await t.ctx.fetch()).text())}assert.equal(vals[0],vals[1],tag);count++;
+   const vals=[];for(const t of h){t.response(body);vals.push(await(await t.ctx.fetch()).text())}const ambiguous=band===0||['BANDWIDTH=1000000,BANDWIDTH=9999999','bad-attr','RESOLUTION=3840x2160','BANDWIDTH=0'].includes(tag);
+   if(ambiguous)assert.equal(vals[1],body,tag);else assert.equal(vals[0],vals[1],tag);
+   count++;
   }
  }
  // A mixed master/media playlist is invalid: if a media-only header appears first,
@@ -66,7 +68,7 @@ async function runFetch(){
   dashResults.push(await(await t.ctx.fetch()).text());
  }
  assert.deepEqual(dashResults,['<MPD>medium,low</MPD>','<MPD>medium,low</MPD>']);
- console.log(JSON.stringify({scenario:'HLS + segment responses' ,master:outputs.map(x=>x.masterCounts),media:outputs.map(x=>x.mediaCounts),segments:outputs.map(x=>x.segmentCounts),equivalentMasters:count}));
+ console.log(JSON.stringify({scenario:'HLS + segment responses' ,master:outputs.map(x=>x.masterCounts),media:outputs.map(x=>x.mediaCounts),segments:outputs.map(x=>x.segmentCounts),validatedMasters:count}));
 }
 function bridgeTest(root){
  let calls=0,listener;

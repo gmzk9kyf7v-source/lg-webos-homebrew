@@ -2,12 +2,17 @@
 // Only KhronLive TV Tools settings. Never include third-party extension data, cookies, passwords or history.
 function klBackupExport(s) {
   var out={};for(var k of [...Object.keys(KL_BACKUP_ENUMS),...KL_BACKUP_BOOL,"customUA","desktopSites","disabledSites"]){
-    if(Object.prototype.hasOwnProperty.call(s,k)){try{out[k]=klBackupValue(k,s[k]);}catch(e){/* omit unsupported legacy value */}}
+    if(Object.prototype.hasOwnProperty.call(s,k)){
+      try{out[k]=klBackupValue(k,s[k]);}
+      catch(e){if(k==="desktopSites"||k==="disabledSites")throw Error("No se puede exportar íntegramente la lista "+k+": "+e.message);}
+    }
   }
-  return JSON.stringify({format:"KhronLive-TV-Tools",version:1,settings:out},null,2)+"\n";
+  var text=JSON.stringify({format:"KhronLive-TV-Tools",version:1,settings:out},null,2)+"\n";
+  if(text.length>KL_BACKUP_TEXT_LIMIT)throw Error("La copia es demasiado grande; no se ha omitido ningún ajuste");
+  return text;
 }
 function klBackupImport(text,existing){
-  if(typeof text!=="string"||text.length>64000)throw Error("El archivo es demasiado grande");
+  if(typeof text!=="string"||text.length>KL_BACKUP_TEXT_LIMIT)throw Error("El archivo es demasiado grande");
   var data=JSON.parse(text);
   if(!data||data.format!=="KhronLive-TV-Tools"||data.version!==1||!data.settings||Array.isArray(data.settings)||typeof data.settings!=="object")throw Error("Copia no compatible");
   var keys=Object.keys(data.settings);

@@ -14,23 +14,25 @@
     if (!host) { card.hidden = true; return; }
     card.hidden = false;
     document.getElementById("host").textContent = host;
-    var off = state.settings.disabledSites.indexOf(host) >= 0;
-    document.getElementById("sitesub").textContent = off ? "Límites de vídeo desactivados aquí" : "Límites de vídeo activos aquí";
-    var b = document.getElementById("sitebtn");
-    b.textContent = off ? "Activar" : "Desactivar";
-    b.onclick = function () { toggle("disabledSites", !off, "sitebtn"); };
+    var off=tvHostIn(host,state.settings.disabledSites),parent=tvHostMatch(host,state.settings.disabledSites,true);
+    document.getElementById("sitesub").textContent=parent?"Límites desactivados por "+parent+" · Gestiona la excepción en Todos los ajustes":off?"Límites de vídeo desactivados aquí":"Límites de vídeo activos aquí";
+    var b=document.getElementById("sitebtn");
+    b.textContent=off?"Activar":"Desactivar";b.disabled=!!parent;
+    b.onclick=parent?null:function(){toggle("disabledSites",!off,"sitebtn");};
 
     var row = document.getElementById("uarow");
     var ua = tvUserAgent(state.settings);
     row.hidden = !ua;  // the global setting is already "Desktop"
     if (ua) {
       var google = tvIsGoogle(host) && state.settings.googleDesktop !== false;
-      var desk = google || state.settings.desktopSites.indexOf(host) >= 0;
-      document.getElementById("uasub").textContent = desk ? "Versión de escritorio"
+      var inherited=tvHostMatch(host,state.settings.desktopSites,true);
+      var desk=google||tvHostIn(host,state.settings.desktopSites);
+      document.getElementById("uasub").textContent=inherited?"Versión de escritorio por "+inherited+" · Gestiona la excepción en Todos los ajustes":desk?"Versión de escritorio"
         : (state.settings.uaMode === "tv" ? "Versión TV" : state.settings.uaMode === "iphone" ? "Versión iPhone" : "Agente personalizado");
       var u = document.getElementById("uabtn");
       u.textContent = desk ? (state.settings.uaMode === "tv" ? "Usar TV" : state.settings.uaMode === "iphone" ? "Usar iPhone" : "Usar personalizado") : "Usar escritorio";
-      u.onclick = google ? function () {  // Google's built-in desktop default: switch it off for all Google sites
+      u.disabled=!!inherited;
+      u.onclick = inherited?null:google&&!tvHostIn(host,state.settings.desktopSites) ? function () {  // Google's built-in desktop default: switch it off for all Google sites
         return changeSite({kind:"set",key:"googleDesktop",value:false},"uabtn");
       } : function () {
         return toggle("desktopSites",!desk,"uabtn");

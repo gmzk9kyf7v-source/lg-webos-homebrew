@@ -1,4 +1,4 @@
-name: Build Epic Live 1.5.4
+name: Build Epic Live 1.5.5
 on:
   push:
     branches: [chromium-lg]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: khronlive-1.5.4
+  group: khronlive-1.5.5
   cancel-in-progress: false
 jobs:
   build:
@@ -25,6 +25,11 @@ jobs:
         with:
           ref: b19e6d1522887ba42915fee4b78806aac2f16b34
           path: previous-153
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 61ac5d935a55574b794db5ea74ecb1f6b17cf41b
+          path: previous-154
           persist-credentials: false
       - name: Test overlay
         run: |
@@ -45,10 +50,14 @@ jobs:
           node tests/regression-153.js
           node tests/performance-154.js "$GITHUB_WORKSPACE/previous-153/Chromium-LG/khronlive/overlay/ext/tvtools"
           node tests/http-154.js
-          KL_PREVIOUS_ROOT="$GITHUB_WORKSPACE/previous-153/Chromium-LG/khronlive" python3 tests/upgrade.py
+          node tests/regression-155.js
+          node tests/worker-155.js
+          KL_PREVIOUS_ROOT="$GITHUB_WORKSPACE/previous-154/Chromium-LG/khronlive" python3 tests/upgrade.py
           python3 tests/refinement-150.py
           if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then python3 tests/hls-origin-lab.py --self-test; else echo "FFmpeg unavailable; lab HTTP test not run on this runner"; fi
           sh -n overlay/bin/run.sh
+      - name: Verify launcher and package
+        run: python3 launcher/verify-build.py launcher dist
       - name: Verify upstream and package
         run: |
           curl --fail --location --retry 3 'https://github.com/sarahahzub/WebOS-Chromium/releases/download/v1.1.26/io.github.sarahahzub.chromium_1.1.26_arm.ipk' -o original.ipk
@@ -68,4 +77,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create khronlive-v1.5.4 --target "$GITHUB_SHA" --prerelease --title "Epic Live 1.5.4 — performance refinement" --notes-file README_ES.md dist/com.local.khronlive_1.5.4_arm.ipk dist/build-info.json dist/locale-info.json
+          gh release create khronlive-v1.5.5 --target "$GITHUB_SHA" --prerelease --title "Epic Live 1.5.5 / Epic+ TV 0.6.4 — stability refinement" --notes-file README_ES.md dist/com.local.khronlive_1.5.5_arm.ipk dist/build-info.json dist/locale-info.json dist/com.local.epicplus.tv_0.6.4_all.ipk dist/launcher-build-info.json

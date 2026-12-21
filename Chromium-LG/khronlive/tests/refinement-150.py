@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
  assert not list(flash.glob('*.new'))
  assert not list(ram.glob('.lastlog-*'))
 m=json.loads((root/'overlay/ext/tvtools/manifest.json').read_text())
-assert m['name']=='Epic Live Tools' and m['version']=='3.9.4'
+assert m['name']=='Epic Live Tools' and m['version']=='3.9.5'
 assert (root/'overlay/ext/tvtools'/m['background']['service_worker']).exists()
 assert 'KhronLive-TV-Tools' in (root/'overlay/ext/tvtools/backup.js').read_text()
 for f in ['icon.png','largeIcon.png','splash.png','ext/tvtools/icons/16.png','ext/tvtools/icons/32.png','ext/tvtools/icons/48.png','ext/tvtools/icons/128.png']:

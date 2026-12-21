@@ -130,10 +130,12 @@
 
   // Parse quoted commas without treating their contents as additional attributes.
   function attributes(line) {
-    var input=line.slice(line.indexOf(":")+1),matcher=/([A-Z0-9-]+)=("[^"]*"|[^,]*)(,|$)/gy,m,values=Object.create(null);
+    var input=line.slice(line.indexOf(":")+1),matcher=/([A-Z0-9-]+)=("[^"\r\n]*"|[^,"\s]+)(,|$)/gy,m,values=Object.create(null);
     while(matcher.lastIndex<input.length){
       var pos=matcher.lastIndex;m=matcher.exec(input);
-      if(!m||matcher.lastIndex<=pos)return Object.create(null);
+      if(!m||matcher.lastIndex<=pos||Object.prototype.hasOwnProperty.call(values,m[1])||
+         (m[3]&&matcher.lastIndex===input.length))return null;
+      if(m[1]==="BANDWIDTH"&&!/^\d+$/.test(m[2]))return null;
       values[m[1]]=m[2].replace(/^"|"$/g,"");
     }
     return values;
@@ -144,8 +146,15 @@
     var variants = [];
     for (var i = 0; i < lines.length; i++) {
       var l = lines[i];
+      // A master cannot contain media-playlist-only tags. Leave ambiguous input untouched.
+      if(/^#EXT(?:INF:|-X-(?:TARGETDURATION:|MEDIA-SEQUENCE:|ENDLIST\s*$))/.test(l.trim()))return text;
       if (l.indexOf("#EXT-X-STREAM-INF:") === 0 || l.indexOf("#EXT-X-I-FRAME-STREAM-INF:") === 0) {
-        var a=attributes(l),res = /^(\d+)x(\d+)$/.exec(a.RESOLUTION||"");
+        var a=attributes(l);
+        // Do not rank an invalid/unknown required bandwidth as though it were a cheap stream.
+        if(!a||!Number.isSafeInteger(Number(a.BANDWIDTH))||Number(a.BANDWIDTH)<=0)return text;
+        var res = /^(\d+)x(\d+)$/.exec(a.RESOLUTION||"");
+        if(a.RESOLUTION!==undefined&&(!res||!Number.isSafeInteger(+res[1])||!Number.isSafeInteger(+res[2])||+res[1]<=0||+res[2]<=0))return text;
+        if(a["FRAME-RATE"]!==undefined&&(!/^\d+(?:\.\d+)?$/.test(a["FRAME-RATE"])||!Number.isFinite(+a["FRAME-RATE"])||+a["FRAME-RATE"]<=0))return text;
         var v = {
           tag: i, uri: -1, iframe: l.indexOf("#EXT-X-I-FRAME") === 0,
           w: res ? +res[1] : 0, h: res ? +res[2] : 0,
@@ -215,7 +224,7 @@
   }
 
   function filterManifest(text) {
-    if (!cfg.enabled || typeof text !== "string" || text.length > 1048576) return text;
+    if (!cfg.enabled || typeof text !== "string" || text.length > 1048576 || text.includes("\ufffd")) return text;
     try {
       if (/^\s*#EXTM3U/.test(text) && text.indexOf("#EXT-X-STREAM-INF") >= 0) return filterHls(text);
       if (text.indexOf("<MPD") >= 0) return filterDash(text);
@@ -332,7 +341,7 @@
         } else if (rt === "arraybuffer") {
           var buf = dResp.get.call(x);
           if (!buf || buf.byteLength > 1048576) return;
-          var s = new TextDecoder().decode(buf), g = filterManifest(s);
+          var s = new TextDecoder("utf-8",{fatal:true}).decode(buf), g = filterManifest(s);
           if (g !== s) x.__tvBuf = new TextEncoder().encode(g).buffer;
         }
       } catch (e) { /* unfiltered */ }

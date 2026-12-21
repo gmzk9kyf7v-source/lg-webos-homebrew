@@ -42,6 +42,7 @@ var KL_BACKUP_ENUMS={
   uaMode:["iphone","tv","desktop","custom"],lite:["auto","on","off"],discardMinutes:["auto",0,5,15,30,60],
   tabLimit:[0,2,3,5,8,10],screenSaver:["auto","off"],browserLanguage:["es","en-US"]
 };
+var KL_SITE_LIST_LIMIT=1000, KL_BACKUP_TEXT_LIMIT=600000;
 var KL_BACKUP_BOOL=["googleDesktop","pauseHidden","immersive","autoRecovery","autoVodRetry","pageDark","autoHidePointer"];
 function klBackupValue(key,value){
   if(Object.prototype.hasOwnProperty.call(KL_BACKUP_ENUMS,key)){
@@ -50,8 +51,8 @@ function klBackupValue(key,value){
   if(KL_BACKUP_BOOL.includes(key)){if(typeof value!=="boolean")throw Error("Valor no válido: "+key);return value;}
   if(key==="customUA"){if(typeof value!=="string"||value.length>1024||/[\x00-\x1f\x7f]/.test(value))throw Error("Agente no válido");return value;}
   if(["desktopSites","disabledSites"].includes(key)){
-    if(!Array.isArray(value)||value.length>200||value.some(v=>typeof v!=="string"||v.length>253||!/^\[?[A-Za-z0-9._:-]+\]?$/.test(v)))throw Error("Lista de webs no válida");
-    return [...new Set(value)];
+    if(!Array.isArray(value)||value.length>KL_SITE_LIST_LIMIT||value.some(v=>typeof v!=="string"||v.length>253||!/^\[?[A-Za-z0-9._:-]+\]?$/.test(v)))throw Error("Lista de webs no válida o demasiado grande");
+    return [...new Set(value.map(v=>v.toLowerCase()))];
   }
   throw Error("Ajuste no reconocido: "+key);
 }
@@ -62,8 +63,23 @@ function klBackupValue(key,value){
 var TV_LITE_DISCARD_MINUTES = 10, TV_DISCARD_MINUTES = 30, TV_LOW_MEMORY_MB = 100;
 
 // true when `host` is `site` or one of its subdomains
-function tvHostIn(host, list) {
-  return !!host && Array.isArray(list) && list.some(function (s) { return typeof s==="string"&&(host===s||host.slice(-s.length-1)==="."+s); });
+function tvHostMatch(host,list,inheritedOnly=false){
+  if(!host||!Array.isArray(list))return null;
+  host=host.toLowerCase();
+  var best=null;
+  for(var s of list){
+    if(typeof s!=="string"||!s)continue;
+    s=s.toLowerCase();
+    if((!inheritedOnly&&host===s)||host.endsWith("."+s)){
+      if(!best||s.length>best.length)best=s;
+    }
+  }
+  return best;
+}
+function tvHostIn(host,list){
+  if(!host||!Array.isArray(list))return false;
+  host=host.toLowerCase();
+  return list.some(s=>typeof s==="string"&&!!s&&(host===s.toLowerCase()||host.endsWith("."+s.toLowerCase())));
 }
 
 // Google's own sites on any country domain (google.com, www.google.de, google.co.uk), not YouTube.
@@ -131,7 +147,7 @@ function tvNormalizeSettings(raw){
     if(k==="lite"){s.lite=tvLiteSetting(s.lite);continue;}
     if(k==="desktopSites"||k==="disabledSites"){
       // Preserve valid entries even if one stored entry is malformed. Existing lists are not truncated.
-      s[k]=Array.isArray(s[k])?[...new Set(s[k].filter(v=>typeof v==="string"&&v.length<=253&&/^\[?[A-Za-z0-9._:-]+\]?$/.test(v)))]:[];
+      s[k]=Array.isArray(s[k])?[...new Set(s[k].filter(v=>typeof v==="string"&&v.length<=253&&/^\[?[A-Za-z0-9._:-]+\]?$/.test(v)).map(v=>v.toLowerCase()))]:[];
       continue;
     }
     try{s[k]=klBackupValue(k,s[k]);}catch(e){s[k]=TV_DEFAULTS[k];}
@@ -166,8 +182,12 @@ function tvApplyChange(current,change){
   }else if(change.kind==="site"){
     if(!["desktopSites","disabledSites"].includes(key)||typeof change.add!=="boolean")throw Error("Lista no válida");
     var host=klBackupValue(key,[change.host])[0];
+    var already=next[key].includes(host);
     next[key]=next[key].filter(h=>h!==host);
-    if(change.add)next[key].push(host);
+    if(change.add){
+      if(!already&&next[key].length>=KL_SITE_LIST_LIMIT)throw Error("Lista de webs demasiado grande; elimina una excepción antes de añadir otra");
+      next[key].push(host);
+    }
     if(change.google===true&&key==="desktopSites"&&tvIsGoogle(host))next.googleDesktop=true;
   }else if(change.kind==="restore"){
     if(change.mode==="recommended")next=tvRestoreRecommended(next);

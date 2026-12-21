@@ -112,7 +112,14 @@ async function sinceDiscard(){
   var read=await sessionReadResult(["liveLastDiscard"]),last=read.values.liveLastDiscard;
   if(!read.ok)return -1;
   if(last===undefined||last===0)return Infinity;
-  return Number.isFinite(last)&&last>=0?Date.now()-last:-1;
+  var now=Date.now();
+  if(!Number.isFinite(last)||last<0)return -1;
+  if(last>now){
+    // A backwards clock correction must not leave the old cooldown blocked for hours.
+    // Re-reserve a complete cooldown; never authorize an immediate discard.
+    return await sessionWrite("liveLastDiscard",now)?0:-1;
+  }
+  return now-last;
 }
 function deadline(p,ms) {
   return new Promise(resolve=>{
@@ -127,28 +134,28 @@ function canDiscard(t) {
 // A protected or unverified video candidate can be skipped, but an uncertain reservation stops the cycle.
 // At most three candidates plus one final selected-candidate probe; one reservation/discard per cycle.
 var KL_DISCARD_PROBES=3;
-async function tryDiscard(id) {
+async function tryDiscard(id,stillWanted=()=>true) {
   try {
     var t=await chrome.tabs.get(id);
-    if(!canDiscard(t))return "skip";
+    if(!stillWanted()||!canDiscard(t))return "skip";
     var probe=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-discard-probe"},{frameId:0}),350);
     // Distinguish an explicit "no video" response from a timeout, missing receiver or malformed answer.
     if(!probe.ok||(probe.value!==null&&(!probe.value||probe.value.paused!==true)))return "skip";
     var url=t.url;
-    t=await chrome.tabs.get(id);if(!canDiscard(t)||t.url!==url)return "skip";
+    t=await chrome.tabs.get(id);if(!stillWanted()||!canDiscard(t)||t.url!==url)return "skip";
     if(!await sessionWrite("liveLastDiscard",Date.now()))return "stop";
-    t=await chrome.tabs.get(id);if(!canDiscard(t)||t.url!==url)return "stop";
+    t=await chrome.tabs.get(id);if(!stillWanted()||!canDiscard(t)||t.url!==url)return "stop";
     probe=await deadline(chrome.tabs.sendMessage(id,{type:"khronlive-discard-probe"},{frameId:0}),350);
     if(!probe.ok||(probe.value!==null&&(!probe.value||probe.value.paused!==true)))return "stop";
-    t=await chrome.tabs.get(id);if(!canDiscard(t)||t.url!==url)return "stop";
+    t=await chrome.tabs.get(id);if(!stillWanted()||!canDiscard(t)||t.url!==url)return "stop";
     await chrome.tabs.discard(id);return "done";
   } catch(e){return "stop";}
 }
 async function safeDiscard(id){return (await tryDiscard(id))==="done";}
-async function discardOne(candidates){
-  if(!candidates.length||await sinceDiscard()<30000)return false;
+async function discardOne(candidates,stillWanted=()=>true){
+  if(!candidates.length||!stillWanted()||await sinceDiscard()<30000)return false;
   for(var t of candidates.slice(0,KL_DISCARD_PROBES)){
-    var result=await tryDiscard(t.id);
+    var result=await tryDiscard(t.id,stillWanted);
     if(result==="done")return true;
     if(result!=="skip")break;
   }
@@ -158,12 +165,27 @@ function queueMemory(fn) {
   memorySerial=memorySerial.catch(()=>{}).then(fn).catch(()=>{});
   return memorySerial;
 }
-function enforceTabLimit(s,newTabId) {
-  if(!(Number(s.tabLimit)>0))return;
-  return queueMemory(async function(){
+var klTabLimitPending=null,klTabLimitTask=null,klTabLimitSeq=0;
+function scheduleTabLimit(){
+  if(klTabLimitTask||!klTabLimitPending)return klTabLimitTask;
+  klTabLimitTask=queueMemory(async function(){
+    var request=klTabLimitPending;klTabLimitPending=null;
+    if(!request)return;
     var tabs=await chrome.tabs.query({});
-    await discardOne(liveCandidates(tabs,{discard:{minutes:0,onLowMemory:false},tabLimit:s.tabLimit},Date.now(),"normal",newTabId));
+    // Prefer a newer policy/request if it arrived while the snapshot was loading.
+    if(request.seq!==klTabLimitSeq)return;
+    await discardOne(liveCandidates(tabs,{discard:{minutes:0,onLowMemory:false},tabLimit:request.limit},Date.now(),"normal",request.newTabId),()=>request.seq===klTabLimitSeq);
+  }).finally(()=>{
+    klTabLimitTask=null;
+    if(klTabLimitPending)scheduleTabLimit();
   });
+  return klTabLimitTask;
+}
+function enforceTabLimit(s,newTabId) {
+  // At most one queued/running check and one latest desired policy; yield to other memory work.
+  klTabLimitPending={limit:Number(s.tabLimit)||0,newTabId:newTabId,seq:++klTabLimitSeq};
+  if(!klTabLimitPending.limit)klTabLimitPending=null;
+  return scheduleTabLimit();
 }
 
 // All preferences changes (popup, options, imports and compatibility) share one worker queue.
@@ -362,7 +384,12 @@ async function klAuthorizeRecovery(tabId){
   if(pressure&&["low","critical"].includes(pressure.state)){klFault("recoveryPressureDenied");return false;}
   var now=Date.now(),log=read.values.klRecoveryBudget;
   if(log===undefined)log=[];
-  if(!Array.isArray(log)||log.some(n=>!Number.isFinite(n)||n<0||n>now))return false;
+  if(!Array.isArray(log)||log.some(n=>!Number.isFinite(n)||n<0))return false;
+  if(log.some(n=>n>now)){
+    // Preserve the number of used reservations, restarting the full safe window.
+    await sessionWrite("klRecoveryBudget",Array(Math.min(2,log.length)).fill(now));
+    return false;
+  }
   log=log.filter(n=>now-n<600000).sort((a,b)=>a-b);
   if(log.length>=2||(log.length&&now-log[log.length-1]<120000))return false;
   var tab=await chrome.tabs.get(tabId),win=await chrome.windows.get(tab.windowId);

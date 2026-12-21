@@ -59,10 +59,11 @@ var KLView=(function(){
     return style.visibility==="visible"&&style.display!=="none"&&Number(style.opacity)!==0?r:null;
   }
   function candidate(v){return !!measure(v);}
-  function choose(){
+  function choose(exclude){
     if(!viewEnabled()||document.visibilityState!=="visible")return null;
     var best=null,area=-1;
     for(var v of document.querySelectorAll("video")){
+      if(v===exclude)continue;
       var r=measure(v);if(r&&r.width*r.height>area){best=v;area=r.width*r.height;}
     }
     return best;
@@ -143,7 +144,7 @@ var KLView=(function(){
       // A repeated playing event on the same video must not reset the stall budget.
       if(e.target===activeVideo)return;
       var c=choose();if(c)arm(c);
-    }else if(e.target===activeVideo){clear();if(e.type==="seeked")arm(choose());}
+    }else if(e.target===activeVideo){clear();arm(choose(e.type==="seeked"?null:e.target));}
     else if(e.type==="seeked")arm(choose());
   }
   ["play","playing","pause","ended","emptied","seeked","error"].forEach(n=>document.addEventListener(n,onMedia,true));

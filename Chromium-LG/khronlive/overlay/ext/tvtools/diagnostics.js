@@ -1,4 +1,15 @@
 "use strict";
+// Do not lock the popup if RAM fetch, tabs API or a renderer stops responding.
+function klDiagnosticDeadline(work,ms,onTimeout){
+  var timer;
+  return Promise.race([Promise.resolve().then(work),new Promise((_,reject)=>{
+    timer=setTimeout(()=>{if(onTimeout)try{onTimeout();}catch(e){}reject(Error("timeout"));},ms);
+  })]).finally(()=>clearTimeout(timer));
+}
+function klDiagnosticMemory(){
+  var ctrl=typeof AbortController==="function"?new AbortController():null;
+  return klDiagnosticDeadline(()=>fetch(chrome.runtime.getURL("mem.json"),{cache:"no-store",...(ctrl?{signal:ctrl.signal}:{})}).then(r=>r.json()),1500,()=>{if(ctrl)ctrl.abort();}).catch(()=>null);
+}
 var klCorsPending=null;
 var klCorsTrial=document.getElementById("corsTrial");
 var klCorsRetry=document.getElementById("corsRetry");
@@ -27,9 +38,9 @@ klCorsRetry.addEventListener("click",async function(){
   var stats=document.getElementById("stats");stats.disabled=true;
   out.textContent="Comprobando listas HLS con CORS normal (hasta 6 s)…";
   try{
-    var tabs=await chrome.tabs.query({active:true,currentWindow:true});
+    var tabs=await klDiagnosticDeadline(()=>chrome.tabs.query({active:true,currentWindow:true}),1500);
     if(!tabs.length||tabs[0].id!==pending.tabId)throw Error();
-    var r=await chrome.tabs.sendMessage(pending.tabId,{type:"khronlive-vod-cors",ticket:pending.ticket},{frameId:0});
+    var r=await klDiagnosticDeadline(()=>chrome.tabs.sendMessage(pending.tabId,{type:"khronlive-vod-cors",ticket:pending.ticket},{frameId:0}),8000);
     out.textContent=r&&r.started?"Lista VOD confirmada y reintento iniciado. Cierra el menú y pulsa Play. Si falla, recarga la página.":"Reintento no iniciado: "+klCorsReason(r&&r.reason)+".";
   }catch(e){out.textContent="No se pudo completar la comprobación autorizada.";}
   finally{stats.disabled=false;stats.focus();}
@@ -40,17 +51,17 @@ document.getElementById("stats").addEventListener("click", async function () {
   btn.disabled = true;klCorsPending=null;klCorsTrial.hidden=true;
   out.textContent = "Comprobando…";
   try {
-    var tabs = await chrome.tabs.query({active:true,currentWindow:true});
-    var mm = await fetch(chrome.runtime.getURL("mem.json"),{cache:"no-store"}).then(r=>r.json()).catch(()=>null);
+    var tabs = await klDiagnosticDeadline(()=>chrome.tabs.query({active:true,currentWindow:true}),1500);
+    var mm = await klDiagnosticMemory();
     var mmParsed=readLiveMemory(mm);
     var mem = mmParsed.mb!==null ? "Memoria disponible: "+mmParsed.mb+" MB. " : "Memoria no disponible o muestra caducada. ";
     if(mmParsed.swapUsedMB!==null){mem+="Swap ocupada: "+mmParsed.swapUsedMB+" / "+mmParsed.swapTotalMB+" MB. ";if(mmParsed.swapTotalMB>0&&mmParsed.swapUsedMB/mmParsed.swapTotalMB>=.95)mem+="Swap casi llena; no confirma falta de RAM ni fuga. ";}
-    var v = tabs.length ? await chrome.tabs.sendMessage(tabs[0].id,{type:"khronlive-stats"},{frameId:0}).catch(()=>null) : null;
+    var v = tabs.length ? await klDiagnosticDeadline(()=>chrome.tabs.sendMessage(tabs[0].id,{type:"khronlive-stats"},{frameId:0}),2000).catch(()=>null) : null;
     var state = "Estado no confirmado";
     if (v && v.paused) state="En pausa";
     else if (v && v.position!==null) {
       await new Promise(function(resolve){setTimeout(resolve,1500);});
-      var n = await chrome.tabs.sendMessage(tabs[0].id,{type:"khronlive-stats"},{frameId:0}).catch(()=>null);
+      var n = await klDiagnosticDeadline(()=>chrome.tabs.sendMessage(tabs[0].id,{type:"khronlive-stats"},{frameId:0}),2000).catch(()=>null);
       if (n && n.position!==null && n.videoId===v.videoId && n.width===v.width && n.height===v.height) {
         state = n.paused ? "En pausa" : n.position > v.position+0.1 ? "Avanza" : "Sin avance en la muestra (1,5 s); no confirma bloqueo";
         v=n;

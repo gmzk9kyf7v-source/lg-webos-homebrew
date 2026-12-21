@@ -76,6 +76,25 @@
   var videoIds=new WeakMap(),nextVideoId=0,retryCandidate=null,retryBusy=false;
   function scanMedia(stopOnProtected=false){
     var videos=[],audio=[],unknown=false,truncated=false,seen=new Set(),pending=[{doc:document,depth:0}];
+    var nodes=0,MAX_SHADOW_SCAN=12000;
+    function openRoots(root,depth){
+      // Walk light DOM without allocating querySelectorAll("*") or recursing.
+      // ShadowRoot discovery is needed only for a one-shot destructive-action probe.
+      var node=root.firstElementChild;
+      while(node){
+        if(++nodes>MAX_SHADOW_SCAN){unknown=true;truncated=true;return;}
+        if(node.shadowRoot){
+          if(depth>=8||seen.size+pending.length>=64){unknown=true;truncated=true;return;}
+          pending.push({doc:node.shadowRoot,depth:depth+1});
+        }
+        if(node.firstElementChild){node=node.firstElementChild;continue;}
+        while(node&&!node.nextElementSibling){
+          var parent=node.parentNode;
+          node=parent===root?null:parent;
+        }
+        if(node)node=node.nextElementSibling;
+      }
+    }
     while(pending.length){
       var entry=pending.shift(),doc=entry.doc;
       if(seen.has(doc))continue;
@@ -89,6 +108,7 @@
           try{var child=f.contentDocument;if(child)pending.push({doc:child,depth:entry.depth+1});else unknown=true;}catch(e){unknown=true;}
           if(stopOnProtected&&unknown)break;
         }
+        if(stopOnProtected&&!unknown)openRoots(doc,entry.depth);
       }catch(e){unknown=true;}
       if(stopOnProtected&&unknown)break;
     }

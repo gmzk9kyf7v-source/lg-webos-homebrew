@@ -11,7 +11,7 @@
       "title": "Epic Live",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive/icon-1.5.0.png",
       "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive_1.5.4.manifest.json",
-      "shortDescription": "Navegador para TV en directo, películas y series. Instala Epic+ TV (web) y uBlock Origin Lite.",
+      "shortDescription": "En desarrollo. Navegador para TV en directo, películas y series. Instala Epic+ TV (web) y uBlock Origin Lite.",
       "fullDescriptionUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive/homebrew-description.html"
     },
     {
@@ -19,7 +19,7 @@
       "title": "Epic+ TV (web)",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/icon.png",
       "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv_0.6.3.manifest.json",
-      "shortDescription": "Lanzador para ver TV en directo, películas y series con Epic Live y uBlock Origin Lite.",
+      "shortDescription": "En desarrollo. Lanzador para ver TV en directo, películas y series con Epic Live y uBlock Origin Lite.",
       "fullDescriptionUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-webOS/homebrew-description.html"
     }
   ]

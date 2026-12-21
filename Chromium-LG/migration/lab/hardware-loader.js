@@ -13,6 +13,7 @@ async function klLoadHardwareFlags(){
     cache:"no-store",...(controller?{signal:controller.signal}:{})
   })).then(r=>{if(r.ok===false)throw Error("hardware sample unavailable");return r.json();}),1500);
   if(!result.ok&&controller)controller.abort();
+  if(typeof klSetMaintenanceMode==="function")klSetMaintenanceMode(result.ok&&result.value&&typeof result.value.hardware==="boolean"&&typeof result.value.h264==="boolean"&&result.value.labMaintenance==="adaptive"?"adaptive":"classic");
   return klStoreHardwareFlags(klHardwareValues(result.ok?result.value:null));
 }
 klLoadHardwareFlags().catch(function(e){console.warn("TV Tools: hardware flags",e);});

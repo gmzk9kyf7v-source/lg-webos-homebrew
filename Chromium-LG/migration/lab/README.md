@@ -1,4 +1,4 @@
-# Epic Live LAB 0.1.1 — auditoría y refuerzo de Chromium 1.1.38
+# Epic Live LAB 0.1.2 — inicio ligero y mantenimiento adaptativo
 
 **Experimental, no distribuido por Homebrew Channel.** Solo rama
 `epic-live-chromium-migration`; el árbol heredado de 1.5.5 se mantiene
@@ -9,10 +9,10 @@ modifica releases, manifiestos, catálogo ni ramas estables.
   c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba). Empaquetador valida cada
   archivo nativo conservado y cada archivo de nuestra extensión.
 - IPK navegador `com.local.khronlive.lab`; companion
-  `com.local.epicplus.tv.lab`. Ambos 0.1.1. No cruzan perfiles,
+  `com.local.epicplus.tv.lab`. Ambos 0.1.2. No cruzan perfiles,
   temporales, caché, extensiones ni datos persistentes de Epic Live.
   El bloque de traspaso entre IDs de upstream se ha retirado.
-- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.6 cambia exclusivamente el lector de hardware, la política inicial ante capacidad desconocida y el worker/manifest de actualización; permisos y clave conservados. No elimina ni desactiva
+- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.7 añade mantenimiento adaptativo opcional y una página de inicio local. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
   globalmente CORS, aislamiento o validaciones para reproducir.
 - La extensión bloqueadora, si se necesita en el portal, debe volver a
   instalarse/configurarse en el perfil LAB; no se copia automáticamente.
@@ -36,21 +36,19 @@ La carpeta temporal puede perderse tras reinicio. No tocar las rutas de producci
 | hdr=off/on | no anuncio HDR | Solo HDR si NDL nuevo y la consulta de capacidades devuelve una respuesta completa y válida del mismo arranque; si tardía, incompleta, ambigua, distinta de forma reconocida o ausente, SDR. |
 | dolby=off/on | no nuevos códecs Dolby anunciados | Respeta capacidades AAC/Opus existentes; opt-in AC3/EAC3 si cnrun los anuncia. No demuestra decodificación real. |
 | newtab=classic/lite | classic | Opción lite desactiva componentes pesados de NTP nativo (por defecto en Medium/Saver); classic prevalece si se selecciona. No sustituye la página ni amplía permisos. |
+| maintenance=classic/adaptive | classic | Reduce consultas redundantes de pestañas solo con presión normal, datos verificables, RAM ≥140 MiB, snapshot reciente e invalidación por cambios. La alarma RAM sigue a 30 s; máximo un ciclo omitido. |
+| startpage=classic/lite | classic | En un arranque sin target ni restauración personalizada, abre el inicio ligero de la propia extensión. También accesible desde Todos los ajustes. No modifica la página de cada nueva pestaña, Chrome URL overrides ni Preferences. |
 
 No habilitamos el filtro de alarma 0080: el JSON rico de Epic puede
 superar 128 bytes, una muestra obsoleta puede bloquear el despertar, y
 la histéresis 100/120 de Epic necesita ejecutar recuperación aunque la
-RAM haya vuelto a valores normales. Se conserva la alarma clásica de
-30 s y sus comprobaciones conservadoras. El nuevo programador de
-upstream, NTP completo con sitios frecuentes/favicon y una interfaz
-para los perfiles requieren una fase separada; no deben importar el
-descarte directo ni ampliar permisos de forma silenciosa.
+RAM haya vuelto a valores normales. Se conserva la alarma de 30 s y las comprobaciones conservadoras. El adaptador LAB opcional evita como máximo una consulta redundante, manteniendo la muestra RAM y las protecciones. El override completo de nuevas pestañas, sitios frecuentes/favicon y la interfaz de perfiles siguen pendientes; no importar descarte directo ni ampliar permisos de forma silenciosa.
 
-## Segunda revisión: cambios y límites
+## Refuerzo heredado de 0.1.1
 
 La extensión se verifica tras la copia (marcador de paquete, manifiesto, worker, scripts y capacidad de escritura); si falla se detiene LAB con diagnóstico, sin tocar el perfil anterior. Se comprueba el enlace de RAM y se escribe hw.json de forma atómica; la pérdida del decoder conserva el estado Lite. La lectura del worker tiene deadline de 1.5 s y no autoriza hardware con datos ausentes, ambiguos o vencidos por timeout. Esto puede limitar temporalmente un inicio a un perfil conservador si el hardware no se confirma.
 
-Consulta [AUDITORIA_0.1.1.md](AUDITORIA_0.1.1.md) para hallazgos, riesgos restantes y criterios de aceptación.
+Consulta [AUDITORIA_0.1.1.md](AUDITORIA_0.1.1.md) y [AUDITORIA_0.1.2.md](AUDITORIA_0.1.2.md) para hallazgos, novedades, riesgos restantes y criterios de aceptación.
 
 ## Criterios de validación
 

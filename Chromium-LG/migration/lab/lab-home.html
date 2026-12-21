@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Inicio ligero · Epic Live LAB</title><link rel="stylesheet" href="lab-home.css"></head>
+<body><main>
+<header><img src="icons/128.png" alt=""><div><h1>Epic Live</h1><p>Inicio ligero · LAB</p></div><a class="quiet" href="options.html">Ajustes</a></header>
+<section class="panel"><h2>Navegar</h2>
+<form id="searchForm"><label for="entry">Dirección web o búsqueda</label>
+<input id="entry" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://… o escribe lo que buscas">
+<div class="actions"><button type="button" id="go">Abrir dirección</button><select id="provider" aria-label="Buscador"><option value="duck">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select><button type="submit">Ir o buscar</button></div>
+<p id="status" role="status" aria-live="polite"></p></form></section>
+<section class="panel"><h2>Accesos rápidos</h2><div class="shortcuts" id="links"><a href="https://epictvparaiphone.top/iphone/" rel="noreferrer">Epic TV</a></div>
+<details><summary>Gestionar accesos</summary><form id="addForm"><label for="label">Nombre</label><input id="label" maxlength="40" autocomplete="off"><label for="address">Dirección HTTPS</label><input id="address" maxlength="2048" autocomplete="off" placeholder="https://…"><button type="submit">Añadir acceso</button></form></details>
+</section>
+</main><script src="home-policy.js"></script><script src="lab-home.js"></script></body></html>

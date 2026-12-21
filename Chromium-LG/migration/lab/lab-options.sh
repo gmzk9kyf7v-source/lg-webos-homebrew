@@ -114,6 +114,19 @@ lab_audio() {
         fi
     }
 }
+lab_maintenance() {
+    LAB_MAINTENANCE=classic
+    [ "$(lab_option maintenance 'classic\|adaptive')" != adaptive ] || LAB_MAINTENANCE=adaptive
+}
+lab_start_page() {
+    # Never replace a target supplied by webOS or user-defined session restore.
+    # No chrome_url_overrides or Preferences edit: remove the option to revert.
+    [ -z "$URL" ] && [ -z "$FULL" ] || return 0
+    case "${RESTORE:-}" in ''|5) ;; *) return 0;; esac
+    [ "$(lab_option startpage 'classic\|lite')" = lite ] || return 0
+    [ "$TVT" = ikkplgnegbekkbamfelhaeahnaddgnma ] || return 0
+    URL=chrome-extension://$TVT/lab-home.html
+}
 lab_native_options() {
     # 0080 cannot safely filter Epic's rich/stale pressure samples.
     unset CN_TVTOOLS_MEMORY CN_WEBOS_NAV_RECLAIM
@@ -140,7 +153,7 @@ lab_require_extension() {
     [ "$EXT" = "$S/ext/tvtools" ] &&
       [ "$(cat "$S/ext/.version" 2>/dev/null)" = "$V $X" ] &&
       cmp -s "$D/ext/tvtools/manifest.json" "$EXT/manifest.json" &&
-      [ -r "$EXT/manifest.json" ] && [ -r "$EXT/worker-lab-011.js" ] &&
+      [ -r "$EXT/manifest.json" ] && [ -r "$EXT/worker-lab-012.js" ] && [ -r "$EXT/lab-home.html" ] && [ -r "$EXT/maintenance-lab.js" ] && [ -r "$EXT/home-worker.js" ] && [ -r "$EXT/home-policy.js" ] && [ -r "$EXT/lab-home.js" ] && [ -r "$EXT/lab-home.css" ] &&
       [ -r "$EXT/page.js" ] && [ -r "$EXT/bridge.js" ] &&
       (umask 077; : > "$EXT/.lab-writable.$$") &&
       rm -f "$EXT/.lab-writable.$$"

@@ -4,20 +4,28 @@ import hashlib, json, os, subprocess, sys, tempfile
 from pathlib import Path
 base,lab=map(Path,sys.argv[1:])
 def src(root,p):return (root/p).read_bytes()
-# Only the deliberate hardware-policy and worker-version changes differ.
+# Restrict the overlay delta to explicit LAB additions. Playback, DNR,
+# settings schema, manifest permissions and hardware-independent logic remain.
 stable_ext=base/'overlay/ext/tvtools';lab_ext=lab/'overlay/ext/tvtools'
 oldfiles={p.relative_to(stable_ext) for p in stable_ext.rglob('*') if p.is_file()}
 newfiles={p.relative_to(lab_ext) for p in lab_ext.rglob('*') if p.is_file()}
-assert newfiles-oldfiles=={Path('worker-lab-011.js')} and not oldfiles-newfiles
+assert newfiles-oldfiles=={Path(x) for x in ('worker-lab-012.js','maintenance-lab.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js')} and not oldfiles-newfiles
 changed={str(p) for p in oldfiles if (stable_ext/p).read_bytes()!=(lab_ext/p).read_bytes()}
-assert changed=={'bg.js','settings.js','manifest.json'},changed
+assert changed=={'bg.js','settings.js','manifest.json','options.html'},changed
 oldbg=(stable_ext/'bg.js').read_text();newbg=(lab_ext/'bg.js').read_text()
-assert oldbg[:oldbg.index('fetch(chrome.runtime.getURL("hw.json"))')]==newbg[:newbg.index('// LAB: an unavailable')]
-assert oldbg[oldbg.index('// USER AGENT'):]==newbg[newbg.index('// USER AGENT'):]
+assert oldbg[:oldbg.index('fetch(chrome.runtime.getURL("hw.json"))')].replace('"backup.js");','"backup.js", "maintenance-lab.js", "home-policy.js", "home-worker.js");')==newbg[:newbg.index('// LAB: an unavailable')]
+def outside_alarm(s):return s[s.index('// USER AGENT'):s.index('var klAlarmPending=false')]+s[s.index('// Same-tab frame requests'):]
+expected=outside_alarm(oldbg)
+expected=expected.replace('var stored=await chrome.storage.session.get(keys);','var stored=await klReadOnly(()=>chrome.storage.session.get(keys));').replace('var tabs=await chrome.tabs.query({});','var tabs=await klReadOnly(()=>chrome.tabs.query({}));')
+a=expected.index('async function tryDiscard(');b=expected.index('async function safeDiscard(',a)
+expected=expected[:a]+expected[a:b].replace('await chrome.tabs.get(id)','await klReadOnly(()=>chrome.tabs.get(id))')+expected[b:]
+a=expected.index('async function klAuthorizeRecovery(');b=expected.index('// Recovery messages only',a)
+expected=expected[:a]+expected[a:b].replace('await chrome.tabs.get(tabId)','await klReadOnly(()=>chrome.tabs.get(tabId))').replace('await chrome.windows.get(tab.windowId)','await klReadOnly(()=>chrome.windows.get(tab.windowId))')+expected[b:]
+assert expected==outside_alarm(newbg)
 assert (stable_ext/'settings.js').read_text().replace('hardware:r.hardware!==false','hardware:r.hardware===true&&typeof r.hwH264==="boolean"')==(lab_ext/'settings.js').read_text()
-
 before=json.loads((stable_ext/'manifest.json').read_text());after=json.loads((lab_ext/'manifest.json').read_text())
-assert {**before,'version':'3.9.6','background':{'service_worker':'worker-lab-011.js'}}==after
+assert {**before,'version':'3.9.7','background':{'service_worker':'worker-lab-012.js'}}==after
+assert 'chrome_url_overrides' not in after
 run=src(lab,'overlay/bin/run.sh').decode();stable=src(base,'overlay/bin/run.sh').decode()
 assert '[ "$ID" = "com.local.khronlive.lab" ] || exit 78' in run
 assert 'handover-wait' not in run and 'org.nativechromium.browser' not in run
@@ -31,7 +39,7 @@ for a,b in [('# KhronLive 0.3.0:', '\n\t# Free memory for TV Tools'),('         
         actual=actual[:actual.index('\n\tif ! lab_require_extension;')]
     assert expected==actual,a
 assert src(lab,'launcher/appinfo.json')!=src(base,'launcher/appinfo.json')
-info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.1'
+info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.2'
 assert b"browser='com.local.khronlive.lab'" in src(lab,'launcher/app.js')
 assert b"query('repo.json'" not in src(lab,'launcher/app.js')
 # Run the actual shell functions in isolation and attempt malicious data, stale
@@ -114,20 +122,20 @@ with tempfile.TemporaryDirectory() as t:
     option('dolby=on\n');assert shell(cmd,**{**cap,'CN_NDL_API':'old'}).startswith('0|aac,opus|')
     # Actual extension readiness check and atomic hardware snapshot.
     extension=flash/'ext/tvtools';extension.mkdir(parents=True)
-    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.1',X='test')
-    for name in ['manifest.json','worker-lab-011.js','page.js','bridge.js']:
+    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.2',X='test')
+    for name in ['manifest.json','worker-lab-012.js','page.js','bridge.js','maintenance-lab.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css']:
         (extension/name).write_text('test')
     package=t/'package/ext/tvtools';package.mkdir(parents=True)
     (package/'manifest.json').write_text('test')
-    (flash/'ext/.version').write_text('0.1.1 test')
+    (flash/'ext/.version').write_text('0.1.2 test')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='ready'
     (flash/'ext/.version').write_text('0.1.0 old')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
-    (flash/'ext/.version').write_text('0.1.1 test')
+    (flash/'ext/.version').write_text('0.1.2 test')
     (extension/'manifest.json').write_text('corrupt')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     (extension/'manifest.json').write_text('test')
-    (extension/'worker-lab-011.js').unlink()
+    (extension/'worker-lab-012.js').unlink()
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi',EXT=str(lab/'overlay/ext/tvtools'))=='refused'
     assert shell("""lab_write_hw '{"hardware":false,"lowmem":true}'; cat "$EXT/hw.json" """)=='{"hardware":false,"lowmem":true}'
@@ -137,4 +145,18 @@ with tempfile.TemporaryDirectory() as t:
     assert not list(extension.glob('.hw.lab.*'))
     assert '$EXTRA "$@"' not in run and '"$T/browser.flags"' not in run
     assert 'lab_write_hw "$HWJ" ||' in run
+    # New startup page never overrides an explicit launch target or restored session.
+    option('startpage=lite\nmaintenance=adaptive\n')
+    cmd2='lab_maintenance; lab_start_page; printf "%s|%s" "$LAB_MAINTENANCE" "$URL"'
+    home='chrome-extension://ikkplgnegbekkbamfelhaeahnaddgnma/lab-home.html'
+    arg={'TVT':'ikkplgnegbekkbamfelhaeahnaddgnma','RESTORE':'','URL':'','FULL':''}
+    assert shell(cmd2,**arg)=='adaptive|'+home
+    assert shell(cmd2,**{**arg,'URL':'https://example.test/'})=='adaptive|https://example.test/'
+    for restore in ['1','4','6','unknown']:
+        assert shell(cmd2,**{**arg,'RESTORE':restore})=='adaptive|'
+    assert shell(cmd2,**{**arg,'RESTORE':'5'})=='adaptive|'+home
+    option('startpage=lite\nstartpage=classic\nmaintenance=adaptive\nmaintenance=classic\n')
+    assert shell(cmd2,**arg)=='classic|'
+    option('startpage=classic\nmaintenance=classic\n')
+    assert shell(cmd2,**arg)=='classic|'
     print('PASS: independent identity, no profile handover, frozen playback code; limited capability/manifest delta, preserved flags and guards, memory profile/retry/reset/input/rollback, native A/B feature gates')

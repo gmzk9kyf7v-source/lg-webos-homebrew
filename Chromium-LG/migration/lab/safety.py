@@ -1,9 +1,10 @@
 """Explicit, fail-closed worker deltas; no edits to content scripts."""
+from screen_lab import screen_delta
 def change(s,old,new):
     assert s.count(old)==1, (old[:130],s.count(old))
     return s.replace(old,new,1)
 def harden(s):
-    s=change(s,'recoveryPressureDenied:0};','recoveryPressureDenied:0,mutationTimeouts:0,mutationBlocked:0,recoveryCoalesced:0,hardwareWritesFailed:0};')
+    s=change(s,'recoveryPressureDenied:0};','recoveryPressureDenied:0,mutationTimeouts:0,mutationBlocked:0,recoveryCoalesced:0,hardwareWritesFailed:0,screenReadsFailed:0};')
     s=change(s,'pendingKeys:memoryDirty.size};','pendingKeys:memoryDirty.size,mutationPending:klMutationBusy()};')
     s=change(s,'if(!stored||typeof stored!=="object")','if(!stored||typeof stored!=="object"||Array.isArray(stored))')
     s=change(s,'if(!memoryDirty.has(k))memoryFallback[k]=stored[k];','if(k===KL_DISCARD_JOURNAL||!memoryDirty.has(k))memoryFallback[k]=stored[k];')
@@ -61,4 +62,4 @@ def harden(s):
     s=change(s,'})).then(r=>r.json()).then(readLiveMemory),1500);','})).then(r=>{if(r.ok===false)throw Error("RAM sample unavailable");return r.json();}),1500);')
     s=change(s,'var mem=result.ok?result.value:readLiveMemory(null);','if(result.ok)klObserveDecoderSample(result.value);\n  var mem=readLiveMemory(result.ok?result.value:null);')
     s=change(s,'if(!sender||sender.id!==chrome.runtime.id||sender.tab||![chrome.runtime.getURL("popup.html"),chrome.runtime.getURL("options.html")].includes(sender.url))','if(!klTrustedExtensionPage(sender,["popup.html","options.html"]))')
-    return s
+    return screen_delta(s)

@@ -3,6 +3,7 @@
 // the webOS native backend. All media and navigation are synthetic/localhost.
 const fs=require("node:fs"),path=require("node:path"),os=require("node:os"),http=require("node:http"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const {chromium}=require("playwright");
+const {createHls,runHls}=require("./desktop-hls.js");
 const root=fs.mkdtempSync(path.join(os.tmpdir(),"epic-desktop-")),ext=path.join(root,"extension");
 const evidence=process.argv[3];fs.mkdirSync(evidence,{recursive:true});
 fs.cpSync(path.join(process.argv[2],"overlay/ext/tvtools"),ext,{recursive:true});
@@ -14,7 +15,7 @@ const id=crypto.createHash("sha256").update(Buffer.from(manifest.key,"base64")).
 const results={target:"Desktop Chromium, not webOS ARM",extensionVersion:manifest.version,checks:[]};
 function pass(name,detail){results.checks.push({name,detail});console.log("PASS desktop:",name,detail||"");}
 async function run(){
- let context,server;
+ let context,server,hls;
  try{
   // Generated locally: ffmpeg color blue, 320x180, 15 fps, 4 seconds, VP8.
   const clip=Buffer.from(fs.readFileSync(path.join(__dirname,"desktop-clip.webm.b64"),"utf8"),"base64");
@@ -25,9 +26,10 @@ async function run(){
   });
   await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
   const local="http://127.0.0.1:"+server.address().port;
+  hls=await createHls(local);
   context=await chromium.launchPersistentContext(path.join(root,"profile"),{channel:"chromium",headless:true,args:["--disable-extensions-except="+ext,"--load-extension="+ext],acceptDownloads:true});
   context.setDefaultTimeout(15000);
-  await context.route(/^https?:\/\//,route=>route.request().url().startsWith(local+"/")?route.continue():route.abort());
+  await context.route(/^https?:\/\//,route=>[local,hls.origin].some(origin=>route.request().url().startsWith(origin+"/"))?route.continue():route.abort());
   const worker=context.serviceWorkers().find(w=>w.url().startsWith("chrome-extension://"+id+"/"))||await context.waitForEvent("serviceworker",{predicate:w=>w.url().startsWith("chrome-extension://"+id+"/"),timeout:15000});
   results.browser=await worker.evaluate(()=>navigator.userAgent);
   await worker.evaluate(()=>chrome.runtime.onMessage.addListener((msg,sender,reply)=>{if(msg&&msg.type==="lab-desktop-metadata")reply({id:sender.id,tab:!!sender.tab,frameId:sender.frameId,origin:sender.origin,url:sender.url});}));
@@ -62,10 +64,12 @@ async function run(){
   await page.waitForFunction(()=>{const v=document.querySelector("video");return !v.paused&&!v.error&&v.currentTime>0.5&&v.readyState>=2});
   const playback=await page.locator("video").evaluate(v=>({currentTime:v.currentTime,readyState:v.readyState,width:v.videoWidth}));
   pass("local HTML5 VP8/WebM actually advances",playback);
+  await runHls(page,hls,pass);
   results.success=true;
  }finally{
   fs.writeFileSync(path.join(evidence,"desktop-smoke.json"),JSON.stringify(results,null,2)+"\n");
   if(context)await context.close();
+  if(hls)await new Promise(r=>hls.server.close(r));
   if(server)await new Promise(r=>server.close(r));
   fs.rmSync(root,{recursive:true,force:true});
  }

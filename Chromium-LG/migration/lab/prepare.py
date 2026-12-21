@@ -6,7 +6,7 @@ from options_lab import options_delta
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 LAB='com.local.khronlive.lab'
-VERSION='0.1.5'
+VERSION='0.1.6'
 SHA='4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29'
 def change(s,old,new):
     assert s.count(old)==1, f'Unexpected stable baseline: {old[:120]} ({s.count(old)})'
@@ -121,9 +121,9 @@ fi
     s=change(s,'hardware:r.hardware!==false','hardware:r.hardware===true&&typeof r.hwH264==="boolean"')
     settings.write_text(s)
     manifest=ext/'manifest.json';m=json.loads(manifest.read_text())
-    m['version']='3.9.10';m['background']['service_worker']='worker-lab-015.js'
+    m['version']='3.9.11';m['background']['service_worker']='worker-lab-016.js'
     manifest.write_text(json.dumps(m,indent=2,ensure_ascii=True)+'\n')
-    (ext/'worker-lab-015.js').write_text('"use strict";\nimportScripts("bg.js");\n')
+    (ext/'worker-lab-016.js').write_text('"use strict";\nimportScripts("bg.js");\n')
     for name in ('maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js'):
         shutil.copyfile(HERE/name,ext/name)
     options=ext/'options.html';s=options.read_text()
@@ -137,7 +137,7 @@ fi
     # Only update the exact version assertion; the historic tests keep all
     # behavioral assertions and no relaxation of the playback coverage.
     test=dest/'tests/refinement-150.py'
-    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.10'")
+    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.11'")
     # Test extraction anchor changes only; guard body/behavior assertions stay.
     st=change(st,'if ! grep -q \'guard=off\'','if [ \\"$LAB_GUARD\\" != off ]')
     test.write_text(st)
@@ -155,7 +155,7 @@ fi
         ("appinfo['title']=='Epic Live'", "appinfo['title']=='Epic Live LAB'"),
         ("Version: 1.1.26", "Version: 1.1.38"),
         ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.38'"),
-        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-015.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/trust-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
+        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-016.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/trust-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
         ("b=s.encode()\n        return m,b","assert 'Package: '+NEW+'\\n' in s and 'Version: '+VERSION+'\\n' in s and 'Architecture: arm\\n' in s,s\n            b=s.encode()\n        return m,b"),
     ]:
         if old=="title='Epic Live'":
@@ -194,11 +194,11 @@ fi
     s=s[:a]+s[b:]
     # XHR must never be reached. Throw if LAB attempts a stable lookup.
     # Inspect harness separately: the mock is not used by the adapted assertions.
-    s=s.replace("com.local.khronlive","com.local.khronlive.lab").replace("<span>0.6.4</span>","<span>0.1.5</span>")
+    s=s.replace("com.local.khronlive","com.local.khronlive.lab").replace("<span>0.6.4</span>","<span>0.1.6</span>")
     a=s.index("h.key(403);h.els.net.onclick();");b=s.index("h=boot();delete h.ctx.window.PalmServiceBridge",a)
     s=s[:a]+"""h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/catálogo estable no consultado/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');assert.equal(h.calls[0].body.id,'com.local.khronlive.lab');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Versión experimental 0\\.1\\.5/);
+h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Versión experimental 0\\.1\\.6/);
 """+s[b:]
     a=s.index("h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/versión instalada");b=s.index("\n",a)
     s=s[:a]+s[b:]

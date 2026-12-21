@@ -47,8 +47,21 @@ for a,b in [('# KhronLive 0.3.0:', '\n\t# Free memory for TV Tools'),('         
     else:
         expected=expected.replace("! grep -q 'guard=off' \"$T/media.opts\" 2>/dev/null",'[ "$LAB_GUARD" != off ]')
     assert expected==actual,a
+# The staging overlay must contain precisely the black assets, while the
+# untouched stable source still owns its blue artwork.
+import struct
+branding=Path(__file__).resolve().parent/'branding'
+for folder,kind,names in [('overlay','browser',('icon.png','largeIcon.png','splash.png')),('launcher','launcher',('icon.png','largeIcon.png'))]:
+    for name in names:
+        b=src(lab,folder+'/'+name)
+        assert b==(branding/(kind+'-'+name)).read_bytes()
+        assert b!=src(base,folder+'/'+name)
+        assert b[:8]==b'\x89PNG\r\n\x1a\n'
+        dims=struct.unpack('>II',b[16:24])
+        assert dims=={'icon.png':(80,80),'largeIcon.png':(130,130),'splash.png':(1920,1080)}[name]
+assert "iconColor='#000000'" in src(lab,'repack.py').decode()
 assert src(lab,'launcher/appinfo.json')!=src(base,'launcher/appinfo.json')
-info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.8'
+info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.9'
 assert b"browser='com.local.khronlive.lab'" in src(lab,'launcher/app.js')
 assert b"query('repo.json'" not in src(lab,'launcher/app.js')
 # Run the actual shell functions in isolation and attempt malicious data, stale
@@ -141,15 +154,15 @@ with tempfile.TemporaryDirectory() as t:
     option('dolby=on\n');assert shell(cmd,**{**cap,'CN_NDL_API':'old'}).startswith('0|aac,opus|')
     # Actual extension readiness check and atomic hardware snapshot.
     extension=flash/'ext/tvtools';extension.mkdir(parents=True)
-    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.8',X='test')
+    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.9',X='test')
     package=t/'package/ext/tvtools';package.mkdir(parents=True)
     for name in ['manifest.json','worker-lab-018.js','page.js','bridge.js','maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css','bg.js','settings.js']:
         (extension/name).write_text('test');(package/name).write_text('test')
-    (flash/'ext/.version').write_text('0.1.8 test')
+    (flash/'ext/.version').write_text('0.1.9 test')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='ready'
     (flash/'ext/.version').write_text('0.1.0 old')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
-    (flash/'ext/.version').write_text('0.1.8 test')
+    (flash/'ext/.version').write_text('0.1.9 test')
     (extension/'manifest.json').write_text('corrupt')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     (extension/'manifest.json').write_text('test')
@@ -169,7 +182,7 @@ with tempfile.TemporaryDirectory() as t:
     # A same-version damaged code overlay is repaired via the real swap.
     # Staging corruption or a failed copy cannot publish partially valid code.
     swap=run[run.index('# KhronLive 0.3.0:'):run.index('\n\t# Free memory for TV Tools')]
-    (t/'package/appinfo.json').write_text('{"version": "0.1.8"}')
+    (t/'package/appinfo.json').write_text('{"version": "0.1.9"}')
     profile_marker=flash/'profile-marker';profile_marker.write_text('keep')
     (extension/'worker-lab-018.js').write_text('test')
     fix=swap+'\n echo "$KL_EXT_REFRESH"'

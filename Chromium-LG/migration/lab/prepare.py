@@ -6,7 +6,7 @@ from options_lab import options_delta
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 LAB='com.local.khronlive.lab'
-VERSION='0.1.8'
+VERSION='0.1.9'
 SHA='4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29'
 def change(s,old,new):
     assert s.count(old)==1, f'Unexpected stable baseline: {old[:120]} ({s.count(old)})'
@@ -15,6 +15,11 @@ def prepare(base,dest):
     assert base.resolve()!=dest.resolve() and base.resolve() not in dest.resolve().parents
     assert not dest.exists(), 'Refusing to overwrite an existing staging folder'
     shutil.copytree(base,dest,ignore=shutil.ignore_patterns('dist','__pycache__','*.ipk'))
+    # Black LAB artwork is versioned independently from the blue stable files.
+    for name in ('icon.png','largeIcon.png','splash.png'):
+        shutil.copyfile(HERE/'branding'/('browser-'+name),dest/'overlay'/name)
+    for name in ('icon.png','largeIcon.png'):
+        shutil.copyfile(HERE/'branding'/('launcher-'+name),dest/'launcher'/name)
     run=dest/'overlay/bin/run.sh';s=run.read_text()
     s=change(s,'ID=$(basename "$D")','ID=$(basename "$D")\n[ "$ID" = "'+LAB+'" ] || exit 78\n. "$D/bin/lab-options.sh" || exit 78')
     start=s.index('# New app id (0.0.67)')
@@ -166,6 +171,7 @@ fi
         ("SHA='613dced7405d2719acff841bb31634a1786f222d021b51f77d2fb085089b66a7'",f"SHA='{SHA}'"),
         ("assert digest(a.original.read_bytes())==SHA", "assert a.original.stat().st_size==118272872 and digest(a.original.read_bytes())==SHA"),
         ("title='Epic Live'", "title='Epic Live LAB'"),
+        ("iconColor='#1764D9'", "iconColor='#000000'"),
         ("appinfo['title']=='Epic Live'", "appinfo['title']=='Epic Live LAB'"),
         ("Version: 1.1.26", "Version: 1.1.38"),
         ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.38'"),

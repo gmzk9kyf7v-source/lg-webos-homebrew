@@ -72,7 +72,7 @@ jobs:
       - name: Upload LAB only (no release, no catalog)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: epic-live-chromium-1.1.38-LAB-0.1.8
+          name: epic-live-chromium-1.1.38-LAB-0.1.9
           path: |
             ${{ runner.temp }}/epic-lab/dist/*.ipk
             ${{ runner.temp }}/epic-lab/dist/*.json
@@ -104,7 +104,55 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: epic-live-LAB-0.1.8-desktop-evidence
+          name: epic-live-LAB-0.1.9-desktop-evidence
           path: ${{ runner.temp }}/epic-smoke-evidence/*.json
           if-no-files-found: warn
           retention-days: 30
+
+  publish-lab:
+    # Explicit, one-version authorization. Future LAB pushes only build artifacts.
+    if: github.ref == 'refs/heads/epic-live-chromium-migration' && contains(github.event.head_commit.message, '[publish-lab-0.1.9]')
+    needs: [verify-and-build, desktop-integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Publish explicitly authorized LAB prerelease, never stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=epic-lab-v0.1.9
+          d="$RUNNER_TEMP/lab-release"
+          mkdir -p "$d"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name epic-live-chromium-1.1.38-LAB-0.1.9 --dir "$d"
+          cd "$d"
+          sha256sum -c SHA256SUMS
+          browser=com.local.khronlive.lab_0.1.9_arm.ipk
+          launcher=com.local.epicplus.tv.lab_0.1.9_all.ipk
+          test -s "$browser" && test -s "$launcher"
+          python3 - <<'PY'
+          import json, pathlib
+          i=json.loads(pathlib.Path('build-info.json').read_text())
+          assert i['id']=='com.local.khronlive.lab' and i['version']=='0.1.9'
+          assert i['architecture']=='arm' and i['upstreamVersion']=='1.1.38' and i['nativeEngineUnchanged'] is True
+          PY
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" "$browser" "$launcher" SHA256SUMS build-info.json locale-info.json \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title 'Epic TV LAB 0.1.9 (experimental, iconos negros)' \
+              --notes 'Versión LAB para pruebas en LG webOS con motor Chromium 1.1.38. Identidades separadas, no reemplaza Epic Live 1.5.5 ni Epic+ TV 0.6.4. Las pruebas físicas siguen pendientes.'
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft|not)')" = true
+          mkdir -p verify
+          for package in "$browser" "$launcher"; do
+            curl --fail --location --retry 5 --retry-all-errors --max-time 180 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$package" -o "verify/$package"
+          done
+          cp SHA256SUMS verify/
+          (cd verify && sha256sum -c SHA256SUMS)
+          stat -c '%n %s' "$browser" "$launcher"
+          cat SHA256SUMS
+          echo "Verified public LAB release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"

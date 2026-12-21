@@ -1,15 +1,12 @@
-# Epic Live LAB 0.1.8 — arranque, integridad del perfil y ciclo de vida
+# Epic Live LAB 0.1.9 — identidad negra y distribución experimental
 
-**Experimental, no distribuido por Homebrew Channel.** Solo rama
-`epic-live-chromium-migration`; el árbol heredado de 1.5.5 se mantiene
-intacto. El workflow solo tiene permiso de lectura y sube artefactos, no
-modifica releases, manifiestos, catálogo ni ramas estables.
+**Experimental.** La distribución en Homebrew Channel de los dos IDs LAB independientes se autoriza expresamente para 0.1.9; nunca reemplazan las entradas estables. El código procede de la rama `epic-live-chromium-migration`; la fuente heredada de 1.5.5 permanece intacta. La release experimental exige ambos trabajos CI exitosos y el catálogo se actualiza por separado tras comprobar los IPK publicados.
 
 - Motor ARM de WebOS-Chromium 1.1.38 exacto (SHA-256 fijado, commit
   c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba). Empaquetador valida cada
   archivo nativo conservado y cada archivo de nuestra extensión.
 - IPK navegador `com.local.khronlive.lab`; companion
-  `com.local.epicplus.tv.lab`. Ambos 0.1.8. No cruzan perfiles,
+  `com.local.epicplus.tv.lab`. Ambos 0.1.9. No cruzan perfiles,
   temporales, caché, extensiones ni datos persistentes de Epic Live.
   El bloque de traspaso entre IDs de upstream se ha retirado.
 - Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.13 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
@@ -17,6 +14,10 @@ modifica releases, manifiestos, catálogo ni ramas estables.
 - La extensión bloqueadora, si se necesita en el portal, debe volver a
   instalarse/configurarse en el perfil LAB; no se copia automáticamente.
   No probar los dos navegadores simultáneamente al medir memoria.
+
+## Refuerzo de 0.1.9
+- Mismos logotipos de las aplicaciones azules, con fondo negro para LAB; conserva los símbolos blanco y blanco/verde. Versiones de paquete 0.1.9 para facilitar la actualización sin desinstalar. TV Tools permanece en 3.9.13: no cambia su código ni su identidad.
+- Release experimental independiente, sin tocar las versiones o IPK azules; la publicación en Homebrew identifica el carácter LAB y no implica aceptación física.
 
 ## Refuerzo de 0.1.8
 - Movimiento RAM→flash dentro de LAB mediante copia en un directorio reservado y publicación por renombrado. No se toca un perfil persistente existente ni se elimina el original si falla la copia. Si queda una copia interrumpida y desaparece el original en RAM, conservarla y detener el arranque para recuperación manual.

@@ -1,0 +1,70 @@
+name: Epic Live LAB — Chromium 1.1.38 (isolated)
+on:
+  push:
+    branches: [epic-live-chromium-migration]
+    paths:
+      - 'Chromium-LG/migration/lab/**'
+      - '.github/workflows/epic-live-lab.yml'
+permissions:
+  contents: read
+concurrency:
+  group: epic-live-lab
+  cancel-in-progress: false
+jobs:
+  verify-and-build:
+    if: github.ref == 'refs/heads/epic-live-chromium-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9d5995082a9b9dea5ac465654d780d72b9749fe6
+          path: stable-155
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b19e6d1522887ba42915fee4b78806aac2f16b34
+          path: previous-153
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 61ac5d935a55574b794db5ea74ecb1f6b17cf41b
+          path: previous-154
+          persist-credentials: false
+      - name: Assert frozen stable source; stage LAB
+        run: |
+          diff -qr --exclude=dist stable-155/Chromium-LG/khronlive Chromium-LG/khronlive
+          python3 Chromium-LG/migration/lab/prepare.py Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab"
+      - name: Run regression suites and LAB checks
+        run: |
+          bash Chromium-LG/migration/lab/run-tests.sh Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab" previous-153/Chromium-LG/khronlive previous-154/Chromium-LG/khronlive
+      - name: Fetch and verify exact ARM upstream and locale donors
+        working-directory: ${{ runner.temp }}/epic-lab
+        run: |
+          curl --fail --location --retry 3 'https://github.com/sarahahzub/WebOS-Chromium/releases/download/v1.1.38/io.github.sarahahzub.chromium_1.1.38_arm.ipk' -o original.ipk
+          echo '4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29  original.ipk' | sha256sum -c
+          curl --fail --location --retry 3 'https://snapshot.debian.org/file/f1dca6e781bd3a0d7ba085c38c762719c1274e67' -o chromium-common.deb
+          curl --fail --location --retry 3 'https://snapshot.debian.org/file/0c8034eb38cf784636415406ae77f6f96294be5e' -o chromium-l10n.deb
+          echo '6657be95c045e9c3785588db414ea651ea8d9c6d6814acc7ef73a9945b2157eb  chromium-common.deb' | sha256sum -c
+          echo 'd94831c75507b8a513db445e9d5399001b08989a86bcbb43757001297899679f  chromium-l10n.deb' | sha256sum -c
+          dpkg-deb --fsys-tarfile chromium-common.deb | tar -xO ./usr/lib/chromium/locales/en-US.pak > donor-en-US.pak
+          dpkg-deb --fsys-tarfile chromium-l10n.deb | tar -xO ./usr/lib/chromium/locales/es.pak > donor-es.pak
+          mkdir -p dist
+          python3 locale_pack.py original.ipk donor-en-US.pak donor-es.pak overlay/browser/locales/es.pak > dist/locale-info.json
+          cat dist/locale-info.json
+          python3 repack.py original.ipk dist
+          mv com.local.epicplus.tv.lab_0.1.0_all.ipk dist/
+          (cd dist && sha256sum *.ipk > SHA256SUMS)
+      - name: Upload LAB only (no release, no catalog)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: epic-live-chromium-1.1.38-LAB-0.1.0
+          path: |
+            ${{ runner.temp }}/epic-lab/dist/*.ipk
+            ${{ runner.temp }}/epic-lab/dist/*.json
+            ${{ runner.temp }}/epic-lab/dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30

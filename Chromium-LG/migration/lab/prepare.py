@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Stage LAB without altering a single file of the inherited stable tree."""
+import argparse, json, shutil
+from pathlib import Path
+HERE=Path(__file__).resolve().parent
+LAB='com.local.khronlive.lab'
+VERSION='0.1.0'
+SHA='4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29'
+def change(s,old,new):
+    assert s.count(old)==1, f'Unexpected stable baseline: {old[:120]} ({s.count(old)})'
+    return s.replace(old,new,1)
+def prepare(base,dest):
+    assert base.resolve()!=dest.resolve() and base.resolve() not in dest.resolve().parents
+    assert not dest.exists(), 'Refusing to overwrite an existing staging folder'
+    shutil.copytree(base,dest,ignore=shutil.ignore_patterns('dist','__pycache__','*.ipk'))
+    run=dest/'overlay/bin/run.sh';s=run.read_text()
+    s=change(s,'ID=$(basename "$D")','ID=$(basename "$D")\n[ "$ID" = "'+LAB+'" ] || exit 78\n. "$D/bin/lab-options.sh" || exit 78')
+    start=s.index('# New app id (0.0.67)')
+    end=s.index('\nif [ -x "$B/chrome" ]; then',start)
+    s=s[:start]+'# LAB: never import or export any other application profile.\nMOVED_URL=\n'+s[end:]
+    s=change(s,'# one-time move of a profile made by older versions in /tmp','''# Only query HDR on explicit request; this file is per-LAB start.
+rm -f "$T/hdr.reply"
+if [ "$(lab_option hdr 'on\\|off')" = on ] && [ "${CN_MEDIA_HDR:-}" = 1 ]; then
+    ( sleep 3 | luna-send-pub -n 1 -w 2500 luna://com.webos.service.config/getConfigs \\
+        '{"configNames":["tv.model.supportHDR"]}' > "$T/hdr.reply" 2>&1 ) </dev/null >/dev/null 2>&1 &
+fi
+# one-time move of a profile made by older versions in /tmp''')
+    s=change(s,'\t# Locale pack matches', '''\t# LAB: retain the existing Lite and page-policy semantics by default.
+\tlab_profile /proc/meminfo
+\tif [ "$LAB_PROFILE" = saver ] && [ "$LITE_SET" = auto ]; then
+\t\tLOWMEM=true; JS_LITE=" --lite-mode"
+\tfi
+\tprintf 'profile=%s\\nreason=%s\\n' "$LAB_PROFILE" "$LAB_REASON" > "$T/lab-profile.txt"
+\tunset CN_LOADER_RETRY
+\t# Locale pack matches''')
+    s=change(s,'\t# NetworkTimeServiceQuerying off:', '\tlab_native_options\n\t# NetworkTimeServiceQuerying off:')
+    s=change(s,'--load-extension="$EXT" \\', '--load-extension="$EXT" $LAB_STORAGE \\')
+    s=change(s,'AimEnabled,AllowAiModeMatches,OmniboxMiaZPS$OMNI_OFF', 'AimEnabled,AllowAiModeMatches,OmniboxMiaZPS$LAB_NTP_OFF$OMNI_OFF')
+    run.write_text(s)
+    shutil.copyfile(HERE/'lab-options.sh',dest/'overlay/bin/lab-options.sh')
+    r=dest/'repack.py';s=r.read_text()
+    for old,new in [
+        ("NEW='com.local.khronlive'",f"NEW='{LAB}'"),
+        ("VERSION='1.5.5'",f"VERSION='{VERSION}'"),
+        ("SHA='613dced7405d2719acff841bb31634a1786f222d021b51f77d2fb085089b66a7'",f"SHA='{SHA}'"),
+        ("assert digest(a.original.read_bytes())==SHA", "assert a.original.stat().st_size==118272872 and digest(a.original.read_bytes())==SHA"),
+        ("title='Epic Live'", "title='Epic Live LAB'"),
+        ("appinfo['title']=='Epic Live'", "appinfo['title']=='Epic Live LAB'"),
+        ("Version: 1.1.26", "Version: 1.1.38"),
+        ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.38'"),
+        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh'}"),
+        ("b=s.encode()\n        return m,b","assert 'Package: '+NEW+'\\n' in s and 'Version: '+VERSION+'\\n' in s and 'Architecture: arm\\n' in s,s\n            b=s.encode()\n        return m,b"),
+    ]:
+        if old=="title='Epic Live'":
+            assert s.count(old)==2;s=s.replace(old,new)
+        else:s=change(s,old,new)
+    # Discard unused upstream extension files, not its native browser files.
+    # This prevents 1.1.38's original worker/home scripts from coexisting
+    # with our complete, audited extension overlay. Preserve its directories.
+    s=change(s,'            m,b=transform(m,b)\n            if b is not None:', '            m,b=transform(m,b)\n            if m is None:continue\n            if b is not None:')
+    s=change(s,'        if b is not None:\n            if m.name==APP+', '''        if b is not None:
+            if m.name.startswith(APP+'ext/tvtools/') and m.name[len(APP):] not in overlay and not any(k in m.name.rsplit('/',1)[-1].lower() for k in ('license','copying','notice')):
+                return None,None
+            if m.name==APP+''')
+    r.write_text(s)
+    # The optional companion is only a local A/B launcher; no stable catalog reads.
+    la=dest/'launcher';info=json.loads((la/'appinfo.json').read_text())
+    info.update(id='com.local.epicplus.tv.lab',version=VERSION,title='Epic+ TV LAB')
+    info.pop('appDescription',None)
+    (la/'appinfo.json').write_text(json.dumps(info,ensure_ascii=False,indent=2)+'\n')
+    js=la/'app.js';s=js.read_text()
+    s=change(s,"browser='com.local.khronlive'",f"browser='{LAB}'")
+    a=s.index("const version='0.6.4'");b=s.index('\n',a)
+    s=s[:a]+f"const version='{VERSION}';"+s[b:]
+    a=s.index('function query(');b=s.index('function show(',a)
+    s=s[:a]+s[b:]
+    a=s.index("  let checks=0;");b=s.index(" }else if(id==='diag'){",a)
+    s=s[:a]+'''  out.textContent='LAB: catálogo estable no consultado.';
+ }else if(id==='update'){
+  node('p','Versión experimental '+version+'. Actualización manual desde los artefactos LAB; no uses el catálogo estable.');
+'''+s[b:]
+    s=s.replace("Epic+ TV (web) '+version","Epic+ TV LAB '+version")
+    js.write_text(s)
+    html=la/'index.html';s=html.read_text().replace('Epic+ TV (web)','Epic+ TV LAB').replace('Epic+ TV</','Epic+ TV LAB</').replace('<span>0.6.4</span>','<span>'+VERSION+'</span>');html.write_text(s)
+    test=la/'launcher.test.js';s=test.read_text()
+    a=s.index("const catalog=");b=s.index("const storage=",a)
+    s=s[:a]+s[b:]
+    # XHR must never be reached. Throw if LAB attempts a stable lookup.
+    # Inspect harness separately: the mock is not used by the adapted assertions.
+    s=s.replace("com.local.khronlive","com.local.khronlive.lab").replace("<span>0.6.4</span>","<span>0.1.0</span>")
+    a=s.index("h.key(403);h.els.net.onclick();");b=s.index("h=boot();delete h.ctx.window.PalmServiceBridge",a)
+    s=s[:a]+"""h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/catálogo estable no consultado/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');assert.equal(h.calls[0].body.id,'com.local.khronlive.lab');
+visible(h,false);assert.equal(h.timers.size,0);
+h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Versión experimental 0\\.1\\.0/);
+"""+s[b:]
+    a=s.index("h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/versión instalada");b=s.index("\n",a)
+    s=s[:a]+s[b:]
+    test.write_text(s)
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('dest',type=Path);a=p.parse_args()
+    prepare(a.base,a.dest)

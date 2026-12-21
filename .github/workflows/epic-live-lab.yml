@@ -48,6 +48,8 @@ jobs:
       - name: Run regression suites and LAB checks
         run: |
           bash Chromium-LG/migration/lab/run-tests.sh Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab" previous-153/Chromium-LG/khronlive previous-154/Chromium-LG/khronlive
+      - name: Validate malformed external measurement inputs
+        run: python3 Chromium-LG/migration/lab/test-measure-validation.py
       - name: Fetch and verify exact ARM upstream and locale donors
         working-directory: ${{ runner.temp }}/epic-lab
         run: |

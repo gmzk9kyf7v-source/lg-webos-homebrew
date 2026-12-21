@@ -63,7 +63,9 @@ jobs:
           python3 locale_pack.py original.ipk donor-en-US.pak donor-es.pak overlay/browser/locales/es.pak > dist/locale-info.json
           cat dist/locale-info.json
           python3 repack.py original.ipk dist
-          mv com.local.epicplus.tv.lab_0.1.0_all.ipk dist/
+          LAB_VERSION=$(python3 -c 'import json;print(json.load(open("dist/build-info.json"))["version"])')
+          test "$LAB_VERSION" = "$(python3 -c 'import json;print(json.load(open("launcher/appinfo.json"))["version"])')"
+          mv "com.local.epicplus.tv.lab_${LAB_VERSION}_all.ipk" dist/
           (cd dist && sha256sum *.ipk > SHA256SUMS)
       - name: Upload LAB only (no release, no catalog)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

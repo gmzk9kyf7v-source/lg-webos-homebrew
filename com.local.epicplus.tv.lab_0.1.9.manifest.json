@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lab",
+  "version": "0.1.9",
+  "type": "web",
+  "title": "Epic+ TV LAB",
+  "shortDescription": "Experimental: lanzador de Epic Live LAB; no sustituye al lanzador azul.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-LAB/icon-0.1.9.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/epic-lab-v0.1.9/Chromium-LG/migration/lab",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.9/com.local.epicplus.tv.lab_0.1.9_all.ipk",
+  "ipkHash": {
+    "sha256": "8929ca9bd69664c1b0272121484e51acc253249045bd5ecc4f31633fde22201d"
+  },
+  "ipkSize": 9106
+}

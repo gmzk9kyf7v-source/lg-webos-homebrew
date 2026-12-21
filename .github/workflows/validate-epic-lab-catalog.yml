@@ -1,0 +1,67 @@
+name: Verify experimental Epic TV catalog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "repo.json"
+      - "*.lab_*.manifest.json"
+      - "EpicLive-LAB/**"
+      - "EpicPlus-TV-LAB/**"
+      - ".github/workflows/validate-epic-lab-catalog.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify published LAB packages, IDs, versions, hashes and black icons
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, pathlib, subprocess, tarfile, tempfile, urllib.request
+          repo=json.loads(pathlib.Path('repo.json').read_text())
+          p=repo['packages']; ids={x['id'] for x in p}
+          assert len(p)==len(ids)==repo['paging']['itemsTotal']==repo['paging']['count']
+          assert {'com.local.khronlive','com.local.epicplus.tv'} <= ids
+          for app,kind,folder in [('com.local.khronlive.lab','native','EpicLive-LAB'),('com.local.epicplus.tv.lab','web','EpicPlus-TV-LAB')]:
+              entry=next(x for x in p if x['id']==app)
+              m=json.loads(pathlib.Path(entry['manifestUrl'].rsplit('/',1)[1]).read_text())
+              v=m['version']; tag='epic-lab-v'+v
+              assert m['id']==app and m['type']==kind and m['title']==entry['title']
+              assert 'LAB' in entry['title'] and entry['iconUri']==m['iconUri']
+              expected_url='https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/'+tag+'/'+app+'_'+v+('_arm.ipk' if kind=='native' else '_all.ipk')
+              assert m['ipkUrl']==expected_url
+              icon=pathlib.Path(folder,'icon-'+v+'.png')
+              assert entry['iconUri']=='https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/'+str(icon)
+              digest=hashlib.sha256(); size=0
+              with tempfile.TemporaryDirectory() as d:
+                  file=pathlib.Path(d,'package.ipk')
+                  with urllib.request.urlopen(expected_url,timeout=120) as r,file.open('wb') as out:
+                      while chunk:=r.read(1024*1024):
+                          size+=len(chunk); assert size<=m['ipkSize'];digest.update(chunk);out.write(chunk)
+                  assert size==m['ipkSize'] and digest.hexdigest()==m['ipkHash']['sha256']
+                  assert subprocess.check_output(['ar','t',str(file)]).decode().splitlines()==['debian-binary','control.tar.gz','data.tar.gz']
+                  prefix='usr/palm/applications/'+app+'/'
+                  with tempfile.TemporaryFile() as raw:
+                      subprocess.run(['ar','p',str(file),'data.tar.gz'],stdout=raw,check=True)
+                      raw.seek(0)
+                      with tarfile.open(fileobj=raw,mode='r:gz') as archive:
+                          a=json.load(archive.extractfile(prefix+'appinfo.json'))
+                          pkg=json.load(archive.extractfile('usr/palm/packages/'+app+'/packageinfo.json'))
+                          assert a['id']==pkg['id']==app and a['version']==pkg['version']==v and a['type']==kind
+                          assert a['title']==entry['title']
+                          assert archive.extractfile(prefix+'icon.png').read()==icon.read_bytes()
+                          if kind=='native':
+                              assert a['iconColor']=='#000000'
+                          else:
+                              assert b"browser='com.local.khronlive.lab'" in archive.extractfile(prefix+'app.js').read()
+                          assert all('/com.local.khronlive/' not in n and '/com.local.epicplus.tv/' not in n for n in archive.getnames())
+                  print('Verified',app,v,size,digest.hexdigest())
+          PY

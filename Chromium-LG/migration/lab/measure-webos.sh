@@ -12,7 +12,7 @@ uint "$samples" && [ "$samples" -ge 1 ] && [ "$samples" -le 720 ] || { echo "sam
 [ -f "$exe" ] && [ -x "$exe" ] || { echo "exact browser unavailable" >&2;exit 66; }
 label=stable;case "$exe" in */com.local.khronlive.lab/*) label=lab;;esac
 proc=${EPIC_PROC_FIXTURE:-/proc}
-printf 'EPIC_METRICS\t1\t%s\t%s\n' "$label" "$interval"
+printf 'EPIC_METRICS\t2\t%s\t%s\n' "$label" "$interval"
 i=1
 while [ "$i" -le "$samples" ]; do
   uptime=NA; read -r uptime _ < "$proc/uptime" || uptime=NA
@@ -21,12 +21,27 @@ while [ "$i" -le "$samples" ]; do
     ok=1;for n in "$user" "$nice" "$sys" "$idle" "$wait" "$irq" "$soft" "$steal";do uint "$n" || ok=0;done
     [ "$ok" = 0 ] || total=$((user+nice+sys+idle+wait+irq+soft+steal))
   fi
-  avail=NA; mem=NA; swap=NA
+  avail=NA; mem=NA; swap=NA; swap_total=NA
   while read -r k n unit _; do
     [ "$unit" = kB ] && uint "$n" || continue
-    case "$k" in MemAvailable:) avail=$n;; MemTotal:) mem=$n;; SwapFree:) swap=$n;; esac
+    case "$k" in MemAvailable:) avail=$n;; MemTotal:) mem=$n;; SwapFree:) swap=$n;; SwapTotal:) swap_total=$n;; esac
   done < "$proc/meminfo"
-  printf 'S\t%s\t%s\t%s\t%s\t%s\t%s\n' "$i" "$uptime" "$total" "$avail" "$mem" "$swap"
+  # System-wide counters, not attributed to this browser. No assumption
+  # about kernel page size; report pages/second, not MB/s.
+  in_pages=NA; out_pages=NA; psi_full=NA
+  if [ -r "$proc/vmstat" ]; then
+    while read -r k n _; do
+      uint "$n" || continue
+      case "$k" in pswpin) in_pages=$n;; pswpout) out_pages=$n;; esac
+    done < "$proc/vmstat"
+  fi
+  if [ -r "$proc/pressure/memory" ]; then
+    while read -r kind _ _ _ counter _; do
+      [ "$kind" = full ] || continue
+      case "$counter" in total=*) n=${counter#total=}; uint "$n" && psi_full=$n;; esac
+    done < "$proc/pressure/memory"
+  fi
+  printf 'S\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$i" "$uptime" "$total" "$avail" "$mem" "$swap" "$swap_total" "$in_pages" "$out_pages" "$psi_full" 
   for dir in "$proc"/[0-9]*;do
     [ "$dir/exe" -ef "$exe" ] || continue
     read -r stat < "$dir/stat" 2>/dev/null || continue

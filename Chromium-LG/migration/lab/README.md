@@ -1,3 +1,12 @@
+# Epic Live LAB 0.1.11 — diagnóstico HLS sin recarga y medición swap
+
+- Mitigación de la regresión observada en la película larga: auto VOD solo hasta 128 KiB por lista, diagnóstico/prueba manual hasta 256 KiB. No cambia el motor ni desbloquea CORS. La prueba manual puede recargar; el diagnóstico de solo lectura nunca lo hace.
+- TV Tools LAB 3.9.15; conserva identidades, permisos, perfiles, iconos negros y motor. Lanzador con versión coordinada, sin cambio funcional.
+- Medición externa v2: swap ocupada global, pswpin/out en páginas/s, PSI full si existe, analizador compatible con v1. Ninguna consulta adicional durante reproducción normal.
+- [Auditoría, limitaciones y puertas de aceptación](AUDITORIA_0.1.11.md). Solo compilación CI de LAB; no publicación ni cambio de Homebrew/azul. Falta prueba en LG y diagnóstico de la película exacta.
+
+## Historial LAB
+
 # Epic Live LAB 0.1.10 — recuperación de películas largas
 
 - Misma corrección acotada que Epic Live 1.5.6: 256 KiB por manifiesto VOD, 512 KiB acumulados, ocho archivos y seis segundos. Mantiene CORS y no modifica la reproducción normal.

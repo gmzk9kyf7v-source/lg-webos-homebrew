@@ -9,15 +9,17 @@ def num(s):
     return n
 def summarize(lines):
     header=next(lines, '').strip().split('\t')
-    if len(header)!=4 or header[:2]!=['EPIC_METRICS','1'] or header[2] not in ('stable','lab'):raise ValueError('invalid header')
+    if len(header)!=4 or header[0]!='EPIC_METRICS' or header[1] not in ('1','2') or header[2] not in ('stable','lab'):raise ValueError('invalid header')
+    version=int(header[1])
     interval=num(header[3])
     if interval is None or not 5<=interval<=60: raise ValueError('invalid interval')
     data=[];current=None
     for line in lines:
         x=line.strip().split('\t')
-        if x[0]=='S' and len(x)==7 and current is None:
+        if x[0]=='S' and len(x)==(7 if version==1 else 11) and current is None:
             if len(data)>=720: raise ValueError('too many samples')
             current={'index':int(x[1]),'uptime':None if x[2]=='NA' else float(x[2]),'ticks':num(x[3]),'avail':num(x[4]),'mem':num(x[5]),'swap':num(x[6]),'procs':{}}
+            current.update(zip(('swap_total','pswpin','pswpout','psi_full'),map(num,x[7:]) if version==2 else (None,)*4))
         elif x[0]=='P' and len(x)==8 and current and int(x[1])==current['index']:
             key=(num(x[2]),num(x[3]))
             if None in key or key[0]==0 or any(k[0]==key[0] for k in current['procs']): raise ValueError('invalid process identity')
@@ -26,17 +28,30 @@ def summarize(lines):
             if current['index']!=len(data)+1:raise ValueError('sample order')
             if current['uptime'] is not None and (not math.isfinite(current['uptime']) or current['uptime']<0): raise ValueError('invalid uptime')
             if current['avail'] is not None and current['mem'] is not None and current['avail']>current['mem']: raise ValueError('invalid available memory')
+            if current['swap'] is not None and current['swap_total'] is not None and current['swap']>current['swap_total']:raise ValueError('invalid swap free')
             data.append(current);current=None
         else: raise ValueError('malformed row')
     # Ignore interrupted last sample, never treat missing values/absent browser as zero.
-    rss=[];swap=[];cpu=[];globalavail=[];turnover=0
+    rss=[];swap=[];cpu=[];globalavail=[];globalused=[];swap_in=[];swap_out=[];pressure=[];turnover=0
     for i,s in enumerate(data):
         p=s['procs']
         if s['avail'] is not None:globalavail.append(s['avail']/1024)
         if p and all(v[2] is not None for v in p.values()):rss.append(sum(v[2] for v in p.values())/1024)
         if p and all(v[3] is not None for v in p.values()):swap.append(sum(v[3] for v in p.values())/1024)
+        if s['swap'] is not None and s['swap_total'] is not None:globalused.append((s['swap_total']-s['swap'])/1024)
         if i==0:continue
         prev=data[i-1];q=prev['procs']
+        # The global counters are independent of browser/process turnover.
+        if s['uptime'] is not None and prev['uptime'] is not None and s['uptime']>prev['uptime']:
+            elapsed=s['uptime']-prev['uptime']
+            for key,series in (('pswpin',swap_in),('pswpout',swap_out),('psi_full',pressure)):
+                a,b=s[key],prev[key]
+                if a is None or b is None or a<b:continue
+                rate=(a-b)/elapsed
+                if key=='psi_full':
+                    rate/=10000 # microseconds per second to percent
+                    if rate>100:continue
+                if math.isfinite(rate):series.append(rate)
         if not p or not q or p.keys()!=q.keys():turnover+=1;continue
         if s['ticks'] is None or prev['ticks'] is None or s['ticks']<=prev['ticks']:continue
         if s['uptime'] is None or prev['uptime'] is None or not math.isfinite(s['uptime']) or not math.isfinite(prev['uptime']) or s['uptime']<=prev['uptime']:continue
@@ -47,7 +62,7 @@ def summarize(lines):
         cpu.append(100*deltap/deltat)
     def stats(x):
         return {'valid':len(x),'median':round(statistics.median(x),2),'p95':round(sorted(x)[math.ceil(.95*len(x))-1],2)} if x else {'valid':0,'median':None,'p95':None}
-    return {'variant':header[2],'interval_seconds':interval,'completed_samples':len(data),'incomplete_tail':current is not None,'browser_present_samples':sum(bool(s['procs']) for s in data),'rss_sum_MiB_shared_pages_may_be_counted_multiple_times':stats(rss),'swap_sum_MiB':stats(swap),'cpu_percent_total_system_capacity_stable_process_set_only':stats(cpu),'process_turnover_or_absent_intervals_excluded':turnover,'system_available_MiB_not_app_consumption':stats(globalavail),'GPU_utilization':None,'note':'No PSS, GPU, launch or media metrics. CPU excludes intervals with process turnover. RSS can double count shared pages. Compare equal trials; no missing values are zeros.'}
+    return {'variant':header[2],'interval_seconds':interval,'completed_samples':len(data),'incomplete_tail':current is not None,'browser_present_samples':sum(bool(s['procs']) for s in data),'rss_sum_MiB_shared_pages_may_be_counted_multiple_times':stats(rss),'swap_sum_MiB':stats(swap),'cpu_percent_total_system_capacity_stable_process_set_only':stats(cpu),'process_turnover_or_absent_intervals_excluded':turnover,'system_available_MiB_not_app_consumption':stats(globalavail),'system_swap_used_MiB_not_app_consumption':stats(globalused),'system_swap_in_pages_per_second':stats(swap_in),'system_swap_out_pages_per_second':stats(swap_out),'system_memory_full_stall_percent':stats(pressure),'GPU_utilization':None,'note':'No PSS, GPU, launch or media metrics. CPU excludes intervals with process turnover. Global swap/PSI counters do not identify the browser as the cause. Rates use elapsed uptime and exclude missing or reset counters; page size not assumed. RSS can double count shared pages. Compare equal trials; no missing values are zeros.'}
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('trial',type=Path);a=p.parse_args()
     with a.trial.open() as f:print(json.dumps(summarize(f),indent=2))

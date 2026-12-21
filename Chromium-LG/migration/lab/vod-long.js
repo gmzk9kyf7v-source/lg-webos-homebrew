@@ -30,10 +30,10 @@ async function run(entries,expected,opts={}){
       headers:{get:n=>n==="content-type"?"application/vnd.apple.mpegurl":n==="content-length"&&opts.header?String(bytes.length):null},
       body:{getReader:()=>({read:async()=>{reads++;if(pos===bytes.length)return {done:true};const end=Math.min(pos+4093,bytes.length),value=bytes.subarray(pos,end);pos=end;return {done:false,value}},cancel:()=>{cancels++}})}};
   };
-  const result=await ctx.KLVodRetry.verify(src);
+  const result=await ctx.KLVodRetry.verify(src,undefined,opts.automatic===true);
   assert.equal(result.ok,expected===true);
   if(expected!==true)assert.equal(result.reason,expected);
-  return {requests,reads,cancels};
+  return {requests,reads,cancels,result};
 }
 (async()=>{
   for(const hours of [3,4,5]){
@@ -49,6 +49,21 @@ async function run(entries,expected,opts={}){
     for(const header of [true,false])assert.deepEqual((await run(new Map([[src,body]]),true,{header})).requests,[src]);
     console.log("PASS exact manifest boundary",size,"bytes (declared and streamed)");
   }
+  for(const size of [131072,131073,132019]){
+    const body=movie(3,size);
+    for(const header of [true,false]){
+      const r=await run(new Map([[src,body]]),size===131072?true:"manual-long",{header,automatic:true});
+      if(size>131072)assert.equal(r.cancels,header?0:1);
+    }
+    const r=await run(new Map([[src,body]]),true);
+    assert.equal(r.result.maxManifestBytes,size);assert.equal(r.result.byteRanges,true);
+  }
+  // An init range can be declared separately from media byte-ranges.
+  let summary=await run(new Map([[src,"#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\",BYTERANGE=\"100@0\"\n#EXTINF:6,\nseg.m4s\n#EXT-X-ENDLIST\n"]]),true);
+  assert.equal(summary.result.byteRanges,true);
+  summary=await run(new Map([[src,"#EXTM3U\n#EXTINF:6,\nseg.ts\n#EXT-X-ENDLIST\n"]]),true);
+  assert.equal(summary.result.byteRanges,false);
+  console.log("PASS exact auto/manual boundary and non-sensitive range evidence");
   const big=movie(3,limit+1);
   let r=await run(new Map([[src,big]]),"limit",{header:true});assert.equal(r.reads,0);
   r=await run(new Map([[src,big]]),"limit");assert.equal(r.cancels,1);

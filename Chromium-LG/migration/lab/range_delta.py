@@ -44,6 +44,16 @@ def vod(s):
           range=null;pending=false;segments++;''')
     s = change(s, '      if(pending||!segments)fail("not-playlist");', '''      if(pending||!segments)fail("not-playlist");
       if(range!==null)fail("invalid-range");''')
+    # Decode errors belong to the bytes of a readable playlist. Keep reader
+    # failures separate, because a connection can fail after response headers.
+    s = change(s, '      try{\n        while(true){', """      function decode(bytes,options){
+        try{return decoder.decode(bytes,options);}
+        catch(e){if(!e||e.name!=="TypeError")throw e;fail(diagnostic===true?"encoding":"not-playlist");}
+      }
+      try{
+        while(true){""")
+    s = change(s, 'out+=decoder.decode(part.value,{stream:true});', 'out+=decode(part.value,{stream:true});')
+    s = change(s, 'classify(out+decoder.decode(),', 'classify(out+decode(),')
     # Only distinguish a visible HTTP error from a network/CORS failure.
     # Preserve the old non-diagnostic error codes and never reveal headers.
     s = change(s, '      if(!r.ok||r.status!==200||', '''      if(diagnostic===true&&["cors","basic"].includes(r.type)&&!r.redirected&&r.url===url&&
@@ -54,7 +64,7 @@ def vod(s):
       if(!r.ok||r.status!==200||''')
     s = change(s, '.includes(mime))fail("not-playlist");',
                '.includes(mime))fail(diagnostic===true?"mime":"not-playlist");')
-    s = change(s, 'var known=["cors",', 'var known=["invalid-range","partial","http","mime","cors",')
+    s = change(s, 'var known=["cors",', 'var known=["invalid-range","partial","http","mime","encoding","cors",')
     return s
 
 
@@ -63,4 +73,5 @@ def diagnostics(s):
   "partial":"el servidor devolvió una lista parcial (HTTP 206)",
   "http":"el servidor respondió con un error HTTP al solicitar la lista",
   "mime":"el tipo de contenido recibido no identifica una lista HLS",
+  "encoding":"la lista contiene texto que no es UTF-8 válido",
   "not-playlist":''')

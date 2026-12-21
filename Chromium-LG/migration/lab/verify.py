@@ -13,7 +13,7 @@ def src(root,p):return (root/p).read_bytes()
 stable_ext=base/'overlay/ext/tvtools';lab_ext=lab/'overlay/ext/tvtools'
 oldfiles={p.relative_to(stable_ext) for p in stable_ext.rglob('*') if p.is_file()}
 newfiles={p.relative_to(lab_ext) for p in lab_ext.rglob('*') if p.is_file()}
-assert newfiles-oldfiles=={Path(x) for x in ('worker-lab-0114.js','maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','home.html','lab-home.html','lab-home.css','lab-home.js')} and not oldfiles-newfiles
+assert newfiles-oldfiles=={Path(x) for x in ('worker-lab-0115.js','maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','home.html','lab-home.html','lab-home.css','lab-home.js')} and not oldfiles-newfiles
 changed={str(p) for p in oldfiles if (stable_ext/p).read_bytes()!=(lab_ext/p).read_bytes()}
 assert changed=={'bg.js','settings.js','ui.js','manifest.json','options.html','options.js',*DELTAS},changed
 for name,delta in DELTAS.items():assert delta((stable_ext/name).read_text())==(lab_ext/name).read_text(),name
@@ -31,7 +31,7 @@ assert memory_delta.settings((stable_ext/'settings.js').read_text().replace('har
 assert memory_delta.ui((stable_ext/'ui.js').read_text())==(lab_ext/'ui.js').read_text()
 assert options_delta((stable_ext/'options.js').read_text())==(lab_ext/'options.js').read_text()
 before=json.loads((stable_ext/'manifest.json').read_text());after=json.loads((lab_ext/'manifest.json').read_text())
-assert {**before,'version':'3.9.18','background':{'service_worker':'worker-lab-0114.js'}}==after
+assert {**before,'version':'3.9.19','background':{'service_worker':'worker-lab-0115.js'}}==after
 assert 'chrome_url_overrides' not in after and 'optional_permissions' not in after
 assert json.loads(src(lab,'overlay/bin/lab-newtab.json'))=={
     **after,
@@ -69,7 +69,7 @@ for folder,kind,names in [('overlay','browser',('icon.png','largeIcon.png','spla
         assert dims=={'icon.png':(80,80),'largeIcon.png':(130,130),'splash.png':(1920,1080)}[name]
 assert "iconColor='#000000'" in src(lab,'repack.py').decode()
 assert src(lab,'launcher/appinfo.json')!=src(base,'launcher/appinfo.json')
-info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.14'
+info=json.loads(src(lab,'launcher/appinfo.json'));assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.15'
 assert b"browser='com.local.khronlive.lab'" in src(lab,'launcher/app.js')
 assert b"query('repo.json'" not in src(lab,'launcher/app.js')
 # Run the actual shell functions in isolation and attempt malicious data, stale
@@ -166,22 +166,25 @@ with tempfile.TemporaryDirectory() as t:
     option('dolby=on\n');assert shell(cmd,**{**cap,'CN_NDL_API':'old'}).startswith('0|aac,opus|')
     # Actual extension readiness check and atomic hardware snapshot.
     extension=flash/'ext/tvtools';extension.mkdir(parents=True)
-    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.14',X='test')
+    env.update(EXT=str(extension),D=str(t/'package'),V='0.1.15',X='test')
     package=t/'package/ext/tvtools';package.mkdir(parents=True)
-    for name in ['manifest.json','worker-lab-0114.js','page.js','bridge.js','maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css','bg.js','settings.js']:
+    for name in ['manifest.json','worker-lab-0115.js','page.js','bridge.js','maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','lab-home.html','home-worker.js','home-policy.js','lab-home.js','lab-home.css','bg.js','settings.js']:
         (extension/name).write_text('test');(package/name).write_text('test')
-    (flash/'ext/.version').write_text('0.1.14 test')
+    for root in (extension,package):
+        icons=root/'icons';icons.mkdir()
+        (icons/'32.png').write_bytes(b'original icon')
+    (flash/'ext/.version').write_text('0.1.15 test')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='ready'
     (flash/'ext/.version').write_text('0.1.0 old')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
-    (flash/'ext/.version').write_text('0.1.14 test')
+    (flash/'ext/.version').write_text('0.1.15 test')
     (extension/'manifest.json').write_text('corrupt')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     (extension/'manifest.json').write_text('test')
     (extension/'mutation-lab.js').write_text('corrupt')
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     (extension/'mutation-lab.js').write_text('test')
-    (extension/'worker-lab-0114.js').unlink()
+    (extension/'worker-lab-0115.js').unlink()
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi')=='refused'
     assert shell('if lab_require_extension; then echo ready; else echo refused; fi',EXT=str(lab/'overlay/ext/tvtools'))=='refused'
     assert shell("""lab_write_hw '{"hardware":false,"lowmem":true}'; cat "$EXT/hw.json" """)=='{"hardware":false,"lowmem":true}'
@@ -194,12 +197,27 @@ with tempfile.TemporaryDirectory() as t:
     # A same-version damaged code overlay is repaired via the real swap.
     # Staging corruption or a failed copy cannot publish partially valid code.
     swap=run[run.index('# KhronLive 0.3.0:'):run.index('\n\t# Free memory for TV Tools')]
-    (t/'package/appinfo.json').write_text('{"version": "0.1.14"}')
+    (t/'package/appinfo.json').write_text('{"version": "0.1.15"}')
     profile_marker=flash/'profile-marker';profile_marker.write_text('keep')
-    (extension/'worker-lab-0114.js').write_text('test')
+    (extension/'worker-lab-0115.js').write_text('test')
     fix=swap+'\n echo "$KL_EXT_REFRESH"'
     assert shell(fix)=='1'
     assert shell(fix)=='0'
+    # Damage a UI asset while every JS file and the version marker agree.
+    icon=extension/'icons/32.png'
+    icon.write_bytes(b'corrupt')
+    assert shell(fix)=='1' and icon.read_bytes()==b'original icon'
+    icon.unlink()
+    assert shell(fix)=='1' and icon.read_bytes()==b'original icon'
+    def publish_bad_icon():
+        shell('cp(){ command cp "$@" && echo bad > "$3/icons/32.png"; }\n'+fix)
+    icon.write_bytes(b'previous installed bytes')
+    try:
+        publish_bad_icon()
+        raise AssertionError('damaged staged icon published')
+    except subprocess.CalledProcessError as e:assert e.returncode==78
+    assert icon.read_bytes()==b'previous installed bytes' and profile_marker.read_text()=='keep'
+    assert shell(fix)=='1' and shell(fix)=='0'
     (extension/'mutation-lab.js').write_text('corrupt')
     assert shell(fix)=='1'
     assert (extension/'mutation-lab.js').read_text()=='test' and profile_marker.read_text()=='keep'

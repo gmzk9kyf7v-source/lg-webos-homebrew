@@ -54,5 +54,21 @@ async function check(text,automatic=false,diagnostic=false,overrides={}){
   for(const [over,reason] of [[{status:206},"partial"],[{ok:false,status:404},"http"],[{headers:{get:()=>"text/html"}},"mime"]]){
     const r=await check(mixed,false,true,over);assert.equal(r.reason,reason);
   }
+  // Invalid UTF-8 both during a chunk and when flushing a split sequence.
+  const newline=Buffer.from(head+"#EXTINF:6,");
+  for(const tail of [Buffer.from([0xff,10]),Buffer.from([0xe2,0x82])]){
+    const payload=Buffer.concat([newline,tail]);
+    const response={body:new Response(payload).body};
+    assert.equal((await check(mixed,false,true,response)).reason,"encoding");
+    assert.equal((await check(mixed,true,false,{body:new Response(payload).body})).reason,"not-playlist");
+  }
+  const bytes=Buffer.from(head+seg("40@0").replace("6,","6,Información")+end);
+  const split=bytes.indexOf(0xc3)+1;
+  const bodyStream=new ReadableStream({start(controller){
+    controller.enqueue(bytes.subarray(0,split));controller.enqueue(bytes.subarray(split));controller.close();
+  }});
+  assert.equal((await check(mixed,false,true,{body:bodyStream})).ok,true);
+  assert.equal((await check(mixed,false,true,{body:{getReader:()=>({read:()=>Promise.reject(Error("read failed"))})}})).reason,"cors");
+  console.log("PASS HLS encoding: invalid bytes, incomplete sequence, valid split UTF-8 and real read failure");
   console.log("PASS HLS ranges: 14 invalid cases x 3 modes, large offsets, MAP, quoted commas, implicit offsets and diagnostics");
 })().catch(e=>{console.error(e);process.exit(1)});

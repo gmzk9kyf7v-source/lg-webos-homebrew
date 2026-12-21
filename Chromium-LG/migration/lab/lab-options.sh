@@ -235,10 +235,13 @@ lab_extension_matches() {
     target=$1
     [ -d "$target" ] && [ ! -L "$target" ] && [ -f "$target/manifest.json" ] && [ ! -L "$target/manifest.json" ] || return 1
     cmp -s "${LAB_MANIFEST:-$D/ext/tvtools/manifest.json}" "$target/manifest.json" &&
-      [ -r "$target/worker-lab-0114.js" ] && [ -r "$target/trust-lab.js" ] && [ -r "$target/mutation-lab.js" ] &&
+      [ -r "$target/worker-lab-0115.js" ] && [ -r "$target/trust-lab.js" ] && [ -r "$target/mutation-lab.js" ] &&
       [ -r "$target/lab-health-ui.js" ] && [ -r "$target/lab-config.js" ] && [ -r "$target/lab-home.html" ] || return 1
-    for source in "$D/ext/tvtools/"*.js "$D/ext/tvtools/"*.html "$D/ext/tvtools/"*.css; do
-        [ -f "$source" ] && [ -f "$target/${source##*/}" ] && [ ! -L "$target/${source##*/}" ] && cmp -s "$source" "$target/${source##*/}" || return 1
+    [ -d "$target/icons" ] && [ ! -L "$target/icons" ] || return 1
+    for resource in "$D/ext/tvtools/"*.js "$D/ext/tvtools/"*.html "$D/ext/tvtools/"*.css "$D/ext/tvtools/icons/"*.png; do
+        relative=${resource#"$D/ext/tvtools/"}
+        [ -f "$resource" ] && [ -f "$target/$relative" ] && [ ! -L "$target/$relative" ] &&
+            cmp -s "$resource" "$target/$relative" || return 1
     done
 }
 lab_require_extension() {

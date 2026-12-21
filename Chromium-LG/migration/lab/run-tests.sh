@@ -44,11 +44,11 @@ node launcher/launcher.test.js
 python3 launcher/build.py
 python3 - <<'PY'
 import json,tarfile,subprocess,io,pathlib
-p=pathlib.Path('com.local.epicplus.tv.lab_0.1.14_all.ipk')
+p=pathlib.Path('com.local.epicplus.tv.lab_0.1.15_all.ipk')
 with tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['ar','p',str(p),'data.tar.gz'])),mode='r:gz') as f:
     prefix='usr/palm/applications/com.local.epicplus.tv.lab/'
     info=json.load(f.extractfile(prefix+'appinfo.json'))
-    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.14'
+    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.15'
     assert b"browser='com.local.khronlive.lab'" in f.extractfile(prefix+'app.js').read()
     for name in ('icon.png','largeIcon.png'):
         assert f.extractfile(prefix+name).read()==pathlib.Path('launcher',name).read_bytes()

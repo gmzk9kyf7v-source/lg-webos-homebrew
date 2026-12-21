@@ -1,3 +1,11 @@
+# Epic Live LAB 0.1.15 · revisión de integración
+
+WebOS-Chromium 1.1.38, Chromium 151.0.7922.108 y Epic Live Tools 3.9.19.
+
+- La reparación de la extensión comprueba también los iconos empaquetados. Si faltan o están dañados, verifica la copia de sustitución antes de activarla.
+- El diagnóstico HLS identifica una lista recibida con UTF-8 inválido. El reintento rechaza la lista y conserva el estado del vídeo. Se mantienen los límites de lectura y la política de origen.
+- La revisión automatizada cubre los dos fallos, el resto de las regresiones de LAB y las actualizaciones simuladas desde 0.1.11, 0.1.12, 0.1.13 y 0.1.14.
+
 # Epic Live LAB 0.1.14 · candidato de integración
 
 WebOS-Chromium 1.1.38, Epic Live Tools 3.9.18 y lanzador LAB 0.1.14. El catálogo sigue ofreciendo LAB 0.1.11. El flujo de esta rama solo genera artefactos de prueba. No instala ni publica.

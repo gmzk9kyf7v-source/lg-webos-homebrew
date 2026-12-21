@@ -8,19 +8,24 @@ def num(s):
     if n<0: raise ValueError('negative counter')
     return n
 def summarize(lines):
-    header=next(lines).strip().split('\t')
+    header=next(lines, '').strip().split('\t')
     if len(header)!=4 or header[:2]!=['EPIC_METRICS','1'] or header[2] not in ('stable','lab'):raise ValueError('invalid header')
+    interval=num(header[3])
+    if interval is None or not 5<=interval<=60: raise ValueError('invalid interval')
     data=[];current=None
     for line in lines:
         x=line.strip().split('\t')
         if x[0]=='S' and len(x)==7 and current is None:
+            if len(data)>=720: raise ValueError('too many samples')
             current={'index':int(x[1]),'uptime':None if x[2]=='NA' else float(x[2]),'ticks':num(x[3]),'avail':num(x[4]),'mem':num(x[5]),'swap':num(x[6]),'procs':{}}
         elif x[0]=='P' and len(x)==8 and current and int(x[1])==current['index']:
             key=(num(x[2]),num(x[3]))
-            if None in key or key in current['procs']: raise ValueError('invalid process identity')
+            if None in key or key[0]==0 or any(k[0]==key[0] for k in current['procs']): raise ValueError('invalid process identity')
             current['procs'][key]=tuple(num(v) for v in x[4:])
         elif x[0]=='E' and len(x)==2 and current and int(x[1])==current['index']:
             if current['index']!=len(data)+1:raise ValueError('sample order')
+            if current['uptime'] is not None and (not math.isfinite(current['uptime']) or current['uptime']<0): raise ValueError('invalid uptime')
+            if current['avail'] is not None and current['mem'] is not None and current['avail']>current['mem']: raise ValueError('invalid available memory')
             data.append(current);current=None
         else: raise ValueError('malformed row')
     # Ignore interrupted last sample, never treat missing values/absent browser as zero.
@@ -42,7 +47,7 @@ def summarize(lines):
         cpu.append(100*deltap/deltat)
     def stats(x):
         return {'valid':len(x),'median':round(statistics.median(x),2),'p95':round(sorted(x)[math.ceil(.95*len(x))-1],2)} if x else {'valid':0,'median':None,'p95':None}
-    return {'variant':header[2],'interval_seconds':int(header[3]),'completed_samples':len(data),'incomplete_tail':current is not None,'browser_present_samples':sum(bool(s['procs']) for s in data),'rss_sum_MiB_shared_pages_may_be_counted_multiple_times':stats(rss),'swap_sum_MiB':stats(swap),'cpu_percent_total_system_capacity_stable_process_set_only':stats(cpu),'process_turnover_or_absent_intervals_excluded':turnover,'system_available_MiB_not_app_consumption':stats(globalavail),'GPU_utilization':None,'note':'No PSS, GPU, launch or media metrics. CPU excludes intervals with process turnover. RSS can double count shared pages. Compare equal trials; no missing values are zeros.'}
+    return {'variant':header[2],'interval_seconds':interval,'completed_samples':len(data),'incomplete_tail':current is not None,'browser_present_samples':sum(bool(s['procs']) for s in data),'rss_sum_MiB_shared_pages_may_be_counted_multiple_times':stats(rss),'swap_sum_MiB':stats(swap),'cpu_percent_total_system_capacity_stable_process_set_only':stats(cpu),'process_turnover_or_absent_intervals_excluded':turnover,'system_available_MiB_not_app_consumption':stats(globalavail),'GPU_utilization':None,'note':'No PSS, GPU, launch or media metrics. CPU excludes intervals with process turnover. RSS can double count shared pages. Compare equal trials; no missing values are zeros.'}
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('trial',type=Path);a=p.parse_args()
     with a.trial.open() as f:print(json.dumps(summarize(f),indent=2))

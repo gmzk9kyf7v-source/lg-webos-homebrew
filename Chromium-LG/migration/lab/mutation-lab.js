@@ -26,7 +26,7 @@ async function klJournalReady(){
 // history, sites, persistent diagnostics or external telemetry.
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(!msg||msg.type!=="kl-lab-health")return;
-  if(!sender||typeof chrome.runtime.id!=="string"||sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL("options.html")){
+  if(!klTrustedExtensionPage(sender,["options.html"])){
     reply({ok:false});return false;
   }
   (async()=>{

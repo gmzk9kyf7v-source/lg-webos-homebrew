@@ -4,7 +4,7 @@ const E=path.join(process.argv[2],"overlay/ext/tvtools"),read=f=>fs.readFileSync
 let store={settings:{profile:"live"},labHomeV1:[]},listeners=[],writes=0,fail=false,hold=null;
 const runtime={id:"test",getURL:n=>"chrome-extension://test/"+n,onMessage:{addListener:f=>listeners.push(f)}};
 const c=vm.createContext({URL,console,setTimeout,clearTimeout,chrome:{runtime,storage:{local:{get:async k=>({[k]:store[k]}),set:async delta=>{if(fail)throw Error("disk");writes++;if(hold){let h=hold;hold=null;await h;}Object.assign(store,delta);}}}},klReadOnly:async f=>f()});
-for(const f of ["home-policy.js","home-worker.js","lab-home.js"])vm.runInContext(read(f),c);
+for(const f of ["trust-lab.js","home-policy.js","home-worker.js","lab-home.js"])vm.runInContext(read(f),c);
 const sender={id:"test",url:runtime.getURL("lab-home.html")};
 const msg=(operation,s=sender)=>new Promise(resolve=>listeners[0]({type:"kl-lab-home-change",operation},s,resolve));
 const normalize=obj=>JSON.parse(JSON.stringify(obj));

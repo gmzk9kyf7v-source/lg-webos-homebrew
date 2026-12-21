@@ -1,4 +1,4 @@
-# Epic Live LAB 0.1.4 — hardware, configuración de arranque y preparador de experimentos
+# Epic Live LAB 0.1.5 — integración de Ajustes, permisos y comprobaciones de navegador
 
 **Experimental, no distribuido por Homebrew Channel.** Solo rama
 `epic-live-chromium-migration`; el árbol heredado de 1.5.5 se mantiene
@@ -9,14 +9,20 @@ modifica releases, manifiestos, catálogo ni ramas estables.
   c383f9721b2aebfa71d5aafa1aa424e7a1cd8eba). Empaquetador valida cada
   archivo nativo conservado y cada archivo de nuestra extensión.
 - IPK navegador `com.local.khronlive.lab`; companion
-  `com.local.epicplus.tv.lab`. Ambos 0.1.4. No cruzan perfiles,
+  `com.local.epicplus.tv.lab`. Ambos 0.1.5. No cruzan perfiles,
   temporales, caché, extensiones ni datos persistentes de Epic Live.
   El bloque de traspaso entre IDs de upstream se ha retirado.
-- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.9 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
+- Conserva sin modificaciones los scripts de HLS, VOD, DNR, UA por sitio, puntero, ahorro, protecciones de pestañas y diagnóstico. TV Tools LAB 3.9.10 conserva el mantenimiento adaptativo opcional y el inicio ligero; acota las esperas, conserva reservas verificadas y añade un diagnóstico manual. El lector de hardware conserva el comportamiento conservador de 0.1.1; permisos, clave, límites de vídeo, protección de reproducción y scripts HLS/VOD no cambian. No elimina ni desactiva
   globalmente CORS, aislamiento o validaciones para reproducir.
 - La extensión bloqueadora, si se necesita en el portal, debe volver a
   instalarse/configurarse en el perfil LAB; no se copia automáticamente.
   No probar los dos navegadores simultáneamente al medir memoria.
+
+## Refuerzo de 0.1.5
+- Ajustes y popup aceptan mensajes de su propia página de extensión, incluida una pestaña de nivel superior identificada por Chromium. No se admiten páginas ordinarias, otras páginas de la extensión, orígenes diferentes ni subframes. La misma validación se reutiliza para estado y accesos rápidos.
+- Ajustes vuelve a leer las capacidades al cambiar hardware, H.264 o memoria; las respuestas antiguas se descartan y no pisan preferencias nuevas. No añade timer periódico.
+- CI añade un trabajo independiente de integración desktop con Playwright fijado, extensión real, perfil temporal, vídeo VP8 local y red de páginas restringida. No es Chromium ARM 1.1.38, ni una prueba NDL, CORS del portal, HDR, Dolby o rendimiento de TV. La evidencia de ejecución se registra en Actions; no declarar aprobada sin resultado exitoso.
+- [Auditoría y protocolo de aceptación](AUDITORIA_0.1.5.md).
 
 ## Controles de prueba (no son ajustes de la versión estable)
 

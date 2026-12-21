@@ -1,0 +1,73 @@
+"use strict";
+// Desktop-only actual Chromium integration; never installs on a TV or uses
+// the webOS native backend. All media and navigation are synthetic/localhost.
+const fs=require("node:fs"),path=require("node:path"),os=require("node:os"),http=require("node:http"),crypto=require("node:crypto"),assert=require("node:assert/strict"),{execFileSync}=require("node:child_process");
+const {chromium}=require("playwright");
+const root=fs.mkdtempSync(path.join(os.tmpdir(),"epic-desktop-")),ext=path.join(root,"extension");
+const evidence=process.argv[3];fs.mkdirSync(evidence,{recursive:true});
+fs.cpSync(path.join(process.argv[2],"overlay/ext/tvtools"),ext,{recursive:true});
+fs.writeFileSync(path.join(ext,"hw.json"),JSON.stringify({hardware:true,h264:false,lowmem:false,freeMB:300,labMaintenance:"classic",labDecoderWatch:false}));
+fs.writeFileSync(path.join(ext,"mem.json"),JSON.stringify({sampledAt:Date.now(),availMB:300,totalMB:1800}));
+fs.writeFileSync(path.join(ext,"keepscreen.json"),'{"keepScreenOn":false}');
+const manifest=JSON.parse(fs.readFileSync(path.join(ext,"manifest.json")));
+const id=crypto.createHash("sha256").update(Buffer.from(manifest.key,"base64")).digest("hex").slice(0,32).replace(/[0-9a-f]/g,x=>String.fromCharCode(97+parseInt(x,16)));
+const results={target:"Desktop Chromium, not webOS ARM",extensionVersion:manifest.version,checks:[]};
+function pass(name,detail){results.checks.push({name,detail});console.log("PASS desktop:",name,detail||"");}
+async function run(){
+ let context,server;
+ try{
+  const movie=path.join(root,"clip.webm");
+  execFileSync("ffmpeg",["-hide_banner","-loglevel","error","-f","lavfi","-i","testsrc2=size=320x180:rate=15","-t","4","-c:v","libvpx","-deadline","realtime","-an",movie]);
+  const clip=fs.readFileSync(movie);
+  server=http.createServer((req,res)=>{
+   if(req.url==="/clip.webm"){res.writeHead(200,{"Content-Type":"video/webm","Content-Length":clip.length});return res.end(clip);}
+   res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end('<!doctype html><title>Local playback fixture</title><video id="v" src="/clip.webm" loop controls></video><button id="play" onclick="document.querySelector(\'video\').play()">Play</button>');
+  });
+  await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
+  const local="http://127.0.0.1:"+server.address().port;
+  context=await chromium.launchPersistentContext(path.join(root,"profile"),{channel:"chromium",headless:true,args:["--disable-extensions-except="+ext,"--load-extension="+ext],acceptDownloads:true});
+  context.setDefaultTimeout(15000);
+  await context.route(/^https?:\/\//,route=>route.request().url().startsWith(local+"/")?route.continue():route.abort());
+  const worker=context.serviceWorkers().find(w=>w.url().startsWith("chrome-extension://"+id+"/"))||await context.waitForEvent("serviceworker",{predicate:w=>w.url().startsWith("chrome-extension://"+id+"/"),timeout:15000});
+  results.browser=await worker.evaluate(()=>navigator.userAgent);
+  await worker.evaluate(()=>chrome.runtime.onMessage.addListener((msg,sender,reply)=>{if(msg&&msg.type==="lab-desktop-metadata")reply({id:sender.id,tab:!!sender.tab,frameId:sender.frameId,origin:sender.origin,url:sender.url});}));
+  const options=await context.newPage(),base="chrome-extension://"+id+"/";
+  await options.goto(base+"options.html");
+  await options.waitForFunction(()=>document.querySelector("#status").textContent.includes("por hardware"));
+  const metadata=await options.evaluate(()=>chrome.runtime.sendMessage({type:"lab-desktop-metadata"}));
+  assert.equal(metadata.id,id);assert.equal(metadata.tab,true);assert.equal(metadata.frameId,0);assert.equal(metadata.url,base+"options.html");
+  await options.locator('button[data-group="profile"][data-value="performance"]').click();
+  await options.waitForFunction(async()=> (await chrome.storage.local.get("settings")).settings?.profile==="performance");
+  pass("real options tab saves settings",metadata);
+  await options.locator("#labHealthCheck").click();
+  await options.waitForFunction(()=>document.querySelector("#labHealthStatus").textContent.includes("Mantenimiento: clásico"));
+  pass("real worker health UI");
+  await worker.evaluate(()=>chrome.storage.local.set({hardware:false,hwH264:true}));
+  await options.waitForFunction(()=>document.querySelector("#status").textContent.includes("por software"));
+  assert.equal(await options.evaluate(async()=> (await chrome.storage.local.get("settings")).settings.profile),"performance");
+  pass("capability downgrade visible without losing settings");
+  const home=await context.newPage();await home.goto(base+"lab-home.html");
+  assert.equal((await home.evaluate(()=>chrome.runtime.sendMessage({type:"kl-settings-change",change:{kind:"set",key:"profile",value:"quality"}}))).ok,false);
+  await home.locator("summary").click();await home.locator("#label").fill("Prueba local");await home.locator("#address").fill("https://example.test/");
+  await home.locator("#addForm button").click();
+  await home.getByRole("link",{name:"Prueba local"}).waitFor();
+  await home.reload();await home.getByRole("link",{name:"Prueba local"}).waitFor();
+  pass("home persistent shortcuts and cross-page write denial");
+  await options.bringToFront();await options.locator("#labExperimentChoice").selectOption("hdr");
+  assert.equal(await options.locator("#labExperimentText").inputValue(),"hdr=on\n");
+  const dl=options.waitForEvent("download");await options.locator("#labExperimentDownload").click();const download=await dl;
+  assert.equal(download.suggestedFilename(),"media.opts");assert.equal(fs.readFileSync(await download.path(),"utf8"),"hdr=on\n");
+  pass("experiment export remains a local file");
+  const page=await context.newPage();await page.goto(local+"/");await page.locator("#play").click();
+  await page.waitForFunction(()=>{const v=document.querySelector("video");return !v.paused&&!v.error&&v.currentTime>0.5&&v.readyState>=2});
+  const playback=await page.locator("video").evaluate(v=>({currentTime:v.currentTime,readyState:v.readyState,width:v.videoWidth}));
+  pass("local HTML5 VP8/WebM actually advances",playback);
+  results.success=true;
+ }finally{
+  fs.writeFileSync(path.join(evidence,"desktop-smoke.json"),JSON.stringify(results,null,2)+"\n");
+  if(context)await context.close();
+  if(server)await new Promise(r=>server.close(r));
+  fs.rmSync(root,{recursive:true,force:true});
+ }
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

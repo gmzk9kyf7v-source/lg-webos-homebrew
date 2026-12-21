@@ -60,4 +60,5 @@ def harden(s):
     s=change(s,'klFault(allow?"recoveryAllowed":"recoveryDenied");reply({recover:allow});','klRecoveryPending=false;klFault(allow?"recoveryAllowed":"recoveryDenied");reply({recover:allow});')
     s=change(s,'})).then(r=>r.json()).then(readLiveMemory),1500);','})).then(r=>{if(r.ok===false)throw Error("RAM sample unavailable");return r.json();}),1500);')
     s=change(s,'var mem=result.ok?result.value:readLiveMemory(null);','if(result.ok)klObserveDecoderSample(result.value);\n  var mem=readLiveMemory(result.ok?result.value:null);')
+    s=change(s,'if(!sender||sender.id!==chrome.runtime.id||sender.tab||![chrome.runtime.getURL("popup.html"),chrome.runtime.getURL("options.html")].includes(sender.url))','if(!klTrustedExtensionPage(sender,["popup.html","options.html"]))')
     return s

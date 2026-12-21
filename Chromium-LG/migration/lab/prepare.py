@@ -2,10 +2,11 @@
 """Stage LAB without altering a single file of the inherited stable tree."""
 import argparse, json, shutil
 from safety import harden
+from options_lab import options_delta
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 LAB='com.local.khronlive.lab'
-VERSION='0.1.4'
+VERSION='0.1.5'
 SHA='4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29'
 def change(s,old,new):
     assert s.count(old)==1, f'Unexpected stable baseline: {old[:120]} ({s.count(old)})'
@@ -103,7 +104,7 @@ fi
     a=s.index('fetch(chrome.runtime.getURL("hw.json"))')
     b=s.index('// USER AGENT',a)
     s=s[:a]+(HERE/'hardware-loader.js').read_text()+'\n'+s[b:]
-    s=change(s,'importScripts("settings.js", "memory.js", "backup.js");','importScripts("settings.js", "memory.js", "backup.js", "maintenance-lab.js", "mutation-lab.js", "home-policy.js", "home-worker.js");')
+    s=change(s,'importScripts("settings.js", "memory.js", "backup.js");','importScripts("settings.js", "memory.js", "backup.js", "maintenance-lab.js", "trust-lab.js", "mutation-lab.js", "home-policy.js", "home-worker.js");')
     a=s.index('var klAlarmPending=false');b=s.index('// Same-tab frame requests',a)
     s=s[:a]+(HERE/'alarm-lab.js').read_text()+'\n'+s[b:]
     s=change(s,'var stored=await chrome.storage.session.get(keys);','var stored=await klReadOnly(()=>chrome.storage.session.get(keys));')
@@ -120,10 +121,10 @@ fi
     s=change(s,'hardware:r.hardware!==false','hardware:r.hardware===true&&typeof r.hwH264==="boolean"')
     settings.write_text(s)
     manifest=ext/'manifest.json';m=json.loads(manifest.read_text())
-    m['version']='3.9.9';m['background']['service_worker']='worker-lab-014.js'
+    m['version']='3.9.10';m['background']['service_worker']='worker-lab-015.js'
     manifest.write_text(json.dumps(m,indent=2,ensure_ascii=True)+'\n')
-    (ext/'worker-lab-014.js').write_text('"use strict";\nimportScripts("bg.js");\n')
-    for name in ('maintenance-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js'):
+    (ext/'worker-lab-015.js').write_text('"use strict";\nimportScripts("bg.js");\n')
+    for name in ('maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js'):
         shutil.copyfile(HERE/name,ext/name)
     options=ext/'options.html';s=options.read_text()
     s=change(s,'    <div id="groups"></div>','    <div id="groups"></div>\n    <section class="card"><a href="lab-home.html" target="_blank" rel="noopener">Abrir inicio ligero LAB</a></section>')
@@ -132,13 +133,18 @@ fi
     s=change(s,'    <div id="groups"></div>','    <div id="groups"></div>\n    <section class="card">\n      <h2>Preparar un experimento LAB</h2>\n      <p class="help">Elige una sola novedad para compararla con la base. No se aplica automáticamente.</p>\n      <label for="labExperimentChoice" class="label">Experimento</label>\n      <select id="labExperimentChoice"></select>\n      <p id="labExperimentNote" class="help" role="status"></p>\n      <label for="labExperimentText" class="label">Contenido de media.opts</label>\n      <textarea id="labExperimentText" rows="2" readonly spellcheck="false"></textarea>\n      <button id="labExperimentDownload" type="button">Preparar archivo media.opts</button>\n      <p class="help">Con LAB cerrado, guarda una copia del archivo anterior y coloca el nuevo archivo mediante tu herramienta de desarrollo en /tmp/com.local.khronlive.lab/media.opts. Reinicia LAB. Para volver a la configuración anterior, restaura esa copia. El archivo temporal puede perderse al reiniciar el televisor. No utilices la carpeta de la versión estable.</p>\n    </section>')
     s=change(s,'  <script src="lab-health-ui.js"></script>','  <script src="lab-health-ui.js"></script>\n  <script src="lab-config.js"></script>')
     options.write_text(s)
+    options_js=ext/"options.js";options_js.write_text(options_delta(options_js.read_text()))
     # Only update the exact version assertion; the historic tests keep all
     # behavioral assertions and no relaxation of the playback coverage.
     test=dest/'tests/refinement-150.py'
-    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.9'")
+    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.10'")
     # Test extraction anchor changes only; guard body/behavior assertions stay.
     st=change(st,'if ! grep -q \'guard=off\'','if [ \\"$LAB_GUARD\\" != off ]')
     test.write_text(st)
+    reg=dest/'tests/regression-153.js';rs=reg.read_text()
+    line=' assert.equal((await change({kind:"set",key:"maxBitrate",value:3},{...sender,tab:{id:5}})).ok,false);'
+    rs=change(rs,line,line+'\n assert.equal((await change({kind:"set",key:"maxBitrate",value:3},{...sender,tab:{id:5},frameId:0})).ok,true);\n assert.equal(stored.settings.maxBitrate,3);\n assert.equal((await change({kind:"set",key:"maxBitrate",value:5},{...sender,tab:{id:5},frameId:1})).ok,false);')
+    reg.write_text(rs)
     r=dest/'repack.py';s=r.read_text()
     for old,new in [
         ("NEW='com.local.khronlive'",f"NEW='{LAB}'"),
@@ -149,7 +155,7 @@ fi
         ("appinfo['title']=='Epic Live'", "appinfo['title']=='Epic Live LAB'"),
         ("Version: 1.1.26", "Version: 1.1.38"),
         ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.38'"),
-        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-014.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
+        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'ext/tvtools/worker-lab-015.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/trust-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
         ("b=s.encode()\n        return m,b","assert 'Package: '+NEW+'\\n' in s and 'Version: '+VERSION+'\\n' in s and 'Architecture: arm\\n' in s,s\n            b=s.encode()\n        return m,b"),
     ]:
         if old=="title='Epic Live'":
@@ -188,11 +194,11 @@ fi
     s=s[:a]+s[b:]
     # XHR must never be reached. Throw if LAB attempts a stable lookup.
     # Inspect harness separately: the mock is not used by the adapted assertions.
-    s=s.replace("com.local.khronlive","com.local.khronlive.lab").replace("<span>0.6.4</span>","<span>0.1.4</span>")
+    s=s.replace("com.local.khronlive","com.local.khronlive.lab").replace("<span>0.6.4</span>","<span>0.1.5</span>")
     a=s.index("h.key(403);h.els.net.onclick();");b=s.index("h=boot();delete h.ctx.window.PalmServiceBridge",a)
     s=s[:a]+"""h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/catálogo estable no consultado/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');assert.equal(h.calls[0].body.id,'com.local.khronlive.lab');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Versión experimental 0\\.1\\.4/);
+h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/Versión experimental 0\\.1\\.5/);
 """+s[b:]
     a=s.index("h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/versión instalada");b=s.index("\n",a)
     s=s[:a]+s[b:]

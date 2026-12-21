@@ -70,10 +70,40 @@ jobs:
       - name: Upload LAB only (no release, no catalog)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: epic-live-chromium-1.1.38-LAB-0.1.4
+          name: epic-live-chromium-1.1.38-LAB-0.1.5
           path: |
             ${{ runner.temp }}/epic-lab/dist/*.ipk
             ${{ runner.temp }}/epic-lab/dist/*.json
             ${{ runner.temp }}/epic-lab/dist/SHA256SUMS
           if-no-files-found: error
+          retention-days: 30
+
+  desktop-integration:
+    if: github.ref == 'refs/heads/epic-live-chromium-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Stage same LAB extension without ARM binary
+        run: python3 Chromium-LG/migration/lab/prepare.py Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab-desktop"
+      - name: Provision pinned desktop browser test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/epic-smoke-deps" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.58.2
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/epic-smoke-browsers"
+          node "$RUNNER_TEMP/epic-smoke-deps/node_modules/playwright/cli.js" install chromium
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get -y install ffmpeg; fi
+      - name: Real desktop extension and local video smoke
+        run: |
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/epic-smoke-browsers"
+          export NODE_PATH="$RUNNER_TEMP/epic-smoke-deps/node_modules"
+          node Chromium-LG/migration/lab/desktop-smoke.js "$RUNNER_TEMP/epic-lab-desktop" "$RUNNER_TEMP/epic-smoke-evidence"
+      - name: Upload desktop smoke evidence (not hardware validation)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: epic-live-LAB-0.1.5-desktop-evidence
+          path: ${{ runner.temp }}/epic-smoke-evidence/*.json
+          if-no-files-found: warn
           retention-days: 30

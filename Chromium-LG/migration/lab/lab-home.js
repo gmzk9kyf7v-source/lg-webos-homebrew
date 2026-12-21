@@ -69,7 +69,7 @@ if(typeof document!=="undefined"&&typeof chrome!=="undefined"&&chrome.storage&&c
 // Available only in the explicitly selected new-tab manifest. No history,
 // icon or search API calls on load. A grant never auto-displays visited sites.
 function labChromiumTools(doc,api,win){
-  if(api.runtime.getManifest().chrome_url_overrides?.newtab!=="home.html"||!api.permissions)return;
+  if(!labHomeEnabled(api)||!api.permissions)return;
   const $=id=>doc.getElementById(id);
   const sites=$("sites"),show=$("showSites"),search=$("defaultSearch"),forget=$("forgetTools");
   const status=text=>{$("toolsStatus").textContent=text;};

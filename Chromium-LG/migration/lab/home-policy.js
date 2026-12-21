@@ -44,3 +44,10 @@ function labHomeItems(raw){
   }
   return out;
 }
+
+// Only the explicitly selected variant declares these optional capabilities.
+// Never register a persistent chrome_url_overrides entry in the user profile.
+function labHomeEnabled(api){
+  const flags=api?.runtime?.getManifest?.()?.optional_permissions;
+  return Array.isArray(flags)&&["topSites","favicon","search"].every(x=>flags.includes(x));
+}

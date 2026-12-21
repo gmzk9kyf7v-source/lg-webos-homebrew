@@ -44,3 +44,26 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   task.then(reply,()=>reply({ok:false,reason:"No se pudo guardar el acceso."})).catch(()=>{});
   return true;
 });
+
+// An unpacked extension can leave a stale new-tab override after restoring
+// the original manifest. Only handle newly created, native, empty tabs.
+// Recheck the target once before acting. A failed or delayed read, a popup,
+// an explicit URL or any uncertainty leaves the browser in control.
+async function labOpenHome(api,tab){
+  const ntp="chrome://newtab/";
+  const eligible=t=>t&&Number.isInteger(t.id)&&t.id>=0&&t.active===true&&!t.incognito&&
+    t.openerTabId==null&&!t.pinned&&!t.discarded&&!t.audible&&
+    (!t.url||t.url===ntp)&&(!t.pendingUrl||t.pendingUrl===ntp);
+  if(!eligible(tab))return;
+  try{
+    const started=Date.now();
+    const current=await api.tabs.get(tab.id);
+    const elapsed=Date.now()-started;
+    if(elapsed<0||elapsed>1000||!eligible(current)||current.id!==tab.id||current.windowId!==tab.windowId||
+        (current.pendingUrl||current.url)!==ntp)return;
+    await api.tabs.update(tab.id,{url:api.runtime.getURL("home.html")});
+  }catch{/* Closing the new tab or losing access requires no intervention. */}
+}
+if(labHomeEnabled(chrome)){
+  chrome.tabs.onCreated.addListener(tab=>labOpenHome(chrome,tab));
+}

@@ -156,7 +156,7 @@ fi
     manifest.write_text(json.dumps(m,indent=2,ensure_ascii=True)+'\n')
     # 0081 recognizes the exact path home.html. Keep the older link usable.
     shutil.copyfile(HERE/'lab-home.html',ext/'home.html')
-    alt={**m,'chrome_url_overrides':{'newtab':'home.html'},
+    alt={**m,
          'optional_permissions':['topSites','favicon','search']}
     (dest/'overlay/bin/lab-newtab.json').write_text(json.dumps(alt,indent=2,ensure_ascii=True)+'\n')
     (ext/'worker-lab-0114.js').write_text('"use strict";\nimportScripts("bg.js");\n')

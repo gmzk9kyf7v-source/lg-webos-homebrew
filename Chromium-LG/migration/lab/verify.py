@@ -34,7 +34,7 @@ before=json.loads((stable_ext/'manifest.json').read_text());after=json.loads((la
 assert {**before,'version':'3.9.18','background':{'service_worker':'worker-lab-0114.js'}}==after
 assert 'chrome_url_overrides' not in after and 'optional_permissions' not in after
 assert json.loads(src(lab,'overlay/bin/lab-newtab.json'))=={
-    **after,'chrome_url_overrides':{'newtab':'home.html'},
+    **after,
     'optional_permissions':['topSites','favicon','search']}
 assert src(lab_ext,'home.html')==src(lab_ext,'lab-home.html')
 run=src(lab,'overlay/bin/run.sh').decode();stable=src(base,'overlay/bin/run.sh').decode()

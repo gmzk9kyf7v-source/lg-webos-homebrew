@@ -23,6 +23,32 @@ const init=()=>c.labChromiumTools(doc,api,{addEventListener:(n,fn)=>events[n]=fn
 (async()=>{
   init();assert(els.chromiumTools.hidden);assert.equal(requests,0);
   manifest=JSON.parse(fs.readFileSync(path.join(E,"../../bin/lab-newtab.json"),"utf8"));
+  const created=[],changes=[];
+  let current;
+  const tabs={onCreated:{addListener:fn=>created.push(fn)},get:async()=>current,
+    update:async(id,option)=>changes.push([id,option.url])};
+  runtime.onMessage={addListener(){}};
+  const worker=vm.createContext({chrome:{runtime,tabs}});
+  const load=()=>vm.runInContext(fs.readFileSync(path.join(E,"home-worker.js"),"utf8"),worker);
+  vm.runInContext(fs.readFileSync(path.join(E,"home-policy.js"),"utf8"),worker);
+  const variant=manifest;manifest={};load();assert.equal(created.length,0);
+  manifest=variant;load();assert.equal(created.length,1);assert(!manifest.chrome_url_overrides);
+  const tab={id:11,active:true,windowId:5,url:"",pendingUrl:"chrome://newtab/"};
+  for(const delta of [{url:"https://site.test"},{pendingUrl:"https://site.test"},{url:"about:blank"},
+      {incognito:true},{pinned:true},{active:false},{id:-1},{audible:true},{discarded:true},{openerTabId:4}]){
+    current=tab;await created[0]({...tab,...delta});
+    current={...tab,...delta};await created[0](tab);
+  }
+  for(const delta of [{pendingUrl:""},{windowId:6},{id:42}]){
+    current={...tab,...delta};await created[0](tab);
+  }
+  current=null;await created[0](tab);
+  assert.equal(changes.length,0);
+  current=tab;await created[0](tab);
+  current={...tab,url:tab.pendingUrl,pendingUrl:""};await created[0]({...tab,pendingUrl:""});
+  assert.deepEqual(changes,[[11,runtime.getURL("home.html")],[11,runtime.getURL("home.html")]]);
+  tabs.get=async()=>{throw Error("closed");};await created[0](tab);
+  assert.equal(changes.length,2);
   init();assert(!els.chromiumTools.hidden);assert.equal(reads+requests,0);
   await els.showSites.onclick();assert.equal(reads,0);assert.equal(items.length,0);
   for(const input of ["https://user:secret@example.test/","//bad.test","token@localhost","a.test/key?token=redacted","javascript:bad","https ://example.test",""]){

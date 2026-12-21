@@ -90,18 +90,36 @@ async function run(){
     assert(!active.permissions.some(x=>["search","topSites","favicon"].includes(x)));
     if(optIn){
       assert.deepEqual(active.manifest.optional_permissions.slice().sort(),["favicon","search","topSites"]);
-      assert.equal(active.manifest.chrome_url_overrides.newtab,"home.html");
-    }else assert(!active.manifest.chrome_url_overrides);
-    const ntp=await context.newPage();
-    await ntp.goto("chrome://newtab/",{waitUntil:"domcontentloaded"});
+    }else assert(!active.manifest.optional_permissions);
+    assert(!active.manifest.chrome_url_overrides);
+    // Create a genuine untargeted tab, not a navigation in an existing one.
+    const created=context.waitForEvent("page");
+    const opened=await tab.evaluate(async()=>{
+      const t=await chrome.tabs.create({});
+      return {id:t.id,url:t.url,pendingUrl:t.pendingUrl,active:t.active,opener:t.openerTabId};
+    });
+    console.log("New tab",opened);
+    const ntp=await created;
     if(optIn){
       await ntp.getByRole("link",{name:"Prueba local"}).waitFor();
+      assert.equal(ntp.url(),base+"home.html");
       assert(await ntp.locator("#chromiumTools").isVisible());
     }else{
+      await ntp.waitForURL("chrome://newtab/",{waitUntil:"domcontentloaded"});
       assert.equal(await ntp.locator("#chromiumTools").count(),0);
       assert(!ntp.url().startsWith(base));
     }
-    pass(optIn?"new-tab override, no optional grants":"native new tab restored", {shortcuts:true,profile:active.profile});
+    const explicit=context.waitForEvent("page");
+    await tab.evaluate(()=>chrome.tabs.create({url:chrome.runtime.getURL("options.html")}));
+    const target=await explicit;
+    await target.locator("#labHealthCheck").waitFor();
+    assert.equal(target.url(),base+"options.html");
+    if(!optIn){
+      // Also reproduce the original failure on navigation to chrome://newtab/.
+      await tab.goto("chrome://newtab/",{waitUntil:"domcontentloaded"});
+      assert.equal(await tab.locator("#chromiumTools").count(),0);
+    }
+    pass(optIn?"new tab, no optional grants":"native new tab restored", {shortcuts:true,profile:active.profile,explicitTarget:true});
     await context.close();context=null;
   }
   results.success=true;

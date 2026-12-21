@@ -6,11 +6,24 @@ function klInvalidateMaintenance(){
   klMaintenanceGeneration++;klMaintenanceCache=null;
 }
 var klMaintenanceEvents=["onCreated","onRemoved","onUpdated","onActivated","onReplaced","onMoved","onAttached","onDetached"];
-var klMaintenanceEventsReady=false;
+var klMaintenanceEventsReady=false,klMaintenanceRegistrationAttempted=false;
+// Title and favicon are presentation-only. Unknown, empty and mixed changes
+// still invalidate. Every destructive action still requires fresh tab probes.
+function klMaintenanceTabUpdated(tabId,changeInfo){
+  if(changeInfo&&typeof changeInfo==="object"&&!Array.isArray(changeInfo)){
+    var keys=Object.keys(changeInfo);
+    if(keys.length&&keys.every(k=>k==="title"||k==="favIconUrl"))return;
+  }
+  klInvalidateMaintenance();
+}
 function klRegisterMaintenanceEvents(){
+  // If listener registration partially fails, remain in classic mode for
+  // this worker lifetime instead of registering duplicate listeners.
+  if(klMaintenanceRegistrationAttempted)return false;
+  klMaintenanceRegistrationAttempted=true;
   try{
     if(!klMaintenanceEvents.every(n=>chrome.tabs[n]&&typeof chrome.tabs[n].addListener==="function"))return false;
-    klMaintenanceEvents.forEach(n=>chrome.tabs[n].addListener(klInvalidateMaintenance));
+    klMaintenanceEvents.forEach(n=>chrome.tabs[n].addListener(n==="onUpdated"?klMaintenanceTabUpdated:klInvalidateMaintenance));
     chrome.storage.onChanged.addListener((changes,area)=>{
       if(area==="local"&&(changes.settings||changes.lowMem||changes.hardware||changes.hwH264))klInvalidateMaintenance();
     });
@@ -18,9 +31,10 @@ function klRegisterMaintenanceEvents(){
   }catch(e){return false;}
 }
 function klSetMaintenanceMode(value){
-  klInvalidateMaintenance();
   if(value==="adaptive"&&!klMaintenanceEventsReady)klMaintenanceEventsReady=klRegisterMaintenanceEvents();
-  klMaintenanceMode=value==="adaptive"&&klMaintenanceEventsReady?"adaptive":"classic";
+  var next=value==="adaptive"&&klMaintenanceEventsReady?"adaptive":"classic";
+  if(next!==klMaintenanceMode)klInvalidateMaintenance();
+  klMaintenanceMode=next;
 }
 function klMaintenanceKey(d,limit){
   return JSON.stringify([d.minutes,d.onLowMemory,Number(limit)||0]);

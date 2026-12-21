@@ -10,6 +10,7 @@ python3 "$HERE/startup-test.py" "$LAB"
 python3 "$HERE/measure-test.py"
 node "$HERE/hardware-test.js" "$LAB"
 node "$HERE/maintenance-test.js" "$LAB"
+node "$HERE/memory-profile-test.js" "$LAB"
 node "$HERE/mutation-test.js" "$LAB"
 node "$HERE/trust-test.js" "$LAB"
 node "$HERE/options-test.js" "$LAB"
@@ -41,11 +42,11 @@ node launcher/launcher.test.js
 python3 launcher/build.py
 python3 - <<'PY'
 import json,tarfile,subprocess,io,pathlib
-p=pathlib.Path('com.local.epicplus.tv.lab_0.1.11_all.ipk')
+p=pathlib.Path('com.local.epicplus.tv.lab_0.1.12_all.ipk')
 with tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['ar','p',str(p),'data.tar.gz'])),mode='r:gz') as f:
     prefix='usr/palm/applications/com.local.epicplus.tv.lab/'
     info=json.load(f.extractfile(prefix+'appinfo.json'))
-    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.11'
+    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.12'
     assert b"browser='com.local.khronlive.lab'" in f.extractfile(prefix+'app.js').read()
     for name in ('icon.png','largeIcon.png'):
         assert f.extractfile(prefix+name).read()==pathlib.Path('launcher',name).read_bytes()

@@ -1,3 +1,12 @@
+# Epic Live LAB 0.1.12 — memoria y estabilidad del directo
+
+- Ajustar límite de pestañas o tiempo de descarga en Directo estable conserva el perfil y su política de recuperación, sin modificar límites de calidad. No reclasifica ajustes guardados anteriormente.
+- Mantenimiento adaptativo opt-in: cambios aislados de título/icono no invalidan el snapshot; se mantienen RAM, watchdog, descarte seguro y fallback clásico. Sin activar experimentos predeterminados.
+- TV Tools 3.9.16: mismos IDs, permisos, perfil, iconos y motor; nueva versión coordinada del lanzador. Scripts de medios y arranque nativo idénticos a 0.1.11.
+- [Auditoría y puertas de aceptación](AUDITORIA_0.1.12.md). Compilación CI solamente; no cambio de Homebrew/azul. HLS exacto y pruebas físicas prolongadas pendientes.
+
+## Historial LAB
+
 # Epic Live LAB 0.1.11 — diagnóstico HLS sin recarga y medición swap
 
 - Mitigación de la regresión observada en la película larga: auto VOD solo hasta 128 KiB por lista, diagnóstico/prueba manual hasta 256 KiB. No cambia el motor ni desbloquea CORS. La prueba manual puede recargar; el diagnóstico de solo lectura nunca lo hace.

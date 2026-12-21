@@ -1,0 +1,34 @@
+name: Epic Live LAB — external A/B measurement validation
+on:
+  push:
+    branches: [epic-live-chromium-migration]
+    paths:
+      - 'Chromium-LG/migration/validation/**'
+      - '.github/workflows/epic-live-lab-measurement.yml'
+permissions:
+  contents: read
+jobs:
+  verify-external-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 65387c82c17fe6eaa92914c0bea2417d3c555475
+          path: candidate-0113
+          persist-credentials: false
+      - name: Assert frozen 0.1.13 app sources and package workflow
+        run: |
+          diff -qr candidate-0113/Chromium-LG/khronlive Chromium-LG/khronlive
+          diff -qr candidate-0113/Chromium-LG/migration/lab Chromium-LG/migration/lab
+          cmp candidate-0113/.github/workflows/epic-live-lab.yml .github/workflows/epic-live-lab.yml
+      - name: Test external sampler, legacy input and A/B gating
+        working-directory: Chromium-LG/migration/validation
+        run: |
+          sh -n measure-webos.sh
+          python3 measure-test.py
+          python3 test-measure-validation.py
+          python3 measure-compare-test.py

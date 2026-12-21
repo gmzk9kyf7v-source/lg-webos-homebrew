@@ -52,7 +52,7 @@ descarte directo ni ampliar permisos de forma silenciosa.
 ## Criterios de validación
 
 El CI ejecuta las 18 suites JS de regresión, pruebas de shell,
-fallos de intercambio de extensión, HLS sintético con segmentos
+fallos de intercambio de extensión; HLS sintético (verificado localmente, repetido en CI cuando FFmpeg está disponible) con segmentos
 y respuesta HTTP Range, control de Dolby/HDR, muestras RAM
 inválidas, reset y reintento, launcher aislado; empaqueta solo si
 pasan. Validar in situ webOS y NDL antes de activar cualquier novedad:

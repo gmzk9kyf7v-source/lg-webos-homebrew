@@ -1,0 +1,46 @@
+PASS: independent identity, no profile handover, byte-identical extension, preserved flags and guards, memory profile/retry/reset/input/rollback, native A/B feature gates
+=== test
+PASS: perfiles, UA, sin bloqueador ni tema forzado, límites, fallback, headers, activación dinámica, listas de segmentos, MediaCapabilities, lectura acotada
+=== background
+PASS: rollback preferences, memory hysteresis, discard cooldown, active/pinned/audible/playing protection, no periodic video telemetry, preserved session budget
+=== bridge-100
+PASS: identical bridge settings do not reconfigure video, hello replay works, stale reads cannot undo newer settings.
+=== refinement-110
+PASS: compact profiles, advanced compatibility, no comparator, single diagnostics card, private on-demand HTML5 error
+=== vod-130
+PASS: early HTML5 error 4, authorized one-shot VOD CORS, all master renditions, bounds, no credentials or unauthorized retry, no live/DRM/source changes or background traffic
+=== auto-vod-140
+PASS: user-driven automatic HLS, fail-closed CORS, source restoration, VOD-only retry, no healthy live traffic, cancellation, autoplay denial, manual fallback, disabled/frame/budget guards
+=== live
+PASS: confirmed live, pause/seek/hidden/VOD/startup, two attempts, continuous playback, no unbuffered seek.
+=== view
+PASS immersive fullscreen exit, scrolling preserved, dark reversible
+=== backup
+PASS backup allowlist, validation, merge and non-destructive recommended settings
+=== pointer
+PASS: pointer hide/restore, one geometry per visible tick, zero stable buffer reads/IPC, buffered recovery, offline and invisible protection
+=== fault-080
+PASS: fail-closed recovery, dirty session writes, global limit across worker restarts, invalid clock and RAM, discard reservation, no periodic diagnostic reads.
+=== efficiency-090
+=== refinement-151
+PASS: stale/future RAM ignored, profile no-op, UA restore/sync, timed manifest clone only, 206 and segments untouched
+=== regression-153
+PASS HLS ENDLIST placement, pairing, encryption checks and real HTTP Fetch clone/redirect metadata
+PASS fresh RAM, stalled fetch/JSON deadlines, final playback probe, concurrent mutations, sender validation and UA rollback
+PASS failed UI write and retry, invalid individual fields normalized without disk writes
+PASS changed backup confirmation rejected; revalidated import accepted
+PASS recursively detects nested video/audio and protects inaccessible frames
+=== http-154
+PASS HTTP: media body returned before gated tail, complete original/clone bytes and redirect metadata, master filtering unchanged
+=== regression-155
+=== worker-155
+PASS: invalid memory does not authorize emergency, legitimate zero retained, bounded persistent crash snapshots, no repeated flash writes for unchanged logs, identity stable
+PASS: synthetic HLS master, VOD, H.264 + AAC, authorized/unauthorized HTTP headers and byte-range bounds
+PASS upgrade fault: cp-failure
+PASS upgrade fault: swap-failure
+PASS upgrade fault: interrupted-swap
+PASS: upgrade preserves blocker, settings, bookmarks, service workers, extension ID and profile
+PASS partial preference repair, real nested DOM ordering and bounded accepted handoff guard
+PASS Epic Live launcher, timers, lifecycle, controls, favorites, draft, catalog, connection, failures
+com.local.epicplus.tv.lab_0.1.0_all.ipk 8888 bytes SHA256 ede3878c88905fa0284ffc03180943365816ce45d091fbce44dfc5ada35ee036
+PASS: optional companion package targets LAB only

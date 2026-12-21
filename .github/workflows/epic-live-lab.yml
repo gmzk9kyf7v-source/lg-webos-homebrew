@@ -38,6 +38,13 @@ jobs:
         run: |
           diff -qr --exclude=dist stable-155/Chromium-LG/khronlive Chromium-LG/khronlive
           python3 Chromium-LG/migration/lab/prepare.py Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab"
+      - name: Prepare optional media fixture tools
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            if command -v sudo >/dev/null && command -v apt-get >/dev/null; then
+              timeout 60 sudo apt-get -o Acquire::Retries=0 update && timeout 90 sudo apt-get -y install ffmpeg || echo "::warning::Could not provision FFmpeg in runner"
+            fi
+          fi
       - name: Run regression suites and LAB checks
         run: |
           bash Chromium-LG/migration/lab/run-tests.sh Chromium-LG/khronlive "$RUNNER_TEMP/epic-lab" previous-153/Chromium-LG/khronlive previous-154/Chromium-LG/khronlive

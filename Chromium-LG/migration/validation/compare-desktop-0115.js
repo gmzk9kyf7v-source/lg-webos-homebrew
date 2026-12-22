@@ -26,6 +26,8 @@ async function trial(variant, number, origin, hls, warmup) {
   const result = { variant, number, warmup };
   let checkpoints = 0;
   let phase = "prepare-profile";
+  let page;
+  const pageErrors = [];
   try {
     context.setDefaultTimeout(10000);
     await context.route(/^https?:\/\//, route =>
@@ -43,7 +45,8 @@ async function trial(variant, number, origin, hls, warmup) {
     await options.close();
     hls.requests.length = 0;
     phase = "playback";
-    const page = await context.newPage();
+    page = await context.newPage();
+    page.on("pageerror", error => pageErrors.push(String(error.message).slice(0, 150)));
     await page.goto(origin + "/");
     await runHls(page, hls, () => { checkpoints++; });
     const first = await page.evaluate(() => window.firstFrame);
@@ -76,6 +79,16 @@ async function trial(variant, number, origin, hls, warmup) {
     Object.assign(result, { success: true, checkpoints, firstFrameMs: first, seekMs: seek, ...played });
   } catch (error) {
     Object.assign(result, { success: false, phase, checkpoints, error: String(error.message).slice(0, 250) });
+    if (page) {
+      result.pageErrors = pageErrors.slice(0, 5);
+      result.playbackConfig = await page.evaluate(() => {
+        const config = JSON.parse(localStorage.getItem("__tvtools_cfg"));
+        return config && {
+          profile: config.profile, enabled: config.enabled, hardware: config.hardware,
+          maxBitrate: config.maxBitrate, h264Only: config.h264Only,
+        };
+      }).catch(() => null);
+    }
   } finally {
     await context.close();
   }
@@ -120,6 +133,7 @@ async function main() {
         notes.runs.push(result);
         console.log(JSON.stringify(result));
       }
+      if (pair === 0 && notes.runs.some(result => !result.success)) break;
     }
     notes.success = notes.runs.every(result => result.success);
     assert(notes.success, "A playback trial failed");

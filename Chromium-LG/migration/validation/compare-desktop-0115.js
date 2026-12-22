@@ -27,27 +27,30 @@ async function trial(variant, number, origin, hls, warmup) {
   let checkpoints = 0;
   let phase = "prepare-profile";
   let page;
+  let worker;
   const pageErrors = [];
   try {
     context.setDefaultTimeout(10000);
     await context.route(/^https?:\/\//, route =>
       [origin, hls.origin].some(base => route.request().url().startsWith(base + "/")) ? route.continue() : route.abort());
     const isExtension = worker => worker.url().startsWith("chrome-extension://");
-    const worker = context.serviceWorkers().find(isExtension) ||
+    worker = context.serviceWorkers().find(isExtension) ||
       await context.waitForEvent("serviceworker", { predicate: isExtension, timeout: 10000 });
-    const options = await context.newPage();
-    await options.goto(new URL("options.html", worker.url()).href);
-    await options.locator('button[data-group="profile"][data-value="performance"]').click();
-    await options.waitForFunction(async () => {
-      const { settings, hardware, hwH264 } = await chrome.storage.local.get(["settings", "hardware", "hwH264"]);
-      return settings?.profile === "performance" && hardware === false && hwH264 === true;
-    });
-    await options.close();
     hls.requests.length = 0;
-    phase = "playback";
     page = await context.newPage();
     page.on("pageerror", error => pageErrors.push(String(error.message).slice(0, 150)));
     await page.goto(origin + "/");
+    // Use the same disposable storage fixture even when the options page
+    // handles messages differently in the two published extensions.
+    await worker.evaluate(async () => {
+      await chrome.storage.local.set({
+        settings: {
+          settingsVersion: 8, profile: "performance", maxRes: 720,
+          maxFps: 30, maxBitrate: 5, codec: "auto",
+        },
+      });
+    });
+    phase = "playback";
     await runHls(page, hls, () => { checkpoints++; });
     const first = await page.evaluate(() => window.firstFrame);
     assert(Number.isFinite(first) && first >= 0);
@@ -88,6 +91,10 @@ async function trial(variant, number, origin, hls, warmup) {
           maxBitrate: config.maxBitrate, h264Only: config.h264Only,
         };
       }).catch(() => null);
+    }
+    if (worker) {
+      result.storedProfile = await worker.evaluate(async () =>
+        (await chrome.storage.local.get("settings")).settings?.profile ?? null).catch(() => null);
     }
   } finally {
     await context.close();

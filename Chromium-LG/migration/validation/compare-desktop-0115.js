@@ -25,10 +25,24 @@ async function trial(variant, number, origin, hls, warmup) {
   });
   const result = { variant, number, warmup };
   let checkpoints = 0;
+  let phase = "prepare-profile";
   try {
     context.setDefaultTimeout(10000);
     await context.route(/^https?:\/\//, route =>
       [origin, hls.origin].some(base => route.request().url().startsWith(base + "/")) ? route.continue() : route.abort());
+    const isExtension = worker => worker.url().startsWith("chrome-extension://");
+    const worker = context.serviceWorkers().find(isExtension) ||
+      await context.waitForEvent("serviceworker", { predicate: isExtension, timeout: 10000 });
+    const options = await context.newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await options.locator('button[data-group="profile"][data-value="performance"]').click();
+    await options.waitForFunction(async () => {
+      const { settings, hardware, hwH264 } = await chrome.storage.local.get(["settings", "hardware", "hwH264"]);
+      return settings?.profile === "performance" && hardware === false && hwH264 === true;
+    });
+    await options.close();
+    hls.requests.length = 0;
+    phase = "playback";
     const page = await context.newPage();
     await page.goto(origin + "/");
     await runHls(page, hls, () => { checkpoints++; });
@@ -41,6 +55,7 @@ async function trial(variant, number, origin, hls, warmup) {
       return { total: q.totalVideoFrames, dropped: q.droppedVideoFrames, waiting: window.waits };
     });
     assert(played.total >= 15);
+    phase = "seek";
     const seek = await page.evaluate(async () => {
       const video = document.querySelector("video");
       video.pause();
@@ -60,7 +75,7 @@ async function trial(variant, number, origin, hls, warmup) {
     });
     Object.assign(result, { success: true, checkpoints, firstFrameMs: first, seekMs: seek, ...played });
   } catch (error) {
-    Object.assign(result, { success: false, checkpoints, error: String(error.message).slice(0, 250) });
+    Object.assign(result, { success: false, phase, checkpoints, error: String(error.message).slice(0, 250) });
   } finally {
     await context.close();
   }
@@ -87,7 +102,7 @@ async function main() {
     for (const variant of ["blue", "lab"]) {
       const folder = path.join(evidence, variant);
       fs.writeFileSync(path.join(folder, "hw.json"), JSON.stringify({
-        hardware: true, h264: false, lowmem: false, freeMB: 300, labMaintenance: "classic",
+        hardware: false, h264: true, lowmem: false, freeMB: 300, labMaintenance: "classic",
       }));
       fs.writeFileSync(path.join(folder, "keepscreen.json"), '{"keepScreenOn":false}');
     }

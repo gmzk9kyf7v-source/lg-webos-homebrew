@@ -5,16 +5,32 @@ function labHomeInit(doc,store,navigate,mutate,subscribe){
   let items=[],ready=false,busy=false,revision=0;
   function paint(){
     const links=$("links");
+    const previousRows=[...links.querySelectorAll(".shortcut")];
+    const focused=doc.activeElement;
+    const focusedIndex=previousRows.findIndex(row=>[...row.children].includes(focused));
+    const focusedRow=previousRows[focusedIndex];
+    const focusedUrl=focusedRow?.children[0].href;
     // Keep the portal shortcut outside the user-managed list.
-    for(const child of [...links.querySelectorAll(".shortcut")])child.remove();
-    items.forEach((item,index)=>{
+    for(const row of previousRows)row.remove();
+    const rows=items.map(item=>{
       const row=doc.createElement("div");row.className="shortcut";
       const link=doc.createElement("a");link.href=item.url;link.rel="noreferrer";link.textContent=item.name;
       const remove=doc.createElement("button");remove.className="remove";remove.type="button";remove.textContent="×";
       remove.setAttribute("aria-label","Quitar "+item.name);
       remove.addEventListener("click",()=>save({kind:"remove",url:item.url}));
       row.append(link,remove);links.append(row);
+      return row;
     });
+    if(focusedRow){
+      const currentIndex=items.findIndex(item=>item.url===focusedUrl);
+      if(currentIndex>=0){
+        rows[currentIndex].children[focused===focusedRow.children[1]?1:0].focus();
+      }else{
+        // Focus the neighboring link so continued OK presses cannot remove another item.
+        const nextRow=rows[Math.min(focusedIndex,rows.length-1)];
+        (nextRow?.children[0]??$("go")).focus();
+      }
+    }
   }
   async function save(operation){
     if(!ready||busy){status("Espera a que termine el guardado.");return false;}

@@ -227,7 +227,7 @@ fi
     a=s.index("  let checks=0;");b=s.index(" }else if(id==='diag'){",a)
     s=s[:a]+'''  out.textContent='LAB: catálogo estable no consultado.';
  }else if(id==='update'){
-  node('p','Versión experimental '+version+'. Actualización manual desde los artefactos LAB; no uses el catálogo estable.');
+  node('p','Versión experimental '+version+'. En Homebrew Channel, abre las fichas de Epic Live LAB y Epic+ TV LAB para comprobar si hay actualizaciones.');
 '''+s[b:]
     s=s.replace("Epic+ TV (web) '+version","Epic+ TV LAB '+version")
     s=change(s,'acceptedHandoff=false;\nfunction read','acceptedHandoff=false,launchTried=false;\nfunction read')
@@ -246,7 +246,7 @@ fi
     a=s.index("h.key(403);h.els.net.onclick();");b=s.index("h=boot();delete h.ctx.window.PalmServiceBridge",a)
     s=s[:a]+"""h.key(403);h.els.net.onclick();assert.match(h.els.panel.children[1].textContent,/catálogo estable no consultado/);h.btn(0);assert.equal(h.calls[0].body.params.target,'https://fast.com/es/');assert.equal(h.calls[0].body.id,'com.local.khronlive.lab');
 visible(h,false);assert.equal(h.timers.size,0);
-h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.equal(h.els.panel.children[1].textContent,'Versión experimental """+VERSION+""". Actualización manual desde los artefactos LAB; no uses el catálogo estable.');
+h=boot();h.ctx.XMLHttpRequest=class{constructor(){throw Error('LAB network forbidden')}};h.els.update.onclick();assert.equal(h.els.panel.children[1].textContent,'Versión experimental """+VERSION+""". En Homebrew Channel, abre las fichas de Epic Live LAB y Epic+ TV LAB para comprobar si hay actualizaciones.');
 """+s[b:]
     a=s.index("h=boot();h.els.update.onclick();assert.match(h.els.panel.children[1].textContent,/versión instalada");b=s.index("\n",a)
     s=s[:a]+s[b:]

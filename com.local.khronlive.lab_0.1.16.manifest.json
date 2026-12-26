@@ -1,0 +1,15 @@
+{
+  "id": "com.local.khronlive.lab",
+  "version": "0.1.16",
+  "type": "native",
+  "title": "Epic Live LAB",
+  "shortDescription": "Experimental: Chromium 1.1.39 y diagnóstico multimedia avanzado.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive-LAB/icon-0.1.16.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/epic-lab-v0.1.16/Chromium-LG/migration/lab",
+  "rootRequired": false,
+  "ipkUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/epic-lab-v0.1.16/com.local.khronlive.lab_0.1.16_arm.ipk",
+  "ipkHash": {
+    "sha256": "da704ba7f23e28be50097964af6408a0d1c54c80bcc729887440ef68a4260da8"
+  },
+  "ipkSize": 118663536
+}

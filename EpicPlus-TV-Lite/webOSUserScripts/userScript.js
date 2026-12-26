@@ -2,13 +2,14 @@
   'use strict';
   // Restricted to the intended HTTPS top-level document. No network or privileged APIs.
   if (window.top !== window || location.origin !== 'https://epictvparaiphone.top') { return; }
-  if (window.__epicLiteUserScript010) { return; }
-  try { Object.defineProperty(window, '__epicLiteUserScript010', { value: true }); } catch (e) {}
+  if (window.__epicLiteUserScript011) { return; }
+  try { Object.defineProperty(window, '__epicLiteUserScript011', { value: true }); } catch (e) {}
   var ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Safari/605.1.15';
   var original = navigator.userAgent;
   var standaloneBefore = navigator.standalone;
   var hiddenCount = 0, pending = false, observer = null, panel = null, disposed = false;
   var marked = typeof WeakSet === 'function' ? new WeakSet() : null;
+  var selector = '.velo.centro.bloqueo', hidden = [];
   function assignGetter(obj, prop, val) {
     try { Object.defineProperty(obj, prop, { configurable: true, get: function () { return val; } }); return obj[prop] === val; }
     catch (e) { return false; }
@@ -31,29 +32,87 @@
   }
   function normalized(s) {
     s = String(s || '').toLowerCase();
-    try { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-    catch (e) { return s; }
+    try { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' '); }
+    catch (e) { return s.replace(/\s+/g, ' '); }
   }
   function isInstallNotice(node) {
     var text = normalized(node.textContent);
     return /guardala como app|guardar(?:la)? como app|abrir como app web|anadir a (?:la )?pantalla de inicio|agregar a (?:la )?pantalla de inicio/.test(text);
   }
+  function forced(node) {
+    return node.style.getPropertyValue('display') === 'none' &&
+      node.style.getPropertyPriority('display') === 'important';
+  }
+  function tracked(node) {
+    for (var i = 0; i < hidden.length; i++) {
+      if (hidden[i].node === node) { return hidden[i]; }
+    }
+    return null;
+  }
+  function restore(record) {
+    // Restore only the value that we own; do not overwrite a newer page change.
+    var n = record.node;
+    if (!forced(n)) { return; }
+    if (record.value) { n.style.setProperty('display', record.value, record.priority); }
+    else { n.style.removeProperty('display'); }
+  }
   function hideInstallNotice() {
     if (disposed) { return; }
-    var nodes = document.querySelectorAll('.velo.centro.bloqueo');
-    for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i];
-      if (!isInstallNotice(n)) { continue; }
-      if (n.style.getPropertyValue('display') !== 'none' || n.style.getPropertyPriority('display') !== 'important') {
-        n.style.setProperty('display', 'none', 'important');
+    var nodes = document.querySelectorAll(selector), matches = [], i, n, record;
+    for (i = 0; i < nodes.length; i++) {
+      if (isInstallNotice(nodes[i])) { matches.push(nodes[i]); }
+    }
+    // A site may recycle a modal for a different dialog or remove it from the DOM.
+    for (i = hidden.length - 1; i >= 0; i--) {
+      if (matches.indexOf(hidden[i].node) < 0) { restore(hidden[i]); hidden.splice(i, 1); }
+    }
+    for (i = 0; i < matches.length; i++) {
+      n = matches[i]; record = tracked(n);
+      // A notice already hidden by its own page is not ours to restore.
+      if (forced(n)) { continue; }
+      if (!record) {
+        record = {node:n, value:'', priority:''}; hidden.push(record);
       }
+      record.value = n.style.getPropertyValue('display');
+      record.priority = n.style.getPropertyPriority('display');
+      n.style.setProperty('display', 'none', 'important');
       if (marked && !marked.has(n)) { marked.add(n); hiddenCount++; }
     }
+  }
+  function related(node, searchChildren) {
+    if (!node) { return false; }
+    var el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el) { return false; }
+    if (tracked(el) || (el.closest && el.closest(selector))) { return true; }
+    if (searchChildren) {
+      if (el.querySelector && el.querySelector(selector)) { return true; }
+      for (var i = 0; i < hidden.length; i++) {
+        if (el.contains && el.contains(hidden[i].node)) { return true; }
+      }
+    }
+    return false;
+  }
+  function relevant(record) {
+    var t = record.target;
+    if (record.type === 'attributes' && record.attributeName === 'style') {
+      return !!t && (tracked(t) || (t.matches && t.matches(selector))) && !forced(t);
+    }
+    if (related(t, false)) { return true; }
+    if (record.type === 'childList') {
+      var lists = [record.addedNodes, record.removedNodes];
+      for (var i = 0; i < lists.length; i++) {
+        for (var j = 0; lists[i] && j < lists[i].length; j++) {
+          if (related(lists[i][j], true)) { return true; }
+        }
+      }
+    }
+    return false;
   }
   function queue() {
     if (pending || disposed) { return; }
     pending = true;
     var run = function () { pending = false; hideInstallNotice(); };
+    // Only relevant DOM events trigger a scan, not unrelated playback/UI updates.
     if (typeof requestAnimationFrame === 'function') { requestAnimationFrame(run); } else { setTimeout(run, 0); }
   }
   function playingVideo() {
@@ -72,9 +131,10 @@
     var r = v.getBoundingClientRect();
     if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) {
       try { v.scrollIntoView({block:'center', inline:'center'}); }
-      catch (e) { v.scrollIntoView(); }
+      catch (e) { try { v.scrollIntoView(); } catch (ignored) { return false; } }
+      return true;
     }
-    return true;
+    return false;
   }
   function toggleReport() {
     if (panel && panel.isConnected) { panel.remove(); panel = null; return; }
@@ -83,7 +143,7 @@
     try { mediaMode = window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
     var rect = v ? v.getBoundingClientRect() : null;
     var lines = [
-      'EPIC+ TV Lite 0.1.0 · Diagnóstico',
+      'EPIC+ TV Lite 0.1.1 · Diagnóstico',
       'Motor antes de inyección: ' + original,
       'Identidad JS actual: ' + navigator.userAgent,
       'Coincide con perfil Mac antes de inyección: ' + (original === ua ? 'sí' : 'no'),
@@ -102,7 +162,7 @@
   function key(e) {
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
     var k = e.keyCode;
-    if (k === 406 || (panel && (k === 461 || k === 27))) {
+    if (k === 406 || (panel && panel.isConnected && (k === 461 || k === 27))) {
       e.preventDefault(); e.stopImmediatePropagation(); toggleReport();
     } else if (k === 405 && centerVideo()) {
       e.preventDefault(); e.stopImmediatePropagation();
@@ -112,9 +172,7 @@
   if (typeof MutationObserver === 'function') {
     observer = new MutationObserver(function(records) {
       for (var i = 0; i < records.length; i++) {
-        var r = records[i];
-        if (r.type !== 'attributes' || r.attributeName !== 'style' ||
-            (r.target.matches && r.target.matches('.velo.centro.bloqueo'))) { queue(); return; }
+        if (relevant(records[i])) { queue(); return; }
       }
     });
     observer.observe(document, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['class','style']});

@@ -1,6 +1,6 @@
 {
   "id": "com.local.epicplus.tv.lite",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "vendor": "Epic TV (proyecto personal)",
   "type": "web",
   "main": "index.html",

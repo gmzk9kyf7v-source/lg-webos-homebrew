@@ -24,7 +24,7 @@
       "id": "com.local.epicplus.tv.lite",
       "title": "Epic+ TV Lite",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite_0.1.0.manifest.json",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite_0.1.1.manifest.json",
       "shortDescription": "Experimental: motor webOS integrado, acceso web directo. Independiente de LAB."
     }
   ]

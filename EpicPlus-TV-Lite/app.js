@@ -31,14 +31,18 @@
   }
   function schedule() {
     cancel();
-    if (!manual && !leaving && !document.hidden) { timer = setTimeout(launch, 1600); }
+    if (!manual && !leaving && !document.hidden) { timer = setTimeout(launch, 3000); }
   }
   open.addEventListener('click', launch);
   diag.addEventListener('click', show);
   document.addEventListener('keydown', function(e) {
     var k = e.keyCode;
     if (k === 406 || k === 403) { e.preventDefault(); show(); diag.focus(); }
-    else if (k === 37 || k === 39) { e.preventDefault(); (document.activeElement === open ? diag : open).focus(); }
+    else if (k === 37 || k === 39) {
+      e.preventDefault(); manual = true; cancel();
+      status.textContent = 'Pulsa Abrir ahora o Diagnóstico.';
+      (document.activeElement === open ? diag : open).focus();
+    }
   });
   document.addEventListener('visibilitychange', function() { if (document.hidden) { cancel(); } else { schedule(); } });
   window.addEventListener('pagehide', cancel);

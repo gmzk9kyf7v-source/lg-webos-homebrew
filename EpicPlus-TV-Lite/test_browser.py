@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parent
 PORTAL='https://epictvparaiphone.top/iphone/'
 PROFILE='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Safari/605.1.15'
-HTML='''<!doctype html><html><body>
+HTML='''<!doctype html><html><head><meta charset="utf-8"></head><body>
 <div class="velo centro bloqueo" id="install">Guárdala como app</div>
 <div class="velo centro bloqueo" id="other">Confirmar cierre de sesión</div>
 <div style="height:1300px"></div><video style="width:640px;height:360px" id="player"></video>
@@ -26,9 +26,9 @@ with sync_playwright() as pw:
   headers=[]
   def respond(route):
    headers.append(route.request.headers.get('user-agent'))
-   route.fulfill(status=200,content_type='text/html',body=HTML)
+   route.fulfill(status=200,content_type='text/html; charset=utf-8',body=HTML)
   ctx.route('https://epictvparaiphone.top/**',respond)
-  ctx.route('https://example.test/**',lambda route:route.fulfill(status=200,content_type='text/html',body=HTML))
+  ctx.route('https://example.test/**',lambda route:route.fulfill(status=200,content_type='text/html; charset=utf-8',body=HTML))
   p=ctx.new_page()
   errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
   p.goto(PORTAL)
@@ -37,13 +37,13 @@ with sync_playwright() as pw:
   check('standalone before page script',p.evaluate('atStart.standalone') is True)
   check('standalone media query',p.evaluate('atStart.display') is True)
   check('desktop viewport and media unchanged',p.evaluate('atStart.wide && innerWidth===1920 && innerHeight===1080'))
-  p.wait_for_function("getComputedStyle(document.getElementById('install')).display === 'none'")
+  p.wait_for_function("getComputedStyle(document.getElementById('install')).display === 'none'",timeout=6000)
   check('unrelated dialog stays visible',p.locator('#other').is_visible())
   p.evaluate("document.getElementById('install').style.display='block'")
-  p.wait_for_function("getComputedStyle(document.getElementById('install')).display === 'none'")
+  p.wait_for_function("getComputedStyle(document.getElementById('install')).display === 'none'",timeout=6000)
   check('notice restyled again hidden',p.locator('#install').is_hidden())
   p.evaluate("document.body.insertAdjacentHTML('beforeend','<div id=again class=\"velo centro bloqueo\">Abrir como app web</div>')")
-  p.wait_for_function("getComputedStyle(document.getElementById('again')).display === 'none'")
+  p.wait_for_function("getComputedStyle(document.getElementById('again')).display === 'none'",timeout=6000)
   check('new notice hidden',p.locator('#again').is_hidden())
   p.evaluate("window.dispatchEvent(new Event('resize')); document.dispatchEvent(new KeyboardEvent('keydown',{keyCode:406,bubbles:true}))")
   check('diagnostic accessible',p.get_by_role('status').is_visible())

@@ -29,7 +29,8 @@ jobs:
           repo=json.loads(pathlib.Path('repo.json').read_text())
           p=repo['packages']; ids={x['id'] for x in p}
           assert len(p)==len(ids)==repo['paging']['itemsTotal']==repo['paging']['count']
-          assert {'com.local.khronlive','com.local.epicplus.tv'} <= ids
+          assert {'com.local.khronlive.lab','com.local.epicplus.tv.lab','com.local.epicplus.tv.lite'} <= ids
+          assert not {'com.local.khronlive','com.local.epicplus.tv'} & ids
           for app,kind,folder in [('com.local.khronlive.lab','native','EpicLive-LAB'),('com.local.epicplus.tv.lab','web','EpicPlus-TV-LAB')]:
               entry=next(x for x in p if x['id']==app)
               m=json.loads(pathlib.Path(entry['manifestUrl'].rsplit('/',1)[1]).read_text())

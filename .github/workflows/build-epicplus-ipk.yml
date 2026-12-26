@@ -1,13 +1,14 @@
-name: Validate Epic Live and Epic+ TV catalog
+name: Validate Epic+ TV Lite catalog
 on:
   push:
     branches: [main]
     paths:
-      - "EpicPlus-TV-webOS/**"
+      - "EpicPlus-TV-Lite/**"
       - ".github/workflows/build-epicplus-ipk.yml"
       - "repo.json"
-      - "com.local.khronlive_*.manifest.json"
-      - "com.local.epicplus.tv*.manifest.json"
+      - "com.local.epicplus.tv.lite_*.manifest.json"
+      - "com.local.epicplus.tv.lite_*.ipk"
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -17,75 +18,31 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Test launcher and verify canonical release
+      - name: Validate code and package
         run: |
           set -euo pipefail
-          node EpicPlus-TV-webOS/launcher.test.js
+          node --check EpicPlus-TV-Lite/app.js
+          node --check EpicPlus-TV-Lite/webOSUserScripts/userScript.js
+          node EpicPlus-TV-Lite/test.js
+          python3 EpicPlus-TV-Lite/verify.py
           python3 - <<'PY'
-          import hashlib, io, json, pathlib, subprocess, tarfile, urllib.request
-          app=pathlib.Path('EpicPlus-TV-webOS')
-          info=json.loads((app/'appinfo.json').read_text())
-          catalog=json.loads(pathlib.Path('repo.json').read_text())
-          entry=next(x for x in catalog['packages'] if x['id']==info['id'])
-          # The canonical release is independently versioned; browser-only updates retain the launcher IPK.
-          manifest_path=entry['manifestUrl'].rsplit('/',1)[1]
-          manifest=json.loads(pathlib.Path(manifest_path).read_text())
-          assert manifest['id']==info['id'] and manifest['version']==info['version']
-          assert manifest['ipkUrl'].startswith('https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/')
-          with urllib.request.urlopen(manifest['ipkUrl'],timeout=60) as response:
-              data=response.read(65536)
-          assert len(data)==manifest['ipkSize'] and hashlib.sha256(data).hexdigest()==manifest['ipkHash']['sha256']
-          package=pathlib.Path('verified-launcher.ipk')
-          package.write_bytes(data)
-          prefix='usr/palm/applications/'+info['id']+'/'
-          with tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['ar','p',str(package),'data.tar.gz'])),mode='r:gz') as f:
-              files=['app.js','appinfo.json','index.html','icon.png','largeIcon.png']
-              assert {m.name for m in f if m.isfile()}=={prefix+k for k in files}|{'usr/palm/packages/'+info['id']+'/packageinfo.json'}
-              for k in files:
-                  assert f.extractfile(prefix+k).read()==(app/k).read_bytes()
-              assert all(m.mode==(0o755 if m.isdir() else 0o644) for m in f.getmembers())
-          print('Verified canonical launcher, no duplicate publication')
+          import hashlib,json,pathlib
+          p=pathlib.Path('.')
+          c=json.loads((p/'repo.json').read_text())
+          ids=[x['id'] for x in c['packages']]
+          assert len(ids)==len(set(ids))==c['paging']['count']==c['paging']['itemsTotal']
+          assert set(ids)=={'com.local.khronlive.lab','com.local.epicplus.tv.lab','com.local.epicplus.tv.lite'}
+          entry=next(x for x in c['packages'] if x['id']=='com.local.epicplus.tv.lite')
+          m=json.loads((p/entry['manifestUrl'].rsplit('/',1)[1]).read_text())
+          data=(p/m['ipkUrl'].rsplit('/',1)[1]).read_bytes()
+          a=json.loads((p/'EpicPlus-TV-Lite/appinfo.json').read_text())
+          assert m['id']==entry['id']==a['id'] and m['version']==a['version']
+          assert m['ipkSize']==len(data) and m['ipkHash']['sha256']==hashlib.sha256(data).hexdigest()
+          assert m['iconUri']==entry['iconUri'] and m['rootRequired'] is False
+          print('Verified Lite catalog and package metadata')
           PY
-      - name: Verify published Epic Live IPK and independent catalog
+      - name: Browser fixture tests (no external content)
         run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import hashlib, json, pathlib, subprocess, tarfile, tempfile, urllib.request
-          catalog=json.loads(pathlib.Path('repo.json').read_text())
-          assert len(catalog['packages'])==len({x['id'] for x in catalog['packages']})==catalog['paging']['itemsTotal']
-          for item in catalog['packages']:
-              # Descriptions are optional in Homebrew Channel metadata.
-              if 'fullDescriptionUrl' in item:
-                  assert item['fullDescriptionUrl'].startswith('https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/')
-                  assert pathlib.Path(item['fullDescriptionUrl'].split('/main/',1)[1]).is_file()
-              if 'shortDescription' in item:
-                  assert isinstance(item['shortDescription'],str)
-          browser=next(x for x in catalog['packages'] if x['id']=='com.local.khronlive')
-          launcher=next(x for x in catalog['packages'] if x['id']=='com.local.epicplus.tv')
-          manifest=json.loads(pathlib.Path(browser['manifestUrl'].rsplit('/',1)[1]).read_text())
-          launch_manifest=json.loads(pathlib.Path(launcher['manifestUrl'].rsplit('/',1)[1]).read_text())
-          assert manifest['id']==browser['id'] and browser['manifestUrl'].endswith(browser['id']+'_'+manifest['version']+'.manifest.json')
-          assert launch_manifest['id']==launcher['id'] and launcher['manifestUrl'].endswith(launcher['id']+'_'+launch_manifest['version']+'.manifest.json')
-          # A browser-only release must not replace the independently released launcher.
-          assert launch_manifest['ipkUrl'].startswith('https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v')
-          assert launch_manifest['ipkUrl'].endswith('/'+launch_manifest['id']+'_'+launch_manifest['version']+'_all.ipk')
-          assert manifest['ipkUrl']=='https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/download/khronlive-v'+manifest['version']+'/'+manifest['id']+'_'+manifest['version']+'_arm.ipk'
-          size=0; digest=hashlib.sha256(); package=pathlib.Path('verified-browser.ipk')
-          with urllib.request.urlopen(manifest['ipkUrl'],timeout=120) as response, package.open('wb') as out:
-              while chunk:=response.read(1024*1024):
-                  size+=len(chunk)
-                  assert size<=manifest['ipkSize']
-                  digest.update(chunk);out.write(chunk)
-          assert size==manifest['ipkSize'] and digest.hexdigest()==manifest['ipkHash']['sha256']
-          assert subprocess.check_output(['ar','t',str(package)]).decode().splitlines()==['debian-binary','control.tar.gz','data.tar.gz']
-          prefix='usr/palm/applications/'+manifest['id']+'/'
-          with tempfile.TemporaryFile() as data:
-              subprocess.run(['ar','p',str(package),'data.tar.gz'],stdout=data,check=True)
-              data.seek(0)
-              with tarfile.open(fileobj=data,mode='r:gz') as archive:
-                  appinfo=json.load(archive.extractfile(prefix+'appinfo.json'))
-                  packageinfo=json.load(archive.extractfile('usr/palm/packages/'+manifest['id']+'/packageinfo.json'))
-          assert appinfo['id']==packageinfo['id']==manifest['id'] and appinfo['version']==packageinfo['version']==manifest['version']
-          assert appinfo['type']=='native'
-          print('Verified both published packages and matching catalog')
-          PY
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+          EPIC_TEST_BROWSER=playwright python3 EpicPlus-TV-Lite/test_browser.py

@@ -31,6 +31,7 @@ if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
 else
   echo '::warning::Runner lacks FFmpeg; HLS synthetic fixture passed in local Linux test, not repeated in CI.'
 fi
+python3 "$HERE/hevc-range-fixture.py"
 sh -n overlay/bin/run.sh
 sh -n overlay/bin/lab-options.sh
 python3 -m py_compile repack.py
@@ -44,11 +45,11 @@ node launcher/launcher.test.js
 python3 launcher/build.py
 python3 - <<'PY'
 import json,tarfile,subprocess,io,pathlib
-p=pathlib.Path('com.local.epicplus.tv.lab_0.1.15_all.ipk')
+p=pathlib.Path('com.local.epicplus.tv.lab_0.1.16_all.ipk')
 with tarfile.open(fileobj=io.BytesIO(subprocess.check_output(['ar','p',str(p),'data.tar.gz'])),mode='r:gz') as f:
     prefix='usr/palm/applications/com.local.epicplus.tv.lab/'
     info=json.load(f.extractfile(prefix+'appinfo.json'))
-    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.15'
+    assert info['id']=='com.local.epicplus.tv.lab' and info['version']=='0.1.16'
     assert b"browser='com.local.khronlive.lab'" in f.extractfile(prefix+'app.js').read()
     for name in ('icon.png','largeIcon.png'):
         assert f.extractfile(prefix+name).read()==pathlib.Path('launcher',name).read_bytes()

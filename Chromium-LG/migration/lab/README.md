@@ -1,3 +1,7 @@
+# Epic Live LAB 0.1.16 — candidato de compatibilidad multimedia
+
+Motor objetivo WebOS-Chromium 1.1.39, TV Tools 3.9.20 y lanzador 0.1.16. Diagnóstico de vídeo activo, detalles HLS de solo lectura y menor trabajo de XHR en listas multimedia. [Auditoría y límites](AUDITORIA_0.1.16.md). La publicación está condicionada a CI y no certifica reproducción HEVC en webOS antiguo ni en la LG real.
+
 # Epic Live LAB 0.1.15 · revisión de integración
 
 WebOS-Chromium 1.1.38, Chromium 151.0.7922.108 y Epic Live Tools 3.9.19.

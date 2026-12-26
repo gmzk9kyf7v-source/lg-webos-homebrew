@@ -9,8 +9,8 @@ import recovery_delta
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 LAB='com.local.khronlive.lab'
-VERSION='0.1.15'
-SHA='4bb9dd9088d05ed9eee22ebe51a2ee01b7ff4df1b3b48692026b484403031b29'
+VERSION='0.1.16'
+SHA='8f88f62812f9b6793bdc79c212d65fbb89d7c3cfe21489b1f222287c36510e87'
 def change(s,old,new):
     assert s.count(old)==1, f'Unexpected stable baseline: {old[:120]} ({s.count(old)})'
     return s.replace(old,new,1)
@@ -145,21 +145,21 @@ fi
     t=change(t,'function attempt(ticket,sender=popup){','function attempt(ticket,sender=popup,diagnoseOnly=false){')
     t=change(t,'{type:"khronlive-vod-cors",ticket},sender','{type:"khronlive-vod-cors",ticket,diagnoseOnly},sender')
     anchor='// Background probes: no frame quality, buffer, source, CORS or network reads.'
-    t=change(t,anchor,(HERE/'vod-diagnostic-fragment.js').read_text()+anchor)
+    t=change(t,anchor,(HERE/'vod-diagnostic-fragment.js').read_text()+(HERE/'media-diagnostic-test-fragment.js').read_text()+anchor)
     vt.write_text(t)
     shutil.copyfile(HERE/'vod-long.js',dest/'tests/vod-long.js')
     shutil.copyfile(HERE/'vod-diagnostic.js',dest/'tests/vod-diagnostic.js')
     auto=dest/'tests/auto-vod-140.js';anchor='  // The next film in the same element can be recovered independently.'
     auto.write_text(recovery_delta.test_env(change(auto.read_text(),anchor,(HERE/'long-auto-fragment.js').read_text()+(HERE/'recovery-fragment.js').read_text()+anchor)))
     manifest=ext/'manifest.json';m=json.loads(manifest.read_text())
-    m['version']='3.9.19';m['background']['service_worker']='worker-lab-0115.js'
+    m['version']='3.9.20';m['background']['service_worker']='worker-lab-0116.js'
     manifest.write_text(json.dumps(m,indent=2,ensure_ascii=True)+'\n')
     # 0081 recognizes the exact path home.html. Keep the older link usable.
     shutil.copyfile(HERE/'lab-home.html',ext/'home.html')
     alt={**m,
          'optional_permissions':['topSites','favicon','search']}
     (dest/'overlay/bin/lab-newtab.json').write_text(json.dumps(alt,indent=2,ensure_ascii=True)+'\n')
-    (ext/'worker-lab-0115.js').write_text('"use strict";\nimportScripts("bg.js");\n')
+    (ext/'worker-lab-0116.js').write_text('"use strict";\nimportScripts("bg.js");\n')
     for name in ('maintenance-lab.js','trust-lab.js','mutation-lab.js','lab-health-ui.js','lab-config.js','home-policy.js','home-worker.js','lab-home.html','lab-home.css','lab-home.js'):
         shutil.copyfile(HERE/name,ext/name)
     options=ext/'options.html';s=options.read_text()
@@ -173,7 +173,7 @@ fi
     # Only update the exact version assertion; the historic tests keep all
     # behavioral assertions and no relaxation of the playback coverage.
     test=dest/'tests/refinement-150.py'
-    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.19'")
+    st=change(test.read_text(),"m['version']=='3.9.5'","m['version']=='3.9.20'")
     # Test extraction anchor changes only; guard body/behavior assertions stay.
     st=change(st,'if ! grep -q \'guard=off\'','if [ \\"$LAB_GUARD\\" != off ]')
     test.write_text(st)
@@ -192,20 +192,20 @@ fi
         ("NEW='com.local.khronlive'",f"NEW='{LAB}'"),
         ("VERSION='1.5.5'",f"VERSION='{VERSION}'"),
         ("SHA='613dced7405d2719acff841bb31634a1786f222d021b51f77d2fb085089b66a7'",f"SHA='{SHA}'"),
-        ("assert digest(a.original.read_bytes())==SHA", "assert a.original.stat().st_size==118272872 and digest(a.original.read_bytes())==SHA"),
+        ("assert digest(a.original.read_bytes())==SHA", "assert a.original.stat().st_size==118280444 and digest(a.original.read_bytes())==SHA"),
         ("title='Epic Live'", "title='Epic Live LAB'"),
         ("iconColor='#1764D9'", "iconColor='#000000'"),
         ("appinfo['title']=='Epic Live'", "appinfo['title']=='Epic Live LAB'"),
-        ("Version: 1.1.26", "Version: 1.1.38"),
-        ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.38'"),
-        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'bin/lab-newtab.json',APP+'ext/tvtools/home.html',APP+'ext/tvtools/worker-lab-0115.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/trust-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
+        ("Version: 1.1.26", "Version: 1.1.39"),
+        ("upstreamVersion='1.1.26'", "upstreamVersion='1.1.39'"),
+        ("{APP+'browser/locales/es.pak'}", "{APP+'browser/locales/es.pak',APP+'bin/lab-options.sh',APP+'bin/lab-newtab.json',APP+'ext/tvtools/home.html',APP+'ext/tvtools/worker-lab-0116.js',APP+'ext/tvtools/maintenance-lab.js',APP+'ext/tvtools/trust-lab.js',APP+'ext/tvtools/mutation-lab.js',APP+'ext/tvtools/lab-health-ui.js',APP+'ext/tvtools/lab-config.js',APP+'ext/tvtools/home-policy.js',APP+'ext/tvtools/home-worker.js',APP+'ext/tvtools/lab-home.html',APP+'ext/tvtools/lab-home.css',APP+'ext/tvtools/lab-home.js'}"),
         ("b=s.encode()\n        return m,b","assert 'Package: '+NEW+'\\n' in s and 'Version: '+VERSION+'\\n' in s and 'Architecture: arm\\n' in s,s\n            b=s.encode()\n        return m,b"),
     ]:
         if old=="title='Epic Live'":
             assert s.count(old)==2;s=s.replace(old,new)
         else:s=change(s,old,new)
     # Discard unused upstream extension files, not its native browser files.
-    # This prevents 1.1.38's original worker/home scripts from coexisting
+    # This prevents 1.1.39's original worker/home scripts from coexisting
     # with our complete, audited extension overlay. Preserve its directories.
     s=change(s,'            m,b=transform(m,b)\n            if b is not None:', '            m,b=transform(m,b)\n            if m is None:continue\n            if b is not None:')
     s=change(s,'        if b is not None:\n            if m.name==APP+', '''        if b is not None:
@@ -235,6 +235,7 @@ fi
     s=change(s,'const leftForBrowser=pending||acceptedHandoff;\n  acceptedHandoff=false;', 'const leftForBrowser=pending||acceptedHandoff||launchTried;\n  acceptedHandoff=false;launchTried=false;')
     s=change(s,'if(document.hidden){\n  clearTimeout(minute);','if(document.hidden){\n  if(returning)return; // duplicate hidden events cannot rearm startup\n  clearTimeout(minute);')
     s=change(s,'acceptedHandoff=false;needsStart=true;foreground();','acceptedHandoff=false;launchTried=false;needsStart=true;foreground();')
+    s=change(s,'Para comprobar el vídeo y la memoria, abre Epic Live Tools dentro del navegador.','Si hay pantalla negra, abre Epic Live Tools y selecciona Comprobar vídeo ahora. Si aparece Diagnosticar HLS, úsalo sin reintentar. No es necesario detener la película.')
     js.write_text(s)
     html=la/'index.html';s=html.read_text().replace('Epic+ TV (web)','Epic+ TV LAB').replace('Epic+ TV</','Epic+ TV LAB</').replace('<span>0.6.4</span>','<span>'+VERSION+'</span>');html.write_text(s)
     test=la/'launcher.test.js';s=test.read_text()

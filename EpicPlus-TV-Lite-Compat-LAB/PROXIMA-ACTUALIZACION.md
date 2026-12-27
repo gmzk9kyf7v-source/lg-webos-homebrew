@@ -31,5 +31,15 @@ Pendientes solicitados el 27 de diciembre de 2026 tras publicar 0.0.6. Versión 
 - Usar preferentemente outline/estilo CSS de foco sin alterar dimensiones, proporciones ni paso de filas virtualizadas, sin clonar tarjetas, sombreado costoso, animaciones continuas o sondeos. Mantener el marco visible en los límites del carril sin recortarlo ni tapar la imagen.
 - Conservar el estilo nativo cuando sea adecuado y no modificar controles del reproductor, diálogos ni entradas de texto. Probar movimiento horizontal/vertical, repetición mantenida, vuelta desde detalles, rueda/puntero, OK, escalado y distintos tamaños de viewport. Validar con mando físico LG.
 
+## 5. Adaptación integral de tarjetas y contenido, sección por sección
+- Ampliar de forma proporcional a la ventana toda la interfaz de catálogo, no limitarse al Top 10 ni a las filas estándar ya ampliadas en 0.0.6. Revisar individualmente cada opción de la barra inferior y sus subsecciones.
+- Inicio: eventos y partidos, canales destacados, recomendaciones, Top 10, películas, series y demás filas. Conservar vídeo de portada, acciones y jerarquía.
+- Pelis: todas las filas y listados de películas y series, incluidos Seguir viendo, novedades, categorías, resultados y otros carriles. Mantener proporción vertical original de cada tipo de carátula, números del ranking secundarios y textos legibles.
+- Canales: aumentar tarjetas y logotipos en todos los países, categorías y listados, no sólo canales destacados. Mantener proporción horizontal y logos sin deformación ni recorte.
+- En vivo: aumentar tarjetas de encuentros, eventos, agendas y demás elementos de selección, con horas y textos legibles, preservando controles y área del reproductor.
+- Buscar: adaptar resultados de canales, películas, series y eventos cuando existan; Perfil: revisar legibilidad, foco y tamaño de botones, sin ampliar indiscriminadamente formularios.
+- Ajustar anchuras, alturas, separaciones y número de elementos visibles al viewport; conservar desplazamiento vertical/horizontal y marco de foco. Evitar zoom global y deformación, mantener la imagen original y el rendimiento. Adaptar de manera específica las filas virtualizadas sólo tras comprobar que su paso, espacios y cálculo del catálogo siguen coherentes; si no se puede garantizar, mantener la geometría y documentar el caso.
+- Validar cada sección y sus estados de navegación con mando y puntero, incluida la última tarjeta alcanzable, detalle y retorno, y distintas dimensiones disponibles (720p, 1080p y 4K si el motor lo expone). No forzar resolución, calidad, fuente, velocidad, códec o búfer del vídeo. Comparar CPU, trabajo gráfico y comportamiento frente a 0.0.6 antes de publicar.
+
 ## Criterios antes de publicar
 Comparar contra 0.0.6, comprobar geometría y legibilidad, foco y eventos, ausencia de errores, consumo de CPU/memoria propio y reproducción continua con contenido sintético; validar mando físico y estabilidad en LG cuando sea posible. Mantener 0.0.5 y 0.0.6 como respaldo. No publicar automáticamente por este documento.

@@ -25,5 +25,11 @@ Pendientes solicitados el 27 de diciembre de 2026 tras publicar 0.0.6. Versión 
 - Una segunda pulsación independiente dentro de una ventana breve (propuesta: 3 segundos, a validar) permite cerrar normalmente. Ignorar la repetición automática de una tecla mantenida. Si transcurre el plazo o el usuario continúa navegando, cancelar la confirmación. Mantener el mecanismo nativo de salida cuando sea necesario.
 - Investigar el orden de eventos entregados por webOS y el servicio propio, tanto en modo navegador como pantalla completa; no provocar un relanzamiento. Verificar en laboratorio y en LG real que una pulsación no interrumpe el vídeo ni pierde la sesión, y que dos pulsaciones voluntarias permiten salir correctamente. No añadir sondeo permanente ni cambiar el reproductor.
 
+## 4. Indicador visual de foco en las carátulas
+- Al navegar con la cruceta, marcar la carátula que tiene el foco con un marco rectangular exterior claramente visible, de alto contraste (color y grosor a validar en TV).
+- Trasladar el marco con el foco real al moverse entre tarjetas, filas y secciones; mantener la tarjeta enfocada dentro de la zona visible y permitir OK sobre ese mismo elemento. Evitar confundir el foco con la carátula que se está reproduciendo o con el puntero.
+- Usar preferentemente outline/estilo CSS de foco sin alterar dimensiones, proporciones ni paso de filas virtualizadas, sin clonar tarjetas, sombreado costoso, animaciones continuas o sondeos. Mantener el marco visible en los límites del carril sin recortarlo ni tapar la imagen.
+- Conservar el estilo nativo cuando sea adecuado y no modificar controles del reproductor, diálogos ni entradas de texto. Probar movimiento horizontal/vertical, repetición mantenida, vuelta desde detalles, rueda/puntero, OK, escalado y distintos tamaños de viewport. Validar con mando físico LG.
+
 ## Criterios antes de publicar
 Comparar contra 0.0.6, comprobar geometría y legibilidad, foco y eventos, ausencia de errores, consumo de CPU/memoria propio y reproducción continua con contenido sintético; validar mando físico y estabilidad en LG cuando sea posible. Mantener 0.0.5 y 0.0.6 como respaldo. No publicar automáticamente por este documento.

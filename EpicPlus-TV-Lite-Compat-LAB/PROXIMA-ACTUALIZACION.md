@@ -115,3 +115,8 @@ Los cinco bloques anteriores se han incorporado a la versión experimental 0.0.7
 - Incorporadas correcciones de arranque, tamaño de Canales, botones, encuadre por resolución/modelo y ajuste manual desde diagnóstico, optimización de barridos y diagnóstico multimedia pasivo. Ver [informe 0.0.8](0.0.8/README.md).
 - Validación final de laboratorio: 16 suites de regresión, 12 dirigidas (fullscreen nativo en motor moderno), reproducción sintética HD/FHD 120 s por resolución. Pendiente prueba supervisada en televisor físico y verificación de eventual pérdida de imagen. No modificación de parámetros de reproducción, ni cambio de motor.
 - 0.0.7 se conserva como alternativa. No se afirma que la incidencia haya desaparecido.
+
+
+## Estado de 0.0.9 — 27/12/2026
+
+Implementadas las optimizaciones propias de geometría, pausa/reanudación de observadores, navegación y recursos adaptativos; diagnóstico de fotogramas más preciso y pintura diferida sólo en carátulas estáticas de motores nativos compatibles. Conservados el reproductor, el encuadre y los perfiles visuales de 0.0.8. No se aplica carga diferida forzada de imágenes, cambios en el búfer, calidad, motor o reinicios automáticos. Véanse [README](0.0.9/README.md) y pruebas de laboratorio. Pendiente validación con LG físico.

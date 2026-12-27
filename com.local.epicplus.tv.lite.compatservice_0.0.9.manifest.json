@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.9",
+  "type": "web",
+  "title": "Epic+ TV Lite · Compat Service Lab",
+  "shortDescription": "Experimental: recursos adaptativos, navegación optimizada y diagnóstico multimedia. Prueba supervisada.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.9/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-Lite-Compat-LAB/0.0.9",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.9_all.ipk",
+  "ipkHash": {
+    "sha256": "7a237f56004fe5e0574c18082023332c7848a7e191f2ff606453eefd9ca38ef1"
+  },
+  "ipkSize": 92270
+}

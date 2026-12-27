@@ -1,0 +1,3 @@
+{"version":"007","delta":[20,20,6000,20],"geometry":true,"scriptMs":39.486,"layoutMs":17.525}
+{"version":"009","delta":[19,0,20,0],"geometry":true,"scriptMs":7.82,"layoutMs":18.8}
+PASS fewer full scans and ratio reads; same verified dimensions and selector lifecycle

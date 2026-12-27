@@ -1,0 +1,28 @@
+PASS normal reopening starts once without diagnostic
+PASS normal reopening only fixed profile and nonce
+PASS old-recent no JS exceptions
+PASS small TV starts once without diagnostic
+PASS small TV only fixed profile and nonce
+PASS fresh no JS exceptions
+PASS unknown model fallback starts once without diagnostic
+PASS unknown model fallback only fixed profile and nonce
+PASS unknown no JS exceptions
+PASS API timeout fallback starts once without diagnostic
+PASS API timeout fallback only fixed profile and nonce
+PASS api-timeout no JS exceptions
+PASS record expired starts once without diagnostic
+PASS record expired only fixed profile and nonce
+PASS old-record no JS exceptions
+PASS one interrupted start starts once without diagnostic
+PASS one interrupted start only fixed profile and nonce
+PASS recent-one no JS exceptions
+PASS two recent starts protection blocks unattended loop
+PASS two recent starts explicit retry once
+PASS repeated no JS exceptions
+PASS confirmed local close starts once without diagnostic
+PASS confirmed local close only fixed profile and nonce
+PASS closed-local no JS exceptions
+PASS storage unavailable protection blocks unattended loop
+PASS storage unavailable explicit retry once
+PASS storage-unavailable no JS exceptions
+TOTAL 27 PASS 0 FAIL

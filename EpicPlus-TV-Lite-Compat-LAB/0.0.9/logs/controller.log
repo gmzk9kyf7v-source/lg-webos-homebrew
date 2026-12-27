@@ -1,0 +1,30 @@
+PASS wrong sender denied before any activity or connection
+PASS malformed token denied
+PASS caller cannot provide source or other parameters
+PASS ack only after activity and early injection ready
+PASS single owned session, duplicate refused
+PASS foreign child-frame navigation does not close main session
+PASS same-origin main navigation keeps session alive
+PASS wrong token cannot close session
+PASS foreign app cannot close owned session
+PASS foreign top-level navigation releases session and activity
+PASS cleanup idempotent
+PASS socket closure releases activity
+PASS activity refusal prevents debugger attach
+PASS attach failure completes activity and rejects launch
+PASS activity timeout responds and releases state
+PASS late activity result is completed once
+PASS stop during preparation returns cancelled and releases activity
+PASS late attach result is closed without reopening state
+PASS watchdog health check failure closes session and activity
+PASS invalid profile rejected
+PASS finite enumerated profile only appended to fixed source
+PASS stop remains nonce only
+PASS invalid resource data rejected
+PASS invalid resource data rejected
+PASS invalid resource data rejected
+PASS invalid resource data rejected
+PASS only fixed profile and resource enum embedded
+PASS stop denies extra resource field
+PASS matching owner stop succeeds
+TOTAL 29 PASS 0 FAIL

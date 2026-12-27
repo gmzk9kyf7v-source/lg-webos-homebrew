@@ -1,0 +1,18 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.9",
+  "vendor": "Epic TV (proyecto personal)",
+  "type": "web",
+  "main": "index.html",
+  "title": "Epic+ TV Lite · Compat Service Lab",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#161616",
+  "resolution": "1920x1080",
+  "trustLevel": "default",
+  "inspectable": true,
+  "requiredACG": [],
+  "appDescription": "Experimental: arranque, interfaz adaptable y diagnóstico.",
+  "v8ExtraFlags": "--harmony-nullish --harmony-optional-chaining",
+  "disableBackHistoryAPI": true
+}

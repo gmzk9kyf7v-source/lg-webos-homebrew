@@ -8,7 +8,7 @@ Settings → Add repository, o actualiza el repositorio ya configurado:
 
 https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
 
-- **[Epic+ TV Lite · Compat Service Lab 0.0.2](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.2_all.ipk)** — prototipo autónomo de 45 756 bytes, con servicio local, mejoras de sesión e icono publicado por la web. No validado en hardware LG; [resultados y límites](EpicPlus-TV-Lite-Compat-LAB/0.0.2/).
+- **[Epic+ TV Lite · Compat Service Lab 0.0.3](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.3_all.ipk)** — prototipo autónomo de 53 244 bytes, arranque automático, diagnóstico conservado e icono facilitado por el usuario. No validado en hardware LG; [resultados y límites](EpicPlus-TV-Lite-Compat-LAB/0.0.3/).
 - **[Epic+ TV Lite 0.1.1](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite_0.1.1_all.ipk)** — experimental, acceso directo con el motor web de LG. No requiere instalar Epic Live LAB; no se ha validado aún en hardware LG. [Código y pruebas](EpicPlus-TV-Lite/).
 - **[Epic Live LAB 0.1.16](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/tag/epic-lab-v0.1.16)** — navegador negro, Chromium 1.1.39 y diagnóstico multimedia experimental. Actualiza sin desinstalar.
 - **[Epic+ TV LAB 0.1.16](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/tag/epic-lab-v0.1.16)** — lanzador negro, actualización independiente sin desinstalar.

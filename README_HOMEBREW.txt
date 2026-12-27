@@ -3,7 +3,7 @@ URL del catálogo para Settings > Add Repository:
 https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
 
 Aplicaciones activas:
-- Epic+ TV Lite · Compat Service Lab 0.0.2 (prototipo independiente, 45 756 bytes, mejoras de sesión e icono de Epic+TV; no validado en TV).
+- Epic+ TV Lite · Compat Service Lab 0.0.3 (prototipo independiente, 53 244 bytes, arranque automático, diagnóstico conservado y nuevo icono; no validado en TV).
 - Epic+ TV Lite 0.1.1 (motor de LG, experimental).
 - Epic Live LAB 0.1.16 (navegador).
 - Epic+ TV LAB 0.1.16 (lanzador).

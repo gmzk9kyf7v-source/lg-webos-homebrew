@@ -1,0 +1,20 @@
+# Evaluación de TiviBro para Epic TV Lite (27/12/2026)
+
+Fuentes revisadas: proyecto MIT [TiviBro](https://github.com/ohmybahgosh/TiviBro), [COMPATIBILITY.md](https://github.com/ohmybahgosh/TiviBro/blob/main/docs/COMPATIBILITY.md), [ARCHITECTURE.md](https://github.com/ohmybahgosh/TiviBro/blob/main/docs/ARCHITECTURE.md), [player.js](https://github.com/ohmybahgosh/TiviBro/blob/main/app/js/player.js), [relieve.js](https://github.com/ohmybahgosh/TiviBro/blob/main/service/relieve.js), y [soporte LG](https://www.lg.com/us/support/help-library/lg-tv-troubleshooting-low-memory-notifications-and-apps-not-working--20153165912773).
+
+TiviBro dispone de la aplicación y del reproductor: puede controlar desde su código la vida del motor, la memoria de vídeo y la reconexión. Epic Lite ejecuta una web remota que crea y gestiona su propio reproductor. No es seguro destruir su motor, manipular sus streams, descargar otro HLS ni sustituir sus opciones de autenticación. La existencia de los mecanismos de TiviBro no demuestra que la causa del reinicio de la LG sea memoria, aunque LG documenta que una página que supera recursos puede ocasionar reinicios/cierres.
+
+## Aprovechamiento sin incorporar un segundo motor
+- Carga de UI: mantener adaptaciones condicionales y por eventos; no recalcular tamaños por texto/temporizadores; cachear resultado de estilos e invalidar sólo cambios pertinentes; referencias débiles y limpieza por ciclo de vida. La 0.0.5 implementa este enfoque propio.
+- Vídeo: mantener el camino elegido por la web y motor/décoder disponibles. Evitar aplicar filtros o transformaciones adicionales al vídeo. La 0.0.5 no cambia el elemento de vídeo, su fuente, resolución, audio, velocidad ni las políticas del navegador.
+- Mando: contexto de foco/remote y separación de controles, observación en fase de captura. La 0.0.5 evita que el foco de una previsualización bloquee el catálogo y respeta cancelación explícita de la página.
+- Estabilidad: registro de vida de documento local y limitado, protección frente a reinicio/reentrada reciente (12 minutos desde inicio; si almacenamiento no funciona, confirmación manual), cierre de la sesión de inspector si se pierde su propio target. No reinicia TV ni página. La 0.0.5 elimina suscripción a eventos Network del inspector, conserva UA y script temprano en pruebas. La detección no es prueba de causa de reinicio.
+
+## Reservado, no aplicado a ciegas
+- TiviBro dispone de perfiles de búfer, recorte de vídeo antiguo y límite adaptativo por bitrate/recursos; no limitar el búfer de Epic sin control autorizado sobre su reproductor y una prueba comparativa real. Hay una diferencia entre reducir bytes del búfer y reducir calidad, pero un búfer demasiado corto puede generar interrupciones.
+- El watchdog de TiviBro gestiona su motor e impone espera entre reconexiones; en Epic sólo observar progresión de vídeo, no reabrir página por temporizador ni crear dos reproductores simultáneos. Antes de plantear recuperación, medir si el vídeo se detiene o se reinicia todo el SO.
+- El módulo `service/relieve.js` de TiviBro fuerza GC en su proceso Node después de trabajo de gran volumen, de manera limitada y en baja memoria. Nuestro servicio no analiza listas de canales ni retransmite vídeo. Su montón Node y la memoria del navegador/decodificador son diferentes. Forzar GC sin medir puede añadir pausas y no arreglar el vídeo. Priorizar observación de RSS y limpieza de referencias propias, no forzar GC del sitio.
+- TiviBro virtualiza sus listas y descarga/trata las guías en segundo plano. No trasladar sin más al DOM de una web ajena: eliminar tarjetas, cambiar orden o reescribir HTML puede romper el catálogo. En una interfaz propia podría ser muy útil.
+- TiviBro declara compatibilidad desde webOS 4.x con código propio ES2015 y helper ES5. Epic remoto necesita sintaxis reciente; no es equivalente sumarle polyfills de APIs. Migración a 4.x requiere investigación separada.
+
+No se copian ficheros de TiviBro ni su UI. Las ideas se adaptan al proyecto propio. La validación en escritorio no cubre la memoria real del equipo, el decodificador LG ni la sesión del proveedor.

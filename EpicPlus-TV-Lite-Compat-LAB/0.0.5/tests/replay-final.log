@@ -1,0 +1,5 @@
+CAPTURED_PAGE {"title":"EPIC+ TV","layout":true,"diag":"TV 0.0.5 · CSS reparadas 1 · proporciones 0 · selectores JS 0","before":0}
+COMPAT_ACTUAL_STYLES {"width":240,"height":120,"ratio":2,"selector":"number","diag":"TV 0.0.5 · CSS reparadas 1 · proporciones 1 · selectores JS 1"}
+NETWORK_CATEGORIES {"Document:portal:GET":1,"XHR:same-origin-other:GET":18,"Script:same-origin-other:GET":1,"Image:other:GET":1,"Script:other:GET":1,"XHR:other:GET":1}
+EXCEPTIONS []
+PASS captured style ratio and JS selector, all non-document traffic blocked

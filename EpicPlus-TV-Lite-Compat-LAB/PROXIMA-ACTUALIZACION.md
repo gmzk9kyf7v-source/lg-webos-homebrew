@@ -18,5 +18,12 @@ Pendientes solicitados el 27 de diciembre de 2026 tras publicar 0.0.6. Versión 
 - Evaluar las filas virtualizadas por separado: no modificar su paso fijo sin garantizar el cálculo de las ventanas y el desplazamiento del catálogo. Preservar el reproductor y sus controles a pantalla completa.
 - No alterar resolución, bitrate, códec, fuente, búfer, calidad de imagen o funcionamiento de reproducción.
 
+## 3. Botón Atrás: navegación contextual y confirmación de salida
+- Incidencia en LG comunicada tras 0.0.6: al pulsar Atrás del mando, aparece el inicio/lanzador de la aplicación para volver a abrir la web. Evitar la salida o reentrada involuntaria.
+- Priorizar navegación interna: cerrar primero diagnóstico, diálogo o reproductor cuando corresponda, y retroceder dentro de la web si existe una vista anterior. No interceptar indebidamente los controles de reproducción.
+- Sólo cuando corresponda salir de la aplicación (por ejemplo, en la vista raíz), la primera pulsación muestra un aviso discreto: «Pulsa Atrás de nuevo para salir». No salir, recargar la web ni reiniciar el lanzador.
+- Una segunda pulsación independiente dentro de una ventana breve (propuesta: 3 segundos, a validar) permite cerrar normalmente. Ignorar la repetición automática de una tecla mantenida. Si transcurre el plazo o el usuario continúa navegando, cancelar la confirmación. Mantener el mecanismo nativo de salida cuando sea necesario.
+- Investigar el orden de eventos entregados por webOS y el servicio propio, tanto en modo navegador como pantalla completa; no provocar un relanzamiento. Verificar en laboratorio y en LG real que una pulsación no interrumpe el vídeo ni pierde la sesión, y que dos pulsaciones voluntarias permiten salir correctamente. No añadir sondeo permanente ni cambiar el reproductor.
+
 ## Criterios antes de publicar
 Comparar contra 0.0.6, comprobar geometría y legibilidad, foco y eventos, ausencia de errores, consumo de CPU/memoria propio y reproducción continua con contenido sintético; validar mando físico y estabilidad en LG cuando sea posible. Mantener 0.0.5 y 0.0.6 como respaldo. No publicar automáticamente por este documento.

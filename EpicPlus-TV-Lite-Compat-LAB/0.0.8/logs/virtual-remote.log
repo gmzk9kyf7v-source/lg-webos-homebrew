@@ -1,0 +1,3 @@
+AFTER 30 {"index":30,"outline":true,"scroll":3008.183349609375,"visible":1047,"nodes":26,"updates":106,"opened":[],"zoom":1.833}
+END {"index":499,"outline":true,"scroll":63962.359375,"visible":1047,"nodes":16,"updates":111,"opened":[30],"zoom":1.833}
+PASS 30 direction steps across virtual windows, 500th card and exact OK

@@ -1,0 +1,12 @@
+PASS profile-video
+PASS launch-reopen
+PASS mutations-compare
+PASS all-sections
+PASS capture-sections
+PASS virtual-remote
+PASS input-compare
+PASS input-lifecycle
+PASS switching
+SKIP native-fullscreen Chromium79 headless (PASS native-fullscreen-modern)
+PASS playback-mode
+PASS theme-replay

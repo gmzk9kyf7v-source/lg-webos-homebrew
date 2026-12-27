@@ -1,0 +1,141 @@
+--- tv006/stage/service/early-script.js	2026-12-27 14:13:37.468362440 +0100
++++ tv006r2/stage/service/early-script.js	2026-12-27 14:24:48.901221256 +0100
+@@ -207,22 +207,50 @@
+   }
+   var styles=new WeakMap(),sized=new Map(),resized=new Set(),resizeObs=null,pending=false,styleDirty=true,relDirty=true,ratioDirty=true,changeObs=null,scheduled=0;
+   // Playback is an observational state, not permission to change the site player.
+-  // Only a native fullscreen subtree makes outside catalogue geometry safe to defer.
+-  // CSS fullscreen / preview: keep compatibility active, with cheaper incremental work.
+-  var mode='inicio',ready=false,scope=null,deferredLayout=false,mediaActive=null;
++  // Native fullscreen or a positively verified opaque player overlay may defer
++  // selected catalogue geometry. Preview / unknown layouts preserve active compatibility.
++  var mode='inicio',ready=false,scope=null,scopeKind='no',deferredLayout=false,mediaActive=null,scopeWatch=null,scopeSize=null,scopeTimer=0;
++  var catalogue='#vista-inicio,#vista-vivo,#vista-canales,#vista-pelis,#vista-grabado';
++  // This known player container is used only if geometry and opaque fixed coverage
++  // are actually present. Never infer fullscreen from UA, a CSS class alone or autoplay.
++  function cssScope(v){
++    if(cap.ratio||!changeObs||!active(v)||!matches(d.documentElement,'html.grande'))return null;
++    var n=closest(v,'#caja:not([hidden])');if(!n||!n.isConnected)return null;
++    try{var s=getComputedStyle(n),r=n.getBoundingClientRect(),vw=d.documentElement.clientWidth||innerWidth,vh=d.documentElement.clientHeight||innerHeight;
++      if(s.position!=='fixed'||s.display==='none'||s.visibility!=='visible'||s.opacity!=='1'||s.backgroundColor!=='rgb(0, 0, 0)'||r.left>1||r.top>1||r.right<vw-1||r.bottom<vh-1)return null;
++      var pts=[[1,1],[vw-2,1],[1,vh-2],[vw-2,vh-2],[vw/2,vh/2]];
++      for(var i=0;i<pts.length;i++){var e=d.elementFromPoint(pts[i][0],pts[i][1]);if(!e||!n.contains(e))return null;}return n;
++    }catch(e){return null;}
++  }
++  function observeScope(n,kind){
++    if(scopeWatch){scopeWatch.disconnect();scopeWatch=null;}if(scopeSize){scopeSize.disconnect();scopeSize=null;}
++    if(n&&kind==='CSS'&&typeof MutationObserver==='function'){
++      scopeWatch=new MutationObserver(function(){syncMode();});
++      if(typeof ResizeObserver==='function'){scopeSize=new ResizeObserver(function(){syncMode();});scopeSize.observe(n);}
++      for(var p=n;p&&p.nodeType===1;p=p.parentElement)scopeWatch.observe(p,{attributes:true,attributeFilter:['style','class','hidden','id']});
++    }
++  }
+   function active(v){return v&&v.tagName==='VIDEO'&&v.isConnected&&!v.paused&&!v.ended&&v.videoWidth>0;}
+   function findActive(root){if(active(root))return root;var vs=root.getElementsByTagName?root.getElementsByTagName('video'):[];for(var i=0;i<vs.length&&i<30;i++)if(active(vs[i]))return vs[i];return null;}
+-  function syncMode(hint){if(dead||paused)return;
++  function syncMode(hint,noRetry){if(dead||paused)return;
+     var root=d.fullscreenElement||d.webkitFullscreenElement||null;
+     if(root&&!root.isConnected)root=null;
+     var v=root?findActive(root):active(hint)?hint:active(mediaActive)?mediaActive:findActive(d);
+-    var next=v&&root&&root!==d.documentElement&&root!==d.body?root:null;
++    var next=v&&root&&root!==d.documentElement&&root!==d.body?root:null,kind=next?'nativa':'no';
++    if(!root&&!next&&v){next=cssScope(v);if(next)kind='CSS';
++      // Body scrollbar and fullscreen overlay geometry can settle a frame later.
++      // One bounded retry per actual transition, never a polling loop.
++      if(!next&&!noRetry&&!scopeTimer&&!cap.ratio&&closest(v,'#caja:not([hidden])')&&matches(d.documentElement,'html.grande'))scopeTimer=setTimeout(function(){scopeTimer=0;syncMode(null,true);},180);
++    }
++    if(next&&scopeTimer){clearTimeout(scopeTimer);scopeTimer=0;}
+     var name=!ready?'inicio':v?'reproducción':'navegación';
+-    if(mode!==name||scope!==next)bump('modeSwitches');
+-    if(scope&&scope!==next&&deferredLayout){deferredLayout=false;ratioDirty=true;queue();}
+-    mode=name;scope=next;mediaActive=changeObs?v:null; // no retained video if no mutation observer
++    if(mode!==name||scope!==next||scopeKind!==kind)bump('modeSwitches');
++    if(scope&&(scope!==next||scopeKind!==kind)&&deferredLayout){deferredLayout=false;ratioDirty=true;queue();}
++    if(scope!==next||scopeKind!==kind)observeScope(next,kind);
++    mode=name;scope=next;scopeKind=kind;mediaActive=changeObs?v:null; // no retained video if no mutation observer
+   }
+   function outside(n){return !!(scope&&n&&n!==scope&&!scope.contains(n)&&!(n.contains&&n.contains(scope)));}
++  function deferContext(t,n){return outside(t)&&outside(n)&&(scopeKind!=='CSS'||!!closest(t,catalogue)&&!closest(t,guarded)&&!elementMatchesOrHas(n,guarded));}
+   function deferTree(n,removed){
+     // No deferred node queue: only one dirty bit; remove detached references now.
+     deferredLayout=true;bump('deferred');
+@@ -252,8 +280,8 @@
+     changes.forEach(function(x){if(x[1]===null)x[0].style.removeProperty('--epic-tv-h');else x[0].style.setProperty('--epic-tv-h',x[1]+'px');});stat.ratios=sized.size;
+   }
+   function run(){pending=false;if(dead||paused||d.hidden)return;bump('layoutRuns');
+-    if(styleDirty){styleDirty=false;updateStyles();}
+-    if(relDirty){relDirty=false;if(!cap.has)updateRelations();}
++    if(styleDirty){styleDirty=false;updateStyles();if(mediaActive)syncMode();}
++    if(relDirty){relDirty=false;if(!cap.has)updateRelations();if(mediaActive)syncMode();}
+     if(ratioDirty||resized.size){var full=ratioDirty;ratioDirty=false;if(!cap.ratio)updateRatios(full);}
+   }
+   function queue(){if(pending||dead||paused||d.hidden)return;pending=true;scheduled=setTimeout(run,100);}
+@@ -270,7 +298,7 @@
+     return found||ratioDirty;
+   }
+   function changedOldClass(a){if(a.attributeName!=='class'||!a.oldValue)return false;return a.oldValue.split(/\s+/).some(function(c){return watchedClasses.has(c);});}
+-  function trackMutations(records){var hit=false,examined=0;if(visualFocus&&!visualFocus.isConnected)visualFocus=null;if(readingVideo&&!readingVideo.isConnected)resetSample();if(scope&&!scope.isConnected||mediaActive&&!mediaActive.isConnected)syncMode();
++  function trackMutations(records){var hit=false,examined=0;if(visualFocus&&!visualFocus.isConnected)visualFocus=null;if(readingVideo&&!readingVideo.isConnected)resetSample();if(scope&&!scope.isConnected||scopeKind==='CSS'&&(scope.hidden||!matches(d.documentElement,'html.grande'))||mediaActive&&!mediaActive.isConnected)syncMode();
+     // Text/timer/score updates do not alter our selector relations or ratio geometry.
+     // No closest('html') and no document-wide query on an unrelated text change.
+     for(var i=0;i<records.length;i++){var a=records[i],t=a.target;
+@@ -285,7 +313,10 @@
+         for(var l=0;l<2;l++)for(var j=0;j<lists[l].length;j++){var n=lists[l][j];if(n.nodeType!==1)continue;
+           if(elementMatchesOrHas(n,'style')){styleDirty=true;hit=true;}
+           if(elementMatchesOrHas(n,relationWatch)||closest(t,relSel)||closest(t,'.tapa')&&elementMatchesOrHas(n,'button')){relDirty=ratioDirty=true;hit=true;}
+-          else if(scope&&outside(t)&&outside(n)){
++          else if(scope&&deferContext(t,n)){
++            // Coverage is validated on entry, root/ancestor style mutations,
++            // resize and global style/relationship changes. No hit tests per card.
++            // CSS scope is limited to known catalogue branches, not dialogs.
+             // Only ratio-only tree changes are deferred; style/relations, input and
+             // all work inside the player stay live. Unknown/global changes stay safe.
+             if(!cap.ratio&&(elementMatchesOrHas(n,ratioSel)||sized.has(n)||l===1&&n.childElementCount))deferTree(n,l===1);
+@@ -295,16 +326,18 @@
+     }if(hit)queue();
+   }
+   if(!cap.ratio||!cap.is||!cap.has||!cap.dvh||!cap.inset){
+-    if(!cap.ratio&&typeof ResizeObserver==='function')resizeObs=new ResizeObserver(function(es){for(var i=0;i<es.length;i++){var n=es[i].target,old=sized.get(n);if(old&&outside(n)){deferredLayout=true;bump('deferred');continue;}if(old&&n.offsetWidth!==old.w&&resized.size<MAX)resized.add(n);}if(resized.size)queue();});
++    if(!cap.ratio&&typeof ResizeObserver==='function')resizeObs=new ResizeObserver(function(es){for(var i=0;i<es.length;i++){var n=es[i].target,old=sized.get(n);if(old&&outside(n)&&(scopeKind!=='CSS'||closest(n,catalogue)&&!closest(n,guarded))){deferredLayout=true;bump('deferred');continue;}if(old&&n.offsetWidth!==old.w&&resized.size<MAX)resized.add(n);}if(resized.size)queue();});
+     if(typeof MutationObserver==='function'){changeObs=new MutationObserver(trackMutations);changeObs.observe(d,{childList:true,subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden','id'],characterData:true});}
+     d.addEventListener('DOMContentLoaded',function(){styleDirty=relDirty=ratioDirty=true;clearTimeout(scheduled);run();});
+-    w.addEventListener('resize',function(){ratioDirty=relDirty=true;queue();});
++    w.addEventListener('resize',function(){syncMode();ratioDirty=relDirty=true;queue();});
+     d.addEventListener('visibilitychange',function(){if(d.hidden){clearTimeout(scheduled);pending=false;}else{syncMode();ratioDirty=relDirty=true;queue();}});queue();
+   }
+   d.addEventListener('DOMContentLoaded',function(){ready=true;syncMode();});
+   if(d.readyState!=='loading'){ready=true;syncMode();}
+   ['fullscreenchange','webkitfullscreenchange'].forEach(function(k){d.addEventListener(k,function(){syncMode();});});
+   ['playing','pause','ended','emptied','loadedmetadata'].forEach(function(k){d.addEventListener(k,function(e){if(e.target&&e.target.tagName==='VIDEO')syncMode(e.target);},true);});
++  d.addEventListener('load',function(e){if(scopeKind==='CSS'&&e.target&&e.target.tagName==='LINK')syncMode();},true);
++  ['transitionend','animationend'].forEach(function(k){d.addEventListener(k,function(e){if(scopeKind==='CSS'&&(e.target===scope||e.target.contains&&e.target.contains(scope)))syncMode();},true);});
+   // Observe trusted input in capture, before page listeners can stop propagation.
+   // Respect preventDefault, native actions and protected forms/players. Fallback only
+   // after dispatch when no native/site action was observed. Never synthesize authorization.
+@@ -455,7 +488,7 @@
+   d.addEventListener('visibilitychange',function(){resetSample();if(d.hidden){clearTimeout(journalTimer);writeJournal('oculto');}else if(!dead&&!paused){writeJournal('activo');heartbeat();}});
+   function journalSummary(){var dur=Math.max(0,Math.round((Date.now()-started)/1000));return 'Sesión actual '+dur+'s · registro '+(journalOK?'local':'no disponible')+' · anterior '+(previous?previous.state+' tras '+Math.round((previous.last-previous.start)/1000)+'s, errores vídeo '+previous.errors+', lotes ratio '+previous.work+', muestras '+previous.samples+', sin avance '+previous.stalls+', pico JS '+(previous.heap===null?'N/D':previous.heap+' MiB'):'sin datos')+' (no identifica causa de reinicio)';}
+   function sampleSummary(){return 'Observación pasiva: muestras '+samples+' · sin avance '+stalls+' · montón JS actual/pico '+(heapMiB===null?'N/D':heapMiB+'/'+heapPeak+' MiB')+' (no es RAM total ni memoria del decodificador)';}
+-  function snapshot(){if(!changeObs)syncMode();var imgs=all('img'),complete=0,broken=0,unloaded=0,vids=all('video'),v=null;
++  function snapshot(){syncMode(null,true);var imgs=all('img'),complete=0,broken=0,unloaded=0,vids=all('video'),v=null;
+     for(var i=0;i<imgs.length&&i<MAX;i++){if(imgs[i].complete&&imgs[i].naturalWidth>0)complete++;else if(imgs[i].complete&&imgs[i].getAttribute('src'))broken++;else unloaded++;}
+     for(var j=0;j<vids.length&&j<30;j++){var t=vids[j];if(!v||(!t.paused&&v.paused)||t.videoWidth>0&&!v.videoWidth)v=t;}
+     var media='sin elemento de vídeo';if(v){
+@@ -469,7 +502,7 @@
+       'CSS nativo: ratio '+cap.ratio+' · :is '+cap.is+' · :has '+cap.has+' · inset '+cap.inset+' · dvh '+cap.dvh,
+       'Mando: clic '+stat.nativeClicks+' · OK '+stat.ok+' · flechas '+stat.arrows+' · rueda '+stat.wheel+' · arrastre '+stat.drag,
+       'Entrada real: teclas '+stat.rawKeys+' · al soltar '+stat.rawRelease+' · OK '+stat.rawOK+' · ruedas '+stat.rawWheels+' · rueda nativa '+stat.nativeWheel+' · teclas nativas '+stat.nativeKeys,
+-      'Carga de adaptación: lotes '+stat.layoutRuns+' · ratios completos '+stat.fullRatios+' · lecturas '+stat.ratioReads+' · relaciones '+stat.relationRuns, 'Modo: '+mode+' · ámbito de pantalla completa '+(scope?'sí':'no')+' · cambios '+stat.modeSwitches+' · tareas diferidas '+stat.deferred+' · referencias liberadas '+stat.pruned, journalSummary(),sampleSummary(),
++      'Carga de adaptación: lotes '+stat.layoutRuns+' · ratios completos '+stat.fullRatios+' · lecturas '+stat.ratioReads+' · relaciones '+stat.relationRuns, 'Modo: '+mode+' · ámbito de pantalla completa '+(scope?'sí':'no')+' ('+scopeKind+') · cambios '+stat.modeSwitches+' · tareas diferidas '+stat.deferred+' · referencias liberadas '+stat.pruned, journalSummary(),sampleSummary(),
+       'Imágenes (máx 600): OK '+complete+' · error '+broken+' · pendientes '+unloaded+' · eventos error '+stat.imagesError,
+       'HTTP observado XHR/fetch: '+(Object.keys(stat.http).map(function(k){return k+':'+stat.http[k];}).join(' ')||'sin errores observados')+' · red '+stat.netErrors+' · JS '+stat.jsErrors,
+       'Multimedia: '+media,'Códecs: '+codecs+' · HLS.js '+hls,
+@@ -477,7 +510,7 @@
+       'Últimos eventos (sin URLs): '+(recent.join(' | ')||'—')];
+   }
+   Object.defineProperty(w,'__epicTV004',{value:Object.freeze({snapshot:snapshot})});
+-  w.addEventListener('pagehide',function(e){paused=true;clearTimeout(scheduled);pending=false;clearInput();resized.clear();clearTimeout(journalTimer);resetSample();writeJournal('pagehide');if(!e.persisted){dead=true;scope=null;mediaActive=null;if(changeObs)changeObs.disconnect();if(resizeObs)resizeObs.disconnect();sized.clear();}});
++  w.addEventListener('pagehide',function(e){paused=true;clearTimeout(scopeTimer);scopeTimer=0;observeScope(null,'no');if(scopeKind==='CSS')scopeKind='suspendido';clearTimeout(scheduled);pending=false;clearInput();resized.clear();clearTimeout(journalTimer);resetSample();writeJournal('pagehide');if(!e.persisted){dead=true;scope=null;mediaActive=null;if(scopeWatch)scopeWatch.disconnect();if(scopeSize)scopeSize.disconnect();if(changeObs)changeObs.disconnect();if(resizeObs)resizeObs.disconnect();sized.clear();}});
+   w.addEventListener('pageshow',function(e){if(e.persisted&&!dead){paused=false;syncMode();styleDirty=ratioDirty=relDirty=true;queue();writeJournal('activo');heartbeat();}});
+ }(window,document));
+ 

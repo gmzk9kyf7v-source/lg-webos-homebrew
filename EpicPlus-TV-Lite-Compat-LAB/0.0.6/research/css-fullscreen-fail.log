@@ -1,0 +1,52 @@
+PASS tv006 hidden overlay not scoped
+INITIAL tv006 {"runs":2,"full":2,"reads":240,"relations":2,"tracked":120,"mode":"Modo: reproducción · ámbito de pantalla completa no · cambios 2 · tareas diferidas 0 · referencias liberadas 0","geometry":60,"frames":17,"width":480,"height":270,"paused":false}
+CSS {
+  className: 'grande',
+  position: 'fixed',
+  display: 'block',
+  visibility: 'visible',
+  opacity: '1',
+  background: 'rgb(0, 0, 0)',
+  rect: [ 0, 0, 1920, 1080 ],
+  viewport: [ 1920, 1080 ],
+  hits: [
+    [ 'VIDEO', 'v', true ],
+    [ 'VIDEO', 'v', true ],
+    [ 'VIDEO', 'v', true ],
+    [ 'VIDEO', 'v', true ],
+    [ 'VIDEO', 'v', true ]
+  ],
+  native: null
+}
+PASS tv006 video progressing
+COMPARE tv006 {"reads":100,"runs":100,"tracked":120,"frames":307,"mode":"Modo: reproducción · ámbito de pantalla completa no · cambios 2 · tareas diferidas 0 · referencias liberadas 0"}
+PASS tv006 frames advance and unchanged dimensions
+PASS tv006 no JS errors
+PASS tv006r2 hidden overlay not scoped
+INITIAL tv006r2 {"runs":2,"full":2,"reads":240,"relations":2,"tracked":120,"mode":"Modo: reproducción · ámbito de pantalla completa sí (CSS) · cambios 10 · tareas diferidas 0 · referencias liberadas 0","geometry":60,"frames":17,"width":480,"height":270,"paused":false}
+CSS {
+  className: 'grande',
+  position: 'fixed',
+  display: 'block',
+  visibility: 'visible',
+  opacity: '1',
+  background: 'rgb(0, 0, 0)',
+  rect: [ 0, 0, 1920, 1080 ],
+  viewport: [ 1920, 1080 ],
+  hits: [
+    [ 'VIDEO', 'v', true ],
+    [ 'VIDEO', 'v', true ],
+    [ 'VIDEO', 'v', true ],
+    [ 'VIDEO', 'v', true ],
+    [ 'VIDEO', 'v', true ]
+  ],
+  native: null
+}
+PASS tv006r2 video progressing
+COMPARE tv006r2 {"reads":576,"runs":100,"tracked":120,"frames":307,"mode":"Modo: reproducción · ámbito de pantalla completa sí (CSS) · cambios 148 · tareas diferidas 8 · referencias liberadas 4"}
+PASS tv006r2 frames advance and unchanged dimensions
+PASS opaque viewport coverage CSS recognized
+Error: catalogue ratio-only tasks deferred
+    at check (/workspace/scratch/4e8693fecb18/tv006r2/test-css-fullscreen.js:5:45)
+    at /workspace/scratch/4e8693fecb18/tv006r2/test-css-fullscreen.js:12:1
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

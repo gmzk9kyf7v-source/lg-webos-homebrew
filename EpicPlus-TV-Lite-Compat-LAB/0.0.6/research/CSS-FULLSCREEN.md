@@ -1,0 +1,6 @@
+# Investigación no incorporada: alcance de pantalla completa CSS
+La captura local de la web contiene reglas de diseño para un contenedor de reproductor fijo y opaco a pantalla completa, separado de los controles y catálogo. El navegador no necesariamente expone fullscreen nativo durante esta modalidad. El candidato conservador no presupone cobertura ni desactiva geometría cuando se utiliza sólo CSS.
+
+Una revisión experimental intentó verificar el contenedor (posición fija, opacidad, geometría, fondo opaco, hit testing) y observar cambios de tamaño y atributos. Resultado bajo 100 sustituciones de tarjetas de un fixture original: el candidato conservador hizo 100 lecturas y 100 lotes, la alternativa hizo 576 lecturas y 100 lotes debido a fluctuaciones de alcance; 148 transiciones observadas. No se considera mejoría. No incorporar este cambio de manera predeterminada. Se retiene el diff y los registros únicamente para investigación. No hay IPK publicada ni actualización del canal.
+
+Siguiente estudio: identificar una señal fiable de estado de pantalla completa CSS sin lecturas repetidas o sin restauraciones globales espurias; comparar CPU y referencias bajo ambas modalidades, incluir casos de modal, pausa, salida, viewport y navegación real. Si no se logra, mantener la ruta conservadora.

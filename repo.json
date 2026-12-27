@@ -30,9 +30,9 @@
     {
       "id": "com.local.epicplus.tv.lite.compatservice",
       "title": "Epic+ TV Lite · Compat Service Lab",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.3/app/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.3.manifest.json",
-      "shortDescription": "Experimental: arranque automático, diagnóstico conservado y nuevo icono. Pendiente de validación en TV."
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.4/app/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.4.manifest.json",
+      "shortDescription": "Experimental: correcciones gráficas, Magic Remote, autoplay y diagnóstico avanzado. Validación 0.0.4 en LG pendiente."
     }
   ]
 }

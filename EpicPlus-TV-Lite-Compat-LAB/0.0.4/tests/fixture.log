@@ -1,0 +1,16 @@
+LAUNCHER {"automatic":true,"diagnostic":{"nullish":"yes","optional":"yes","replaceChildren":false,"promiseAny":false,"aggregateError":false,"frameCallback":false,"userAgent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/79.0.3945.0 Safari/537.36","platform":"Linux x86_64","viewport":[1920,1080]},"ua":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/79.0.3945.0 Safari/537.36","viewport":[1920,1080]}
+LAUNCHER_REQUEST {"method":"prepare","matchingNonce":true}
+SERVICE {"prepared":true,"active":true,"created":1}
+PAGE {"origin":"https://epictvparaiphone.top","title":"Catalogue test, own content","ready":"complete","ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1","standalone":true,"viewport":[1920,1080],"apis":{"Element.replaceChildren":"polyfill","Document.replaceChildren":"polyfill","DocumentFragment.replaceChildren":"polyfill","AggregateError":"polyfill","Promise.any":"polyfill","requestVideoFrameCallback":"absent"},"bodyElements":8,"bodyTextLength":33,"buttons":3,"visibleButtons":3,"videoCount":1,"notices":0,"visibleLabels":["Clip A","Clip B","Clip C"],"fixtureStart":{"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1","standalone":true,"display":true,"modern":[5,6],"replace":"function"}}
+FIXTURE_ITEMS 3
+REMOTE_DIAGNOSTICS {"opened":true,"backCloses":true,"blueCloses":true}
+REMOTE_CENTER {"before":1680.03125,"after":532.03125,"inside":true,"playing":true}
+PLAY_MID {"size":[480,270],"time":1.778405,"duration":3,"frames":48,"dropped":0,"events":["loadedmetadata","playing"],"error":null,"playErrors":[]}
+PLAY_END {"size":[480,270],"time":3,"duration":3,"frames":75,"dropped":0,"events":["loadedmetadata","playing","pause","ended"],"error":null,"playErrors":[]}
+SESSION_DURING_PLAYBACK {"active":true,"completed":0}
+RELOAD {"items":3,"identity":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1","standalone":true,"prepared":true}
+RESPONSES [{"path":"/iphone/","type":"Document","status":200,"mime":"text/html"},{"path":"/iphone/lab-catalogue.json","type":"Fetch","status":200,"mime":"application/json"},{"path":"/iphone/lab-test.webm","type":"Media","status":200,"mime":"video/webm"},{"path":"/iphone/","type":"Document","status":200,"mime":"text/html"},{"path":"/iphone/lab-catalogue.json","type":"Fetch","status":200,"mime":"application/json"}]
+REQUESTS {"GET Document /iphone/":2,"GET XHR /iphone/lab-catalogue.json":2,"GET Media /iphone/lab-test.webm":1}
+BLOCKED {}
+EXCEPTIONS []
+STATE {"active":true,"created":1,"completed":0}

@@ -1,0 +1,13 @@
+PASS phase 1 genuine inspector session prepared
+PASS own mixed login form remains visible
+PASS standalone mode available before own auth
+PASS normal form submission redirects to authorized catalogue
+PASS same-origin redirect preserves inspector and identity
+PASS cookie issued and sent by browser to authorized catalogue
+PASS existing site storage retained on redirect
+PASS authorized catalogue remains accessible after reload
+PASS phase 2 genuine inspector session prepared
+PASS authorized catalogue opens after clean restart on same own profile
+PASS site storage persists after clean restart
+PASS no new login or copied credentials in restart
+TOTAL 12 PASS 0 FAIL

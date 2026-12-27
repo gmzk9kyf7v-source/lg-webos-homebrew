@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.11",
+  "type": "web",
+  "title": "Epic+LG",
+  "shortDescription": "Interfaz adaptativa para LG, navegación optimizada y diagnóstico bajo demanda. Validación física pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.11/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-Lite-Compat-LAB/0.0.11",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.11_all.ipk",
+  "ipkHash": {
+    "sha256": "c1a87103d5b5a72bd12892e0b30fc615d514ef27a2d2791cca9023306be709c6"
+  },
+  "ipkSize": 93110
+}

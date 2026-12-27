@@ -1,0 +1,8 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.11",
+  "app": "com.local.epicplus.tv.lite.compatservice",
+  "services": [
+    "com.local.epicplus.tv.lite.compatservice.bridge"
+  ]
+}

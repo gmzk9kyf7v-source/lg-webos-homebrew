@@ -1,0 +1,5 @@
+START {"time":1.986826,"width":1280,"height":720,"paused":false,"ready":4,"frames":54,"dropped":0,"appends":3,"removes":0,"errors":[],"sourceUnchanged":true,"rate":1,"muted":true,"rotations":2,"geometry":18,"adapt":["Carga de adaptación: lotes 2 · ratios completos 1 · lecturas 122 · relaciones 1","Observación pasiva: muestras 0 · sin avance 0 · montón JS actual/pico N/D (no es RAM total ni memoria del decodificador)"]}
+SAMPLE {"time":32.007818,"width":1280,"height":720,"paused":false,"ready":4,"frames":805,"dropped":0,"appends":11,"removes":4,"errors":[],"sourceUnchanged":true,"rate":1,"muted":true,"rotations":32,"geometry":18,"adapt":["Carga de adaptación: lotes 32 · ratios completos 1 · lecturas 152 · relaciones 1","Observación pasiva: muestras 0 · sin avance 0 · montón JS actual/pico N/D (no es RAM total ni memoria del decodificador)"]}
+Error: MSE playback regression
+    at <lab>/tv005r2/test-mse.js:7:902
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

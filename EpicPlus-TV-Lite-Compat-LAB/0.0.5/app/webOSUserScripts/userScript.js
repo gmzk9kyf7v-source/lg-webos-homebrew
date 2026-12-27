@@ -103,7 +103,7 @@
 (function(w,d){
   'use strict';
   if(w.top!==w||location.origin!=='https://epictvparaiphone.top'||w.__epicTV004)return;
-  var stat={styles:0,ratios:0,selectorFallback:0,wheel:0,drag:0,ok:0,arrows:0,nativeClicks:0,mediaErrors:0,mediaEvents:0,autoplayDenied:0,autoplayRetry:0,imagesOK:0,imagesError:0,jsErrors:0,netErrors:0,http:{},layoutRuns:0,fullRatios:0,ratioReads:0,relationRuns:0,rawKeys:0,rawWheels:0,rawOK:0,nativeWheel:0,nativeKeys:0};
+  var stat={styles:0,ratios:0,selectorFallback:0,wheel:0,drag:0,ok:0,arrows:0,nativeClicks:0,mediaErrors:0,mediaEvents:0,autoplayDenied:0,autoplayRetry:0,imagesOK:0,imagesError:0,jsErrors:0,netErrors:0,http:{},layoutRuns:0,fullRatios:0,ratioReads:0,relationRuns:0,rawKeys:0,rawWheels:0,rawOK:0,rawRelease:0,nativeWheel:0,nativeKeys:0};
   var recent=[],dead=false,paused=false,MAX=600;
   function bump(k){if(stat[k]<1000000)stat[k]++;}
   function note(s){if(recent[recent.length-1]===s)return;if(recent.length===12)recent.shift();recent.push(s);}
@@ -136,7 +136,7 @@
   var relationUsed={},ratioSel='.canal-logo,.tt-img,.pantalla,.pn-hero,.pn-tarjeta,.pn-cover,.rep-cap .foto,.pn-cap .foto,.peli img,.peli-ficha .fondo,.rueda .hueco,.arcade-hoja';
   var relSel=relations.map(function(r){return r[1];}).filter(function(r,i,a){return r!=='html'&&a.indexOf(r)===i;}).join(',');
   var relChildSel=relations.map(function(r){return r[0].replace(/^[>+] /,'').replace(/:not\(\[hidden\]\)/g,'');}).filter(function(r){return r!=='button';}).join(',');
-  var watchSel=ratioSel+','+relSel+','+relChildSel;
+  var relationWatch=relSel+','+relChildSel,watchSel=ratioSel+','+relationWatch;
   // Match old classes as well as new ones: removals of a class must invalidate layout.
   var watchedClasses=new Set((watchSel.match(/\.[a-zA-Z0-9_-]+/g)||[]).map(function(x){return x.slice(1);}));
   // Split balanced CSS tokens: strings, comments, parentheses, brackets and escaped characters.
@@ -213,10 +213,10 @@
     if(expr.indexOf('+ ')===0)return matches(n.nextElementSibling,expr.slice(2));try{return !!n.querySelector(expr);}catch(e){return false;}}
   function updateRelations(){bump('relationRuns');Object.keys(relationUsed).forEach(function(idx){var r=relations[idx],attr='data-epic-tv-rel-'+idx,ns=all(r[1]);for(var i=0;i<ns.length&&i<MAX;i++){var n=ns[i],on=related(n,r[0]);if(on!==n.hasAttribute(attr)){if(on)n.setAttribute(attr,'');else n.removeAttribute(attr);ratioDirty=true;}}});}
   function updateRatios(full){var nodes=full?all(ratioSel):Array.from(resized),changes=[],seen=full?new Set():null,n,r,width,height,old;
-    if(full)bump('fullRatios');resized.clear();
-    for(var i=0;i<nodes.length&&i<MAX;i++){n=nodes[i];if(seen)seen.add(n);old=sized.get(n);if(!n.isConnected)continue;
+    if(full){bump('fullRatios');for(var j=0;j<nodes.length&&j<MAX;j++)seen.add(nodes[j]);sized.forEach(function(value,node){if(!node.isConnected||!seen.has(node)){changes.push([node,null]);sized.delete(node);if(resizeObs)resizeObs.unobserve(node);}});}resized.clear();
+    for(var i=0;i<nodes.length&&i<MAX;i++){n=nodes[i];if(seen)seen.add(n);old=sized.get(n);if(!n.isConnected||!matches(n,ratioSel)){if(old){changes.push([n,null]);sized.delete(n);if(resizeObs)resizeObs.unobserve(n);}continue;}
       bump('ratioReads');r=parseFloat(getComputedStyle(n).getPropertyValue('--epic-tv-ratio'));width=n.offsetWidth;
-      if(r>0){height=width>0?Math.round(width/r*100)/100:null;if(!old||old.h!==height){changes.push([n,height]);}if(!old&&resizeObs)resizeObs.observe(n);sized.set(n,{h:height,w:width});}
+      if(r>0){if(!old&&sized.size>=MAX){if(!full){ratioDirty=true;queue();}continue;}height=width>0?Math.round(width/r*100)/100:null;if(!old||old.h!==height){changes.push([n,height]);}if(!old&&resizeObs)resizeObs.observe(n);sized.set(n,{h:height,w:width});}
       else if(old){changes.push([n,null]);sized.delete(n);if(resizeObs)resizeObs.unobserve(n);}
     }
     if(seen)sized.forEach(function(value,node){if(!seen.has(node)||!node.isConnected){changes.push([node,null]);sized.delete(node);if(resizeObs)resizeObs.unobserve(node);}});
@@ -229,8 +229,19 @@
   }
   function queue(){if(pending||dead||paused||d.hidden)return;pending=true;scheduled=setTimeout(run,100);}
   function elementMatchesOrHas(n,sel){return !!(n&&n.nodeType===1&&(matches(n,sel)||(n.querySelector&&n.querySelector(sel))));}
+  // Small ratio-only mutations do not require reading every card again.
+  // Removed subtrees may no longer match an ancestor-dependent selector.
+  function enqueueRatioTree(n,removed){
+    if(cap.ratio)return false;var found=false,nodes=all(ratioSel,n);
+    if(nodes.length>MAX){ratioDirty=true;return true;}
+    function add(x){if(resized.size>=MAX&&!resized.has(x)){ratioDirty=true;return;}resized.add(x);found=true;}
+    if(matches(n,ratioSel)||sized.has(n))add(n);
+    for(var i=0;i<nodes.length;i++)add(nodes[i]);
+    if(removed)sized.forEach(function(value,x){if(n.contains(x))add(x);});
+    return found||ratioDirty;
+  }
   function changedOldClass(a){if(a.attributeName!=='class'||!a.oldValue)return false;return a.oldValue.split(/\s+/).some(function(c){return watchedClasses.has(c);});}
-  function trackMutations(records){var hit=false,examined=0;if(visualFocus&&!visualFocus.isConnected)visualFocus=null;
+  function trackMutations(records){var hit=false,examined=0;if(visualFocus&&!visualFocus.isConnected)visualFocus=null;if(readingVideo&&!readingVideo.isConnected)resetSample();
     // Text/timer/score updates do not alter our selector relations or ratio geometry.
     // No closest('html') and no document-wide query on an unrelated text change.
     for(var i=0;i<records.length;i++){var a=records[i],t=a.target;
@@ -244,7 +255,8 @@
         if((examined+=a.addedNodes.length+a.removedNodes.length)>1500){styleDirty=relDirty=ratioDirty=true;hit=true;break;}
         for(var l=0;l<2;l++)for(var j=0;j<lists[l].length;j++){var n=lists[l][j];if(n.nodeType!==1)continue;
           if(elementMatchesOrHas(n,'style')){styleDirty=true;hit=true;}
-          if(elementMatchesOrHas(n,watchSel)||sized.has(n)||closest(t,'.tapa')&&elementMatchesOrHas(n,'button')){relDirty=ratioDirty=true;hit=true;}
+          if(elementMatchesOrHas(n,relationWatch)||closest(t,relSel)||closest(t,'.tapa')&&elementMatchesOrHas(n,'button')){relDirty=ratioDirty=true;hit=true;}
+          else if(enqueueRatioTree(n,l===1))hit=true;
         }
       }
     }if(hit)queue();
@@ -263,7 +275,7 @@
   var mediaControl='video,audio,.rep-barra';
   var action='button:not([disabled]),a[href],[role="button"],[tabindex]:not([tabindex="-1"]),.canal-ficha,.tarjeta,.peli,[onclick]';
   var guarded='.velo.centro.bloqueo,[data-epic-compat-report],dialog[open],[aria-modal="true"]';
-  var pointer=null,drag=null,dragClick=0,dragTarget=null,dragTimer=0,clickSerial=0,keyPending=null,keyTimer=0,wheelPending=null,wheelTimer=0,lastArrow=0,lastWheelAt=0,lastWheelType='',visualFocus=null;
+  var pointer=null,drag=null,dragClick=0,dragTarget=null,dragTimer=0,clickSerial=0,keyPending=null,keyTimer=0,wheelPending=null,wheelTimer=0,lastArrow=0,arrowTimer=0,lastWheelAt=0,lastWheelType='',visualFocus=null;
   function protectedNode(n){return !!closest(n,edit+','+mediaControl+','+guarded);}
   function authGuard(n){return !!closest(n,edit+','+guarded)||!!d.querySelector('[data-epic-compat-report]');}
   function visible(n){if(!n||!n.isConnected||n.disabled||n.getAttribute('aria-disabled')==='true'||closest(n,'[hidden],[inert]'))return false;var s=getComputedStyle(n),r=n.getBoundingClientRect();return s.visibility!=='hidden'&&s.display!=='none'&&s.pointerEvents!=='none'&&r.width>1&&r.height>1;}
@@ -272,7 +284,7 @@
   function activeGuard(n){return protectedNode(n)||authGuard(d.activeElement);}
   function scrollTarget(n,dx,dy){var root=d.scrollingElement||d.documentElement;
     for(var p=n&&n.nodeType===1?n:n&&n.parentElement;p&&p!==root&&p!==d.body;p=p.parentElement){
-      if(protectedNode(p)||getComputedStyle(p).touchAction==='none')return null;var s=getComputedStyle(p);
+      if(protectedNode(p))return null;var s=getComputedStyle(p);if(s.touchAction==='none')return null;
       if(dy&&/auto|scroll/.test(s.overflowY)&&p.scrollHeight>p.clientHeight+1&&(dy>0?p.scrollTop<p.scrollHeight-p.clientHeight-1:p.scrollTop>0))return p;
       if(dx&&/auto|scroll/.test(s.overflowX)&&p.scrollWidth>p.clientWidth+1&&(dx>0?p.scrollLeft<p.scrollWidth-p.clientWidth-1:p.scrollLeft>0))return p;
     }
@@ -324,12 +336,12 @@
     var start=focus||pick,base=(under&&!protectedNode(under)?under:null)||start||d.body;
     var dx=k===37?-Math.round(innerWidth*.36):k===39?Math.round(innerWidth*.36):0,dy=k===38?-Math.round(innerHeight*.40):k===40?Math.round(innerHeight*.40):0;
     var st=scrollTarget(base,dx,dy),x=st&&st.scrollLeft,y=st&&st.scrollTop,rt=d.scrollingElement,rx=rt&&rt.scrollLeft,ry=rt&&rt.scrollTop,serial=clickSerial;
-    setTimeout(function(){if(dead||paused||d.hidden||e.defaultPrevented||authGuard(d.activeElement))return;
+    clearTimeout(arrowTimer);arrowTimer=setTimeout(function(){if(dead||paused||d.hidden||e.defaultPrevented||authGuard(d.activeElement))return;
       if(d.activeElement!==f||clickSerial!==serial||st&&(st.scrollLeft!==x||st.scrollTop!==y)||rt&&(rt.scrollLeft!==rx||rt.scrollTop!==ry)){bump('nativeKeys');return;}
       if(focusDirection(start,k)||moveScroll(base,dx,dy))bump('arrows');
     },35);
   }
-  function keyup(e){if(!keyPending||keyCode(e)!==13)return;var p=keyPending;keyPending=null;clearTimeout(keyTimer);
+  function keyup(e){if(!e.isTrusted)return;var k=keyCode(e);if(k===13||k>=37&&k<=40)bump('rawRelease');if(!keyPending||k!==13)return;var p=keyPending;keyPending=null;clearTimeout(keyTimer);
     if(!e.isTrusted||e.defaultPrevented||p.down.defaultPrevented)return;
     keyTimer=setTimeout(function(){if(dead||paused||d.hidden||p.down.defaultPrevented||e.defaultPrevented||clickSerial!==p.serial||Date.now()-p.t>1800||authGuard(d.activeElement)||!actionable(p.node))return;
       // If the site moved focus to a different element, it handled the event.
@@ -337,7 +349,7 @@
       try{p.node.click();bump('ok');}catch(err){note('OK no disponible');}
     },35);
   }
-  function clearInput(){drag=null;pointer=null;keyPending=null;wheelPending=null;visualFocus=null;dragTarget=null;dragClick=0;clearTimeout(keyTimer);clearTimeout(wheelTimer);clearTimeout(dragTimer);}
+  function clearInput(){drag=null;pointer=null;keyPending=null;wheelPending=null;visualFocus=null;dragTarget=null;dragClick=0;clearTimeout(keyTimer);clearTimeout(wheelTimer);clearTimeout(dragTimer);clearTimeout(arrowTimer);}
   var usePointer=typeof PointerEvent==='function';
   w.addEventListener('wheel',wheel,{capture:true,passive:true});w.addEventListener('mousewheel',wheel,{capture:true,passive:true});
   w.addEventListener(usePointer?'pointerdown':'mousedown',down,true);
@@ -376,13 +388,36 @@
   // One bounded, local origin record: no content identifiers, URLs, credentials or
   // device identifiers. A missing pagehide is an observation, not a crash diagnosis.
   var journalKey='__epic_own_stability_v005',started=Date.now(),journalTimer=0,journalOK=false,previous=null;
-  function readJournal(){try{var raw=localStorage.getItem(journalKey);if(!raw||raw.length>512)return null;var r=JSON.parse(raw);if(!r||!Number.isFinite(r.start)||!Number.isFinite(r.last)||r.last<r.start||r.last>Date.now()+60000||['inicio','activo','oculto','pagehide'].indexOf(r.state)<0)return null;return {start:r.start,last:r.last,state:r.state,errors:Math.max(0,Math.min(1000000,Number(r.errors)||0)),work:Math.max(0,Math.min(1000000,Number(r.work)||0))};}catch(e){return null;}}
+  var samples=0,stalls=0,lowProgress=0,heapMiB=null,heapPeak=null,lastReading=null,readingVideo=null;
+  function bounded(v){return typeof v==='number'&&isFinite(v)?Math.max(0,Math.min(1000000,Math.round(v))):0;}
+  function heapValue(){try{var m=w.performance&&w.performance.memory;if(m&&Number.isFinite(m.usedJSHeapSize)&&m.usedJSHeapSize>0)return Math.round(m.usedJSHeapSize/1048576);}catch(e){}return null;}
+  function readJournal(){try{var raw=localStorage.getItem(journalKey);if(!raw||raw.length>512)return null;var r=JSON.parse(raw);if(!r||!Number.isFinite(r.start)||!Number.isFinite(r.last)||r.last<r.start||r.last>Date.now()+60000||['inicio','activo','oculto','pagehide'].indexOf(r.state)<0)return null;return {start:r.start,last:r.last,state:r.state,errors:bounded(r.errors),work:bounded(r.work),samples:bounded(r.samples),stalls:bounded(r.stalls),heap:typeof r.heap==='number'?bounded(r.heap):null};}catch(e){return null;}}
   previous=readJournal();
-  function writeJournal(state){try{localStorage.setItem(journalKey,JSON.stringify({start:started,last:Date.now(),state:state,errors:stat.mediaErrors,work:stat.fullRatios}));journalOK=true;}catch(e){journalOK=false;}}
-  function heartbeat(){clearTimeout(journalTimer);if(!dead&&!paused&&!d.hidden&&journalOK)journalTimer=setTimeout(function(){writeJournal('activo');heartbeat();},60000);}
+  function writeJournal(state){try{localStorage.setItem(journalKey,JSON.stringify({start:started,last:Date.now(),state:state,errors:stat.mediaErrors,work:stat.fullRatios,samples:samples,stalls:stalls,heap:heapPeak}));journalOK=true;}catch(e){journalOK=false;}}
+  function resetSample(){readingVideo=null;lastReading=null;lowProgress=0;}
+  // Observe only. One small sample each minute, independently of storage support.
+  // No replay, no reconnection, no buffer eviction, no changes to quality or source.
+  function samplePlayback(){
+    samples=bounded(samples+1);heapMiB=heapValue();if(heapMiB!==null)heapPeak=heapPeak===null?heapMiB:Math.max(heapMiB,heapPeak);
+    var videos=d.getElementsByTagName('video'),v=null;
+    for(var i=0;i<videos.length&&i<30;i++){var n=videos[i];if(!n.paused&&!n.ended&&!n.seeking&&n.videoWidth&&n.playbackRate>0){v=n;break;}}
+    if(!v){resetSample();return;}
+    var at=Date.now(),time=v.currentTime,frames=null;try{var q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():null;frames=q&&Number.isFinite(q.totalVideoFrames)&&q.totalVideoFrames>0?q.totalVideoFrames:typeof v.webkitDecodedFrameCount==='number'&&v.webkitDecodedFrameCount>0?v.webkitDecodedFrameCount:null;}catch(e){}
+    // Frame counters can reset after a seek or stream change. Do not infer a stall then.
+    if(readingVideo===v&&lastReading&&at-lastReading.at>=45000&&time>=lastReading.time&&
+       (frames===null||lastReading.frames===null||frames>=lastReading.frames)){
+      var slow=time-lastReading.time<0.25&&(frames===null||lastReading.frames===null||frames===lastReading.frames);
+      if(slow){lowProgress++;if(lowProgress===2){stalls=bounded(stalls+1);note('vídeo sin avance en dos muestras');}}
+      else lowProgress=0;
+    }else lowProgress=0;
+    readingVideo=v;lastReading={at:at,time:time,frames:frames};
+  }
+  ['seeking','seeked','emptied','loadstart','ended','pause'].forEach(function(kind){d.addEventListener(kind,function(e){if(e.target===readingVideo)resetSample();},true);});
+  function heartbeat(){clearTimeout(journalTimer);if(!dead&&!paused&&!d.hidden)journalTimer=setTimeout(function(){samplePlayback();if(journalOK)writeJournal('activo');heartbeat();},60000);}
   writeJournal('inicio');heartbeat();
-  d.addEventListener('visibilitychange',function(){if(d.hidden){clearTimeout(journalTimer);writeJournal('oculto');}else if(!dead&&!paused){writeJournal('activo');heartbeat();}});
-  function journalSummary(){var dur=Math.max(0,Math.round((Date.now()-started)/1000));return 'Sesión actual '+dur+'s · registro '+(journalOK?'local':'no disponible')+' · anterior '+(previous?previous.state+' tras '+Math.round((previous.last-previous.start)/1000)+'s, errores vídeo '+previous.errors+', lotes ratio '+previous.work:'sin datos')+' (no identifica causa de reinicio)';}
+  d.addEventListener('visibilitychange',function(){resetSample();if(d.hidden){clearTimeout(journalTimer);writeJournal('oculto');}else if(!dead&&!paused){writeJournal('activo');heartbeat();}});
+  function journalSummary(){var dur=Math.max(0,Math.round((Date.now()-started)/1000));return 'Sesión actual '+dur+'s · registro '+(journalOK?'local':'no disponible')+' · anterior '+(previous?previous.state+' tras '+Math.round((previous.last-previous.start)/1000)+'s, errores vídeo '+previous.errors+', lotes ratio '+previous.work+', muestras '+previous.samples+', sin avance '+previous.stalls+', pico JS '+(previous.heap===null?'N/D':previous.heap+' MiB'):'sin datos')+' (no identifica causa de reinicio)';}
+  function sampleSummary(){return 'Observación pasiva: muestras '+samples+' · sin avance '+stalls+' · montón JS actual/pico '+(heapMiB===null?'N/D':heapMiB+'/'+heapPeak+' MiB')+' (no es RAM total ni memoria del decodificador)';}
   function snapshot(){var imgs=all('img'),complete=0,broken=0,unloaded=0,vids=all('video'),v=null;
     for(var i=0;i<imgs.length&&i<MAX;i++){if(imgs[i].complete&&imgs[i].naturalWidth>0)complete++;else if(imgs[i].complete&&imgs[i].getAttribute('src'))broken++;else unloaded++;}
     for(var j=0;j<vids.length&&j<30;j++){var t=vids[j];if(!v||(!t.paused&&v.paused)||t.videoWidth>0&&!v.videoWidth)v=t;}
@@ -396,8 +431,8 @@
     return ['TV 0.0.5 · CSS reparadas '+stat.styles+' · proporciones '+stat.ratios+' · selectores JS '+stat.selectorFallback,
       'CSS nativo: ratio '+cap.ratio+' · :is '+cap.is+' · :has '+cap.has+' · inset '+cap.inset+' · dvh '+cap.dvh,
       'Mando: clic '+stat.nativeClicks+' · OK '+stat.ok+' · flechas '+stat.arrows+' · rueda '+stat.wheel+' · arrastre '+stat.drag,
-      'Entrada real: teclas '+stat.rawKeys+' · OK '+stat.rawOK+' · ruedas '+stat.rawWheels+' · rueda nativa '+stat.nativeWheel+' · teclas nativas '+stat.nativeKeys,
-      'Carga de adaptación: lotes '+stat.layoutRuns+' · ratios completos '+stat.fullRatios+' · lecturas '+stat.ratioReads+' · relaciones '+stat.relationRuns, journalSummary(),
+      'Entrada real: teclas '+stat.rawKeys+' · al soltar '+stat.rawRelease+' · OK '+stat.rawOK+' · ruedas '+stat.rawWheels+' · rueda nativa '+stat.nativeWheel+' · teclas nativas '+stat.nativeKeys,
+      'Carga de adaptación: lotes '+stat.layoutRuns+' · ratios completos '+stat.fullRatios+' · lecturas '+stat.ratioReads+' · relaciones '+stat.relationRuns, journalSummary(),sampleSummary(),
       'Imágenes (máx 600): OK '+complete+' · error '+broken+' · pendientes '+unloaded+' · eventos error '+stat.imagesError,
       'HTTP observado XHR/fetch: '+(Object.keys(stat.http).map(function(k){return k+':'+stat.http[k];}).join(' ')||'sin errores observados')+' · red '+stat.netErrors+' · JS '+stat.jsErrors,
       'Multimedia: '+media,'Códecs: '+codecs+' · HLS.js '+hls,
@@ -405,7 +440,7 @@
       'Últimos eventos (sin URLs): '+(recent.join(' | ')||'—')];
   }
   Object.defineProperty(w,'__epicTV004',{value:Object.freeze({snapshot:snapshot})});
-  w.addEventListener('pagehide',function(e){paused=true;clearTimeout(scheduled);pending=false;clearInput();resized.clear();clearTimeout(journalTimer);writeJournal('pagehide');if(!e.persisted){dead=true;if(changeObs)changeObs.disconnect();if(resizeObs)resizeObs.disconnect();sized.clear();}});
+  w.addEventListener('pagehide',function(e){paused=true;clearTimeout(scheduled);pending=false;clearInput();resized.clear();clearTimeout(journalTimer);resetSample();writeJournal('pagehide');if(!e.persisted){dead=true;if(changeObs)changeObs.disconnect();if(resizeObs)resizeObs.disconnect();sized.clear();}});
   w.addEventListener('pageshow',function(e){if(e.persisted&&!dead){paused=false;styleDirty=ratioDirty=relDirty=true;queue();writeJournal('activo');heartbeat();}});
 }(window,document));
 

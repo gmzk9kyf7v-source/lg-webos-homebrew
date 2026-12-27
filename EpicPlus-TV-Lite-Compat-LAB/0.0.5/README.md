@@ -1,3 +1,5 @@
+> **Revisión 3:** consulta [REVISION-3.md](REVISION-3.md) para el estado y resultados del candidato actualizado. Las cifras siguientes son históricas, del primer candidato de 0.0.5.
+
 # Epic+ TV Lite · Compat Service Lab 0.0.5 — candidato de estabilidad
 Fecha: 27 de diciembre de 2026. **Experimental, no publicado en el canal de actualizaciones.**
 

@@ -18,3 +18,8 @@ TiviBro dispone de la aplicación y del reproductor: puede controlar desde su c�
 - TiviBro declara compatibilidad desde webOS 4.x con código propio ES2015 y helper ES5. Epic remoto necesita sintaxis reciente; no es equivalente sumarle polyfills de APIs. Migración a 4.x requiere investigación separada.
 
 No se copian ficheros de TiviBro ni su UI. Las ideas se adaptan al proyecto propio. La validación en escritorio no cubre la memoria real del equipo, el decodificador LG ni la sesión del proveedor.
+
+## Aplicación adicional en revisión 2/3 del candidato
+- Se concreta la adaptación por cambios pequeños de proporción: leer y conservar sólo los nodos necesarios, sin barridos sistemáticos. Revalidación conservadora cuando cambia una relación/estilo y eliminación de adaptaciones obsoletas aunque un subárbol se mueva sin cambio de ancho. Es una idea de gestión de ciclo de vida propia, no un trasplante de la virtualización de listas de TiviBro.
+- Se concreta el monitor de progreso como observador por minuto visible, con un aviso tras dos intervalos completos sin avance de tiempo o frames. No gestiona el motor de Epic ni fuerza reproducción, red, limpieza de búfer, recarga o cambio de calidad. Pausas, cambios de fuente, búsquedas, visibilidad y cambio de elemento invalidan la referencia de observación.
+- El indicador de heap JS se registra sólo si el motor lo expone. No se usa un umbral de RAM de TiviBro porque no es la misma arquitectura. Los ensayos de referencias usan GC del laboratorio exclusivamente; no se añade GC forzada a la IPK.

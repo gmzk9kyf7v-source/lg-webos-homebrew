@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.7",
+  "type": "web",
+  "title": "Epic+ TV Lite · Compat Service Lab",
+  "shortDescription": "Experimental: mando fluido, interfaz proporcional y confirmación de salida. Prueba supervisada.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.7/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-Lite-Compat-LAB/0.0.7",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.7_all.ipk",
+  "ipkHash": {
+    "sha256": "52679283361e24c6cfbdb3f3465ccb3c27eb38fff2956356aef290b748102c06"
+  },
+  "ipkSize": 85754
+}

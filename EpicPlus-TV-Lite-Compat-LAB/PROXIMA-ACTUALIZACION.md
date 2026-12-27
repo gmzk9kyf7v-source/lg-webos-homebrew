@@ -43,3 +43,6 @@ Pendientes solicitados el 27 de diciembre de 2026 tras publicar 0.0.6. Versión 
 
 ## Criterios antes de publicar
 Comparar contra 0.0.6, comprobar geometría y legibilidad, foco y eventos, ausencia de errores, consumo de CPU/memoria propio y reproducción continua con contenido sintético; validar mando físico y estabilidad en LG cuando sea posible. Mantener 0.0.5 y 0.0.6 como respaldo. No publicar automáticamente por este documento.
+
+## Estado de implementación — 0.0.7
+Los cinco bloques anteriores se han incorporado a la versión experimental 0.0.7. Se añade asimismo la petición de ocultar el banner de En vivo (superior y alternativo entre bloques, preservando paneles abiertos y reproducción). Consultar [README de la 0.0.7](0.0.7/README.md) y sus registros de laboratorio. Pendiente la validación en el LG físico y reproducción prolongada real; las versiones 0.0.5 y 0.0.6 se mantienen como respaldo.

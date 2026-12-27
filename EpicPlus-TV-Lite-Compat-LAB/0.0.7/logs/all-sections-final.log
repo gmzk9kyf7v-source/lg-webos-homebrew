@@ -1,0 +1,113 @@
+INIT {
+  bar: [ 1280, 104 ],
+  icon: [ 46, 46 ],
+  event: [ 340, 176 ],
+  poster: [ 220, 330 ],
+  channel: [ 623, 312 ]
+}
+PASS Inicio: proportional nav, posters, events, channel geometry
+VIVO { event: [ 340, 176 ], ads: [ 'none', 'none' ] }
+PASS En vivo enlarged event and both ad variants hidden
+PASS already open live panel preserved
+CANALES [ 623, 312 ]
+PASS Canales grid with 3 columns, 2:1, larger than 4-column baseline
+PELIS {
+  top: [ 220, 330 ],
+  poster: [ 220, 330 ],
+  grid: [ 224, 336 ],
+  rank: '72px'
+}
+PASS Pelis: Top 10, all static and grid covers scaled
+VIRTUAL {
+  z: 1.833,
+  physical: 220,
+  step: 130,
+  scroll: 0,
+  client: 1039,
+  count: 23,
+  first: 0,
+  last: 22,
+  scrollWidth: 65007
+}
+PASS Scoped virtual row scales physically but retains 130px logical step
+VIRTUAL END {
+  z: 1.833,
+  physical: 220,
+  step: 130,
+  scroll: 63968.359375,
+  client: 1039,
+  count: 15,
+  first: 485,
+  last: 499,
+  scrollWidth: 65008
+}
+PASS Virtual row reaches last item without loading 500 cards
+FOCUS {
+  active: '<button class="pn-carta" data-index="2" data-epic-focus=""><div class="pn-cover" style="background:hsl(68,30%,42%)"></div><div class="pn-n">Muestra 2</div><div class="pn-a">Ficha</div></button>',
+  outline: 'solid',
+  diag: [
+    'Mando: clic 0 · OK 0 · flechas 1 · rueda 0 · arrastre 0',
+    'Entrada real: teclas 1 · al soltar 1 · OK 0 · ruedas 0 · rueda nativa 0 · teclas nativas 0',
+    'Carga de adaptación: lotes 9 · ratios completos 4 · lecturas 591 · relaciones 4',
+    'Modo: navegación · ámbito de pantalla completa no · cambios 1 · tareas diferidas 0 · referencias liberadas 0',
+    'Interfaz TV 0.0.7: CSS local instalado · viewport 1920×1080 · virtual escala local · foco sí · rueda agrupada 0 · lotes rueda 0 · foco local 1 · lecturas foco 0'
+  ]
+}
+PASS Cruceta moves to next card and visible outline
+PASS OK activates focused card exactly once
+PASS repeated remote navigation and focus mark move together
+BUSCAR {
+  poster: [ 220, 330 ],
+  channel: [ 623, 312 ],
+  event: [ 340, 176 ],
+  font: '21px'
+}
+PASS Buscar: all result types and input readable
+PASS Perfil controls larger
+720 {
+  bar: [ 853, 89 ],
+  poster: [ 185, 277 ],
+  z: {
+    z: 1.54,
+    physical: 185,
+    step: 130,
+    scroll: 0,
+    client: 821,
+    count: 23,
+    first: 0,
+    last: 22,
+    scrollWidth: 65008
+  }
+}
+PASS 720p proportional sizes and virtual step
+4K {
+  bar: [ 2560, 200 ],
+  poster: [ 440, 660 ],
+  z: {
+    z: 3.667,
+    physical: 440,
+    step: 130,
+    scroll: 0,
+    client: 1043,
+    count: 23,
+    first: 0,
+    last: 22,
+    scrollWidth: 65008
+  }
+}
+PASS 4K proportional sizes and virtual step
+BACK { notice: true, exitCalls: 0 }
+PASS First Back shows confirmation without exit
+PASS Held/repeated Back does not exit
+PASS Second separate Back closes once
+PASS Exit notice times out
+PASS Navigation cancels exit
+PASS Back closes movie detail through existing its control only
+PASS Back closes diagnostics first
+PASS Known detail keeps remote focus within overlay
+PASS Known detail closes without leaving app
+PASS Unknown/auth dialog never activates background card via OK
+PASS Back in protected field does not exit or dismiss dialog
+PASS Back returns to previous tab without launching or exiting
+PASS No JS exceptions
+TOTAL 27 PASS 0 FAIL

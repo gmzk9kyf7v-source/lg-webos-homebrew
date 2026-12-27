@@ -1,0 +1,23 @@
+PASS baseline continues to hide pure installation tutorial
+PASS baseline defect reproduced: mixed login dialog hidden
+PASS baseline defect reproduced: verification prompt hidden
+PASS baseline no unexpected JS exceptions
+PASS pure installation tutorial remains hidden
+PASS login with install text remains visible
+PASS verification with install text remains visible
+PASS access denial remains visible
+PASS unrelated dialog remains visible
+PASS installation before recycled login begins hidden
+PASS recycled installation restores original display when login form appears
+PASS recycled text verification is restored without removing the dialog
+PASS safe recycled install tutorial still hidden when auth text gone
+PASS standalone and landscape still present
+PASS early JS API compatibility unchanged
+PASS blue key is not hijacked while typing
+PASS blue key opens diagnostics outside editable fields
+PASS diagnostic shows cookie hint and storage capabilities only
+PASS temporary storage probe leaves no diagnostic keys and existing state untouched
+PASS no cookie or storage value exposed in report
+PASS blocked local storage reports failure without throwing
+PASS candidate no unexpected JS exceptions
+TOTAL 22 PASS 0 FAIL

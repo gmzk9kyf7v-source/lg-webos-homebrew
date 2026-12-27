@@ -1,0 +1,28 @@
+# Epic+ TV Lite · Compat Service Lab 0.0.6 — candidato de optimización
+**27 de diciembre de 2026. Candidato de laboratorio, no activar en Homebrew ni sustituir 0.0.5.** 
+
+Base: 0.0.5 revisión 3 publicada, ID `com.local.epicplus.tv.lite.compatservice`, commit main `ba80679610712090d9081b84b8bc554ed35eb3eb`. El paquete se construye con el SDK CLI y se verifica extraído. La 0.0.5 se conserva sin cambios.
+
+## Implementación
+- Tres estados observacionales: inicio, navegación, reproducción. Se sincronizan mediante eventos de ciclo de vida/reproducción, sin nuevo intervalo de sondeo. Un vídeo de portada puede estar reproduciéndose sin que se suspenda la adaptación de la página.
+- Sólo cuando existe un ámbito nativo de pantalla completa con un vídeo activo se difieren cambios incrementales de proporción de las ramas del catálogo ajenas al reproductor. No se desconectan indiscriminadamente los observadores: estilos, relaciones, formularios, navegación y controles permanecen activos. No se presume que un overlay CSS o un vídeo de portada sea pantalla completa.
+- Las tareas diferidas se representan con un único indicador, no una cola de referencias. Se liberan proporciones y observaciones de elementos retirados, se evitan consultas de descendientes en hojas, y se restituye el cálculo completo al salir del ámbito. Si no existe un observador de mutaciones, no se conserva una referencia fuerte al vídeo activo para el nuevo estado.
+- Diagnóstico: añade modo, ámbito de pantalla completa, transiciones, tareas diferidas y referencias liberadas. Conserva los indicadores anteriores, el registro acotado, el mismo mando, la preparación del servicio y la protección frente a reinicios. No se amplían los permisos ni se añaden tareas periódicas.
+- TiviBro: se aplica su principio de liberar recursos propios según el ciclo de vida. No se controla el reproductor ajeno, el búfer, el bitrate, la selección de códec, la resolución, la fuente, el audio ni el hardware. No se copia código de TiviBro, no se fuerza GC en producción ni se incorpora su reproductor; el servicio local se mantiene porque asegura la preparación del propio motor.
+
+## Paquete
+- 0.0.5: 75.896 bytes, SHA-256 `a9b7c1a0fe47bfd10be708485c6296f56b79a7620ef9293bb3628ba73768aea6`.
+- Candidato 0.0.6: 77.062 bytes, SHA-256 `e3699d805ef02312cbd9ee03ca5c4d7508b931fb7873e588a449a5a2a59492ab`; +1.166 bytes (+1,54%).
+- Los dos scripts incluidos en el IPK coinciden, SHA-256 `f22fef82284773ee4a15c96dd5f1a8da21b138bcae19ed056553f848251e428c`. Todas las demás diferencias empaquetadas son la versión del manifiesto y la etiqueta del lanzador. Iconos, ID, resolución 1920×1080, permisos, servicio y demás recursos intactos.
+
+## Validación y límites
+- En laboratorio, 100 sustituciones de tarjetas durante fullscreen simulado: 0.0.5, 100 lecturas de proporciones y 100 lotes, 120 referencias activas al final; 0.0.6, 0 lecturas y 0 lotes, 20 referencias activas, 100 eliminadas. Ambos vídeos decodificaron cuadros. Al salir se restituye la adaptación de todas las tarjetas, incluidos controles/proporciones dentro del reproductor.
+- La prueba nativa de pantalla completa del Chromium 79 headless no obtuvo fullscreen real; la simulación prueba el comportamiento de la capa propia, no la entrada real del televisor. El modo optimizado depende de que el motor LG exponga un ámbito fullscreen nativo; si no, se conserva la navegación normal con mejoras incrementales pequeñas.
+- El laboratorio es Chromium de escritorio, no el WAM ni el decodificador LG real. Los ensayos emplean vídeo VP8 sintético, sin audio ni contenido del proveedor. No se certifica acceso, DRM, RAM total, webOS 4.x ni estabilidad física. El servicio original, los mecanismos de acceso existentes y el reproductor no han sido modificados.
+- Un ensayo de rueda falló inicialmente al ejecutar suites en paralelo. Se conservaron los registros: tres repeticiones de la 0.0.5 y tres de la 0.0.6 con estabilización de la geometría pasaron. No se ha modificado la lógica de la rueda ni se garantiza Magic Remote físico.
+- Los ensayos de duración larga y TV física son condiciones de avance, no resultados implícitos. No publicar automáticamente una versión que pueda heredar los reinicios de 0.0.4. Consultar los registros de la prueba exacta de esta compilación; la compilación inicial se identificó por separado y no se contabiliza como esta.
+
+## Reproducción del laboratorio
+Las pruebas usan el harness CDP, medios sintéticos y versiones de Chromium/Node del laboratorio anterior; no se incluyen SDK, perfiles, archivos privados, capturas web ni material de terceros. Ver 0.0.5/SOURCE-TESTS.md. Las pruebas nuevas se conservan en `tests/`. Requieren la disposición local de los directorios descrita en comentarios/importaciones y el paquete extraído en `packed/`. El código puede empaquetarse con `npm install --omit=dev` en service y `ares-package app service`. Comparar hashes del nuevo paquete con sus registros; el sello de tiempo de empaquetado puede cambiar el hash del .ipk.
+
+En Chromium headless moderno sí se obtuvo fullscreen nativo y se verificó la restauración de la geometría al salir. Esta prueba no valida la disponibilidad en el WAM de LG. El candidato final también completó 90 s a 1080p VP8 MSE (2.252 fotogramas, 0 descartados) bajo ralentización CDP ×2, y 100 cambios de fuente sintética 480×270 / 1280×720. En la prueba de memoria de 12.000 sustituciones bajo heap V8 de 64 MiB se limpiaron las referencias propias; su GC forzada es sólo del laboratorio. El test de 30 minutos queda separado, sin considerar aprobado hasta ver su línea de resumen final.

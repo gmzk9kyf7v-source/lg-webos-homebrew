@@ -1,0 +1,85 @@
+BASELINE {
+  logo: [ 240, 0 ],
+  event: 0,
+  video: 18,
+  layout: 18,
+  inset: [ 0, 0, 0, 0 ],
+  viewport: 0,
+  cover: 150
+}
+PASS reproduce missing logo height and hero height
+PASS reproduce unsupported CSS layout selectors
+PASS reproduce selection exception
+PASS baseline no uncaught JavaScript exceptions
+CANDIDATE {
+  logo: [ 240, 120 ],
+  event: 118,
+  video: 360,
+  layout: 40,
+  inset: [ 40, 10, 120, 60 ],
+  viewport: 108,
+  cover: 225
+}
+PASS channel logo restores 2:1, no image source change
+PASS event card restores 228:118 geometry
+PASS hero restores original 16:9
+PASS movie cover preserves 2:3
+PASS TV :is layout and nested @media restored
+PASS inset all sides restored
+PASS selection JS fallback matches both sections
+PASS other invalid selectors still throw
+PASS :has child, descendant and root visibility conditions
+PASS dynamic state reversal preserves intended visibility
+PASS ratio recalculates on resize
+PASS dynamic catalogue item gets a ratio
+PASS removed card released by bounded sizing observer
+WHEEL DOWN {
+  top: 179,
+  events: [ { target: 'tall', delta: 180, top: 0, hit: 'tall' } ],
+  diag: [
+    'Mando: clic 0 · OK 0 · flechas 0 · rueda 0 · arrastre 0',
+    'Entrada real: teclas 0 · al soltar 0 · OK 0 · ruedas 1 · rueda nativa 1 · teclas nativas 0'
+  ]
+}
+PASS trusted wheel scrolls nested content
+WHEEL UP {
+  top: 0,
+  events: [
+    { target: 'tall', delta: 180, top: 0, hit: 'tall' },
+    { target: 'tall', delta: -180, top: 179, hit: 'tall' }
+  ],
+  diag: [
+    'Mando: clic 0 · OK 0 · flechas 0 · rueda 0 · arrastre 0',
+    'Entrada real: teclas 0 · al soltar 0 · OK 0 · ruedas 2 · rueda nativa 2 · teclas nativas 0'
+  ]
+}
+PASS trusted wheel scrolls back up
+PASS drag on noninteractive surface scrolls
+PASS OK at pointer activates the channel once
+PASS native focused OK not duplicated
+PASS focusable custom click activated once
+PASS arrow focus moves to visible target
+PASS auth input is not activated by compatibility fallback
+PASS diagnosis includes CSS, media, HTTP and input counters
+PASS back closes diagnostics
+PASS 200 added graphics preserve proportions in one bounded batch
+PASS batch removed from tracked sizing state
+DIAG [
+  'TV 0.0.6 · CSS reparadas 1 · proporciones 4 · selectores JS 1',
+  'CSS nativo: ratio false · :is false · :has false · inset false · dvh false',
+  'Mando: clic 1 · OK 3 · flechas 1 · rueda 0 · arrastre 1',
+  'Entrada real: teclas 5 · al soltar 5 · OK 4 · ruedas 2 · rueda nativa 2 · teclas nativas 0',
+  'Carga de adaptación: lotes 9 · ratios completos 5 · lecturas 222 · relaciones 5',
+  'Modo: navegación · ámbito de pantalla completa no · cambios 1 · tareas diferidas 0 · referencias liberadas 0',
+  'Sesión actual 5s · registro local · anterior sin datos (no identifica causa de reinicio)',
+  'Observación pasiva: muestras 0 · sin avance 0 · montón JS actual/pico N/D (no es RAM total ni memoria del decodificador)',
+  'Imágenes (máx 600): OK 2 · error 0 · pendientes 0 · eventos error 0',
+  'HTTP observado XHR/fetch: sin errores observados · red 0 · JS 0',
+  'Multimedia: vídeos 1 · 0×0 · pausa · ready/network 0/0 · error — · búfer 0.0s · frames/desc 0/0 · play no observado',
+  'Códecs: H264 no · AAC no · MSE AVC no · MSE AAC no · HLS.js N/D',
+  'Autoplay bloqueos 0 · reintentos por acción 0 · errores multimedia 0',
+  'Últimos eventos (sin URLs): —'
+]
+PASS no injection on foreign origin
+PASS candidate no uncaught JavaScript exceptions
+TOTAL 31 PASS 0 FAIL

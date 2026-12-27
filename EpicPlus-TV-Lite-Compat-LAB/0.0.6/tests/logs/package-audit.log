@@ -1,0 +1,5 @@
+package bytes 77062 SHA256 e3699d805ef02312cbd9ee03ca5c4d7508b931fb7873e588a449a5a2a59492ab
+changed packaged files: app/appinfo.json, app/index.html, app/webOSUserScripts/userScript.js, service/early-script.js
+identical scripts SHA256 f22fef82284773ee4a15c96dd5f1a8da21b138bcae19ed056553f848251e428c
+id com.local.epicplus.tv.lite.compatservice version 0.0.6 resolution 1920x1080 ACG []
+PASS packaged scope, version and all other bytes identical

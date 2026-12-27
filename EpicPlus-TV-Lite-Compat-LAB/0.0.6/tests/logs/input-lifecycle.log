@@ -1,0 +1,9 @@
+PASS missing keyup does not invent an OK click
+PASS late keyup after timeout does not click
+PASS normal paired OK works after timeout
+PASS blur cancels pending OK
+PASS blur cancels a queued direction action
+PASS after blur normal OK works once
+PASS raw release count present independently
+PASS no exception in remote lifecycle
+TOTAL 8 PASS 0 FAIL

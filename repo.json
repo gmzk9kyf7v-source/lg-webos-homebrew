@@ -1,9 +1,9 @@
 {
   "paging": {
     "page": 1,
-    "count": 3,
+    "count": 4,
     "maxPage": 1,
-    "itemsTotal": 3
+    "itemsTotal": 4
   },
   "packages": [
     {
@@ -26,6 +26,13 @@
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite/icon.png",
       "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite_0.1.1.manifest.json",
       "shortDescription": "Experimental: motor webOS integrado, acceso web directo. Independiente de LAB."
+    },
+    {
+      "id": "com.local.epicplus.tv.lite.compatservice",
+      "title": "Epic+ TV Lite · Compat Service Lab",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/app/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.1.manifest.json",
+      "shortDescription": "Prueba experimental independiente: motor webOS, compatibilidad temprana. Sin validación en TV."
     }
   ]
 }

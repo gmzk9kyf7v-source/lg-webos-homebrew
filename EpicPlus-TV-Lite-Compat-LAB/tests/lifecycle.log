@@ -1,0 +1,10 @@
+PASS Chromium 79 owned target found on loopback
+PASS mock Luna request and activity produce ready acknowledgement
+PASS HTTP iPhone identity from managed session
+PASS API polyfills before page executes
+PASS two syntax operators and standalone before page JS
+PASS managed session retains early injection across reload and watchdog
+PASS foreign main origin closes actual socket and frees activity
+PASS no duplicate ActivityManager completion
+NODE v8.12.0 RSS bytes (lab Node process) 33525760
+TOTAL 8 PASS 0 FAIL

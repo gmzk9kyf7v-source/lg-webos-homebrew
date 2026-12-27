@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.1",
+  "type": "web",
+  "title": "Epic+ TV Lite · Compat Service Lab",
+  "shortDescription": "Prueba experimental independiente: motor webOS, compatibilidad temprana. Sin validación en TV.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-Lite-Compat-LAB",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.1_all.ipk",
+  "ipkHash": {
+    "sha256": "3f47392e60109b5a6b7ed5f331aaac8459d6b5df713b22315b7596aa6915b96e"
+  },
+  "ipkSize": 40258
+}

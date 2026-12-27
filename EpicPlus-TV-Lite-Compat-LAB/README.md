@@ -2,7 +2,7 @@
 
 **0.0.1 retirada el 27 de diciembre de 2026 a petición del usuario por no funcionar en su LG.** Se han retirado su IPK y manifiesto de la rama de distribución; este código y resultados quedan únicamente como historia de desarrollo. No instalar esta versión.
 
-La versión actual es [0.0.4](0.0.4/); la [0.0.3](0.0.3/) se conserva como respaldo. Actualizar desde el catálogo personal de Homebrew Channel.
+La versión actual es [0.0.5](0.0.5/), experimental y pendiente de validación física. La 0.0.4 produjo reinicios reportados y no se recomienda. La [0.0.3](0.0.3/) se conserva como respaldo histórico. Consultar [resultados y advertencias](0.0.5/REVISION-3.md) antes de actualizar desde Homebrew Channel; probar sólo de forma supervisada.
 
 ## Registro histórico
 

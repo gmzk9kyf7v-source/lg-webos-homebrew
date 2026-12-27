@@ -1,0 +1,10 @@
+PASS real muted autoplay on original synthetic WebM without user click
+PASS bounded initial retry only for declared muted autoplay
+PASS reports NotAllowedError accurately, does not fake success
+PASS synthetic action and repeated canplay do not bypass autoplay
+PASS unrelated interaction does not start blocked video
+PASS actual action on declared muted preview retries at most once
+REAL_VIDEO { frames: 75, dropped: 1, time: 3, ended: true, muted: true }
+FAIL complete original media, unchanged mute and no dropped frames
+PASS no unexpected exceptions
+TOTAL 7 PASS 1 FAIL

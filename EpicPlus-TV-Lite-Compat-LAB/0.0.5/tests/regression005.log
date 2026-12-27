@@ -1,0 +1,18 @@
+PASS reproduce 004: preview focus and propagation prevent card OK
+PASS old-input no JS exceptions
+PASS 005 OK on non-native card with focus left on preview
+PASS 005 directional focus on non-native card despite stopped propagation
+PASS 005 OK on D-pad selected card, not stale pointer
+PASS 005 wheel scrolls with background player focused and stopped bubbling
+PASS 005 wheel scroll returns
+PASS native button click exactly once despite capture
+PASS auth focus never gets synthetic card or auth click
+PASS explicit site cancellation respected
+PASS untrusted keys never trigger fallback
+PASS raw key and wheel diagnostics are no longer tied to fallback success
+PASS new-input no JS exceptions
+PASS bounded record begins on own origin
+PASS previous document data reported, no claim of cause
+PASS no stream URL or credential fields in persisted record
+PASS journal no JS exceptions
+TOTAL 17 PASS 0 FAIL

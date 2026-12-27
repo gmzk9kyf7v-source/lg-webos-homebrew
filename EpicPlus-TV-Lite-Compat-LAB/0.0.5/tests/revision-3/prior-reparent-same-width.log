@@ -1,0 +1,11 @@
+BEFORE {
+  height: '60px',
+  diag: 'TV 0.0.5 · CSS reparadas 1 · proporciones 1 · selectores JS 0'
+}
+AFTER {
+  height: '60px',
+  diag: 'TV 0.0.5 · CSS reparadas 1 · proporciones 1 · selectores JS 0'
+}
+Error: reparenting retained obsolete ratio adaptation
+    at <lab>/tv005r2/test-reparent.js:3:122
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

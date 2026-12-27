@@ -30,9 +30,9 @@
     {
       "id": "com.local.epicplus.tv.lite.compatservice",
       "title": "Epic+ TV Lite · Compat Service Lab",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.5/app/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.5.manifest.json",
-      "shortDescription": "Experimental: estabilidad y mando. Riesgo de reinicio en LG no descartado; prueba supervisada."
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.6/app/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.6.manifest.json",
+      "shortDescription": "Experimental: barra ampliada, carátulas y estabilidad. Prueba supervisada en LG."
     }
   ]
 }

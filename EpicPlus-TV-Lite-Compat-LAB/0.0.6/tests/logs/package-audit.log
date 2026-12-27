@@ -1,0 +1,5 @@
+package bytes 79070 SHA256 8ac0ce452026223a24768af1c770024f0db3bd1cdc339bd6892b83f9aebd6226
+changed packaged files ['app/webOSUserScripts/userScript.js', 'service/early-script.js']
+identical scripts 2a6455c093751abd1f317a009545cee096afdbc630547c34c2a25b6e161a2055
+id com.local.epicplus.tv.lite.compatservice version 0.0.6 resolution 1920x1080 ACG []
+PASS only visual CSS + on-demand diagnostic added to conservative 0.0.6

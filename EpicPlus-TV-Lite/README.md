@@ -1,4 +1,6 @@
-# Epic+ TV Lite 0.1.1
+# Epic+ TV Lite 0.1.1 — archivo histórico
+
+**Retirada del catálogo activo el 28 de diciembre de 2026 a petición del usuario.** Se conserva este código y sus archivos como respaldo histórico. Epic+LG permanece como aplicación independiente.
 
 Aplicación web independiente y experimental para LG webOS 6.5.3. Usa el motor del televisor y la interfaz/reproductor del sitio, sin Chromium adicional, servicios, root ni Epic Live LAB. Solo abre la dirección HTTPS configurada.
 

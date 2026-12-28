@@ -9,11 +9,10 @@ Settings → Add repository, o actualiza el repositorio ya configurado:
 https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
 
 - **[Epic+LG 0.0.13](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.13_all.ipk)** — 97.290 bytes, mando y rueda refinados, arranque y diagnóstico mejorados. Pruebas de laboratorio superadas; validación física LG pendiente. Sólo prueba supervisada. [Resultados, advertencias y código](EpicPlus-TV-Lite-Compat-LAB/0.0.13/README.md). La 0.0.12 queda como respaldo.
-- **[Epic+ TV Lite 0.1.1](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite_0.1.1_all.ipk)** — experimental, acceso directo con el motor web de LG. No requiere instalar Epic Live LAB; no se ha validado aún en hardware LG. [Código y pruebas](EpicPlus-TV-Lite/).
 - **[Epic Live LAB 0.1.16](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/tag/epic-lab-v0.1.16)** — navegador negro, Chromium 1.1.39 y diagnóstico multimedia experimental. Actualiza sin desinstalar.
 - **[Epic+ TV LAB 0.1.16](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/tag/epic-lab-v0.1.16)** — lanzador negro, actualización independiente sin desinstalar.
 
-Lite tiene su propio identificador de instalación; no reemplaza ni desinstala LAB. Las futuras actualizaciones conservan ese identificador y elevan la versión.
+Epic+ TV Lite 0.1.1 está retirada del catálogo activo. Sus archivos históricos se conservan; Epic+LG tiene un identificador independiente y continúa disponible.
 
 Las ediciones azules se han retirado del catálogo activo. Sus versiones históricas permanecen en Git y en las publicaciones anteriores como respaldo. No se desinstalan automáticamente de los televisores.
 

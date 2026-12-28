@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.17",
+  "type": "web",
+  "title": "Epic+LG",
+  "shortDescription": "Adaptación selectiva durante vídeo, presupuesto de geometría, retorno de suspensión y diagnóstico multimedia prudente. Validación física pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.17/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-Lite-Compat-LAB/0.0.17",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.17_all.ipk",
+  "ipkHash": {
+    "sha256": "e39b81c08bab7b58574c588e13a065a7cafdd64327bfef8716a76433985a773c"
+  },
+  "ipkSize": 115158
+}

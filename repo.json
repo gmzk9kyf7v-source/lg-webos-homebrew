@@ -23,9 +23,9 @@
     {
       "id": "com.local.epicplus.tv.lite.compatservice",
       "title": "Epic+LG",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.16/app/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.16.manifest.json",
-      "shortDescription": "Ámbito de reproducción robusto, mando protegido, diagnóstico selectivo y preparación segura. Validación física pendiente."
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.17/app/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.17.manifest.json",
+      "shortDescription": "Adaptación selectiva durante vídeo, presupuesto de geometría, retorno de suspensión y diagnóstico multimedia prudente. Validación física pendiente."
     }
   ]
 }

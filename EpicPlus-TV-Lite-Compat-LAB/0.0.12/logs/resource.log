@@ -1,0 +1,8 @@
+PASS old-system {"resource":"lean","profile":"large"}
+PASS small-memory {"resource":"lean"}
+PASS new-system {"resource":"standard","profile":"compact"}
+PASS public-js-capacity {"resource":"lean"}
+PASS absent APIs {}
+PASS deadline {}
+PASS invalid data {}
+PASS late public callback {"resource":"lean"}

@@ -1,0 +1,31 @@
+INITIAL [
+  {
+    vis: 'unsupported',
+    w: 220,
+    h: 330,
+    source: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    natural: 1
+  },
+  {
+    vis: 'unsupported',
+    w: 220,
+    h: 330,
+    source: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    natural: 1
+  },
+  {
+    vis: 'unsupported',
+    w: 220,
+    h: 330,
+    source: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    natural: 1
+  },
+  {
+    vis: 'unsupported',
+    w: 120,
+    h: 180,
+    source: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    natural: 1
+  }
+]
+PASS native conditional cover paint, no media/virtual/input, focus restored, resolution/source unchanged

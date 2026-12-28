@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.14",
+  "type": "web",
+  "title": "Epic+LG",
+  "shortDescription": "Control del mando y rueda refinados, diagnóstico visible/oculto, pausa de observadores y recuperación acotada del servicio. Validación en LG física pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.14/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-Lite-Compat-LAB/0.0.14",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.14_all.ipk",
+  "ipkHash": {
+    "sha256": "ec3347afca9c559989c3e664b4c24a428293791baee5605385798fd5ea66d9f6"
+  },
+  "ipkSize": 99114
+}

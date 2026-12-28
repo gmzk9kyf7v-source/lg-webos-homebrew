@@ -1,0 +1,239 @@
+    function Ft(e) {
+        if (0 !== e) {
+            if (e >= 400 && e <= 599) {
+                var t = String(e);
+                !n.http[t] && n.httpKinds < 20 && (n.http[t] = 0, n.httpKinds++), Object.prototype.hasOwnProperty.call(n.http, t) && (n.http[t] = Math.min(1e6, n.http[t] + 1));
+            }
+        } else Be("netErrors");
+    }
+    function mediaHTTP(status,url){
+        if(!(status>=400&&status<=599)||typeof url!=="string"||url.length>8192)return;
+        var path=url.split(/[?#]/,1)[0];
+        if(/\.m3u8$/i.test(path))Be("hlsList");
+        else if(/\.(ts|m4s|cmfv|cmfa)$/i.test(path))Be("hlsSegment");
+        else if(/\.mpd$/i.test(path))Be("hlsOther");
+    }
+    function Wt(e) {
+        Ft(e.status);try{mediaHTTP(e.status,e.url);}catch(e){}
+    }
+    function Ht() {
+        Be("netErrors");
+    }
+    function It() {
+        this.removeEventListener("loadend", It), Ft(this.status);try{mediaHTTP(this.status,this.responseURL);}catch(e){}
+    }
+    function qt(e, t) {
+        if (e && "VIDEO" === e.tagName && (!Q||Q.contains(e))) try {
+            for (var n = e.getVideoPlaybackQuality ? e.getVideoPlaybackQuality() : null, a = 0, i = e.currentTime, r = e.buffered, o = 0; o < r.length && o < 20; o++) if (r.start(o) <= i && r.end(o) >= i) {
+                a = r.end(o) - i;
+                break;
+            }
+            var l = {
+                event: t,
+                at: Math.round((Date.now() - (Ve || Date.now())) / 1e3),
+                time: isFinite(i) ? i.toFixed(1) : "N/D",
+                dim: e.videoWidth + "×" + e.videoHeight,
+                ready: e.readyState,
+                network: e.networkState,
+                paused: e.paused,
+                muted: e.muted,
+                frames: n && void 0 !== n.totalVideoFrames ? n.totalVideoFrames : "number" == typeof e.webkitDecodedFrameCount ? e.webkitDecodedFrameCount : null,
+                drops: n && void 0 !== n.droppedVideoFrames ? n.droppedVideoFrames : "number" == typeof e.webkitDroppedFrameCount ? e.webkitDroppedFrameCount : null,
+                qualityCounter: !!(n && Number.isFinite(n.totalVideoFrames) && Number.isFinite(n.droppedVideoFrames)),
+                buffer: a.toFixed(1),
+                err: e.error ? e.error.code : 0,
+                connected: e.isConnected
+            };
+            return Se = l, e.isConnected && e.videoWidth && e.readyState >= 2 && !e.paused && (Ce = l), 
+            "muestra" !== t && (Ee.push(l), Ee.length > 8 && Ee.shift()), l;
+        } catch (e) {}
+    }
+    function Kt(e) {
+        return e ? "+" + e.at + "s " + e.event + " t=" + e.time + "s " + e.dim + " ready/red " + e.ready + "/" + e.network + " frames/desc " + (null === e.frames ? "N/D" : e.frames) + "/" + (null === e.drops ? "N/D" : e.drops) + " búfer " + e.buffer + "s error " + e.err + " " + (e.connected ? "conectado" : "retirado") : "sin datos";
+    }
+    function Bt(e, t) {
+        if (function(e) {
+            return e && "VIDEO" === e.tagName && e.autoplay && e.muted && !e.ended && e.paused && e.readyState >= 2 && (Tt(e) || e.offsetWidth > 0 && Tt(Ue(e, ".pantalla,.pn-hero"))) && !St(e.parentElement);
+        }(e)) {
+            if (t) {
+                if ("NotAllowedError" !== je.get(e) || Oe.has(e)) return;
+                Oe.add(e), Be("autoplayRetry");
+            } else {
+                if (je.has(e) || Le.has(e)) return;
+                Le.add(e);
+            }
+            try {
+                var n = e.play();
+                n && n.catch && n.catch(function() {});
+            } catch (e) {
+                Xe("play " + Ge(e));
+            }
+        }
+    }
+    function Xt(e) {
+        if (e.isTrusted && !e.defaultPrevented && (!St(e.target) || Qe(e.target, "video"))) {
+            var t = Ue(e.target, ".pantalla,.pn-hero");
+            if (t) {
+                var n = t.querySelector("video[autoplay]");
+                !n || Ue(e.target, ee) && e.target !== n || Bt(n, !0);
+            }
+        }
+    }
+    function Jt(e) {
+        return "number" == typeof e && isFinite(e) ? Math.max(0, Math.min(1e6, Math.round(e))) : 0;
+    }
+    function Yt(e) {
+        try {
+            localStorage.setItem(ze, JSON.stringify({
+                start: Ve,
+                last: Date.now(),
+                state: e,
+                errors: n.mediaErrors,
+                work: n.fullRatios,
+                samples: _e,
+                stalls: Fe,
+                heap: Ie,
+                version:"0.0.19",phase:webPhase,incidents:incidentCount,shortSamples:incidentSamples,lastIncident:incidentResult,
+                videoEvidence:Ce?{dim:Ce.dim,ready:Ce.ready,err:Ce.err}:null
+            })), Re = !0;
+        } catch (e) {
+            Re = !1;
+        }
+    }
+    function visibleArea(el) {
+        if(!el||!el.isConnected)return 0;
+        var rect=el.getBoundingClientRect(), left=Math.max(0,rect.left),top=Math.max(0,rect.top),
+            right=Math.min(innerWidth,rect.right),bottom=Math.min(innerHeight,rect.bottom);
+        if(right<=left||bottom<=top)return 0;
+        for(var node=el,hops=0;node&&hops<64;node=node.parentElement,hops++){
+            var style=getComputedStyle(node);
+            if(style.display==="none"||Number(style.opacity)===0||node===el&&style.visibility!=="visible")return 0;
+            if(node!==el){
+                var clipX=/^(hidden|clip|auto|scroll)$/.test(style.overflowX),
+                    clipY=/^(hidden|clip|auto|scroll)$/.test(style.overflowY);
+                if(clipX||clipY){
+                    var bounds=node.getBoundingClientRect();
+                    if(clipX){left=Math.max(left,bounds.left+node.clientLeft);right=Math.min(right,bounds.left+node.clientLeft+node.clientWidth);}
+                    if(clipY){top=Math.max(top,bounds.top+node.clientTop);bottom=Math.min(bottom,bounds.top+node.clientTop+node.clientHeight);}
+                    if(right<=left||bottom<=top)return 0;
+                }
+            }
+        }
+        // A deeper tree has not been fully verified; do not claim visibility.
+        return node?0:Math.max(0,right-left)*Math.max(0,bottom-top);
+    }
+    // Explicit yellow-key action can find a scrollable off-screen player, unlike
+    // the diagnostic, which must not describe a hidden player as visible.
+    function centerableArea(el){
+        var box=el.getBoundingClientRect();
+        if(box.width<=1||box.height<=1)return 0;
+        for(var node=el,hops=0;node&&hops<64;node=node.parentElement,hops++){
+            var style=getComputedStyle(node);
+            if(style.display==="none"||Number(style.opacity)===0||node===el&&style.visibility!=="visible")return 0;
+            if(node!==el){
+                var x=/^(hidden|clip|auto|scroll)$/.test(style.overflowX),y=/^(hidden|clip|auto|scroll)$/.test(style.overflowY);
+                if(x&&!node.clientWidth||y&&!node.clientHeight)return 0;
+                var r=node.getBoundingClientRect();
+                if(/^(hidden|clip)$/.test(style.overflowX)&&(box.right<=r.left||box.left>=r.right)||
+                   /^(hidden|clip)$/.test(style.overflowY)&&(box.bottom<=r.top||box.top>=r.bottom))return 0;
+            }
+        }
+        return node?0:box.width*box.height;
+    }
+    // Read-only diagnostics: consistent selection with real fullscreen priority.
+    function diagnosticVideo(center) {
+        var scope=t.fullscreenElement||t.webkitFullscreenElement||null;
+        if(scope===t.body||scope===t.documentElement||scope&&!scope.isConnected)scope=null;
+        if(!scope&&cssPlayer&&Q&&Q.isConnected&&visibleArea(Q)>0)scope=Q;
+        if(scope&&scope.tagName==="VIDEO")return (center?ct(scope)&&(visibleArea(scope)||centerableArea(scope)):visibleArea(scope))?scope:null;
+        var list=(scope||t).getElementsByTagName("video"),best=null,bestScore=-1;
+        for(var ix=0;ix<list.length&&ix<30;ix++){
+            var el=list[ix]; if(!el.isConnected)continue;
+            var area=visibleArea(el),visible=area>0,active=ct(el);
+            if(center&&!active)continue;
+            if(!area&&center)area=centerableArea(el);
+            if(!area)continue;
+            var score=(visible?4:0)+(active?2:0)+(el.videoWidth>0?1:0)+Math.min(1,area/(Math.max(1,innerWidth*innerHeight)*2));
+            if(score>bestScore){bestScore=score;best=el;}
+        }
+        // If fullscreen contains no video, describe the available elements, not the unrelated preview as current.
+        return best;
+    }
+    function cancelIncident(reason) {
+        clearTimeout(incidentTimer);incidentTimer=0;
+        if(incident){incident=null;if(reason){incidentResult=reason;incidentHint="observación cancelada por transición";}}
+    }
+    function startIncident(video,event) {
+        if(i||r||t.hidden||!video||!video.isConnected||video.seeking||video.ended||incident||incidentLastStart!==null&&Date.now()-incidentLastStart<(event==="transición"?10000:30000))return;
+        if(event!=="error"&&(video.paused||!video.videoWidth&&event!=="transición"))return;
+        if(cssPlayer&&Q&&!Q.contains(video)||diagnosticVideo()!==video)return;
+        var sample=qt(video,"incidencia "+event);if(!sample)return;
+        incidentLastStart=Date.now();incidentCount=Jt(incidentCount+1);incidentLast=sample;
+        incidentResult=event==="error"?"evento de error multimedia":event==="transición"?"cambio entre VOD y directo":"espera de datos o decodificación";
+        incidentHint="en observación";
+        if(event==="error"&&video.paused){incidentHint="error con vídeo pausado; sin inferencia";return;}
+        incident={video:video,initial:sample,step:0,at:incidentLastStart,pattern:"",same:0};
+        incidentTimer=setTimeout(sampleIncident,3000);
+    }
+    function sampleIncident() {
+        incidentTimer=0;if(!incident)return;
+        var job=incident,video=job.video;
+        if(i||r||t.hidden||!video.isConnected||video.paused||video.ended||video.seeking||diagnosticVideo()!==video){cancelIncident("transición del reproductor");return;}
+        var current=qt(video,"muestra breve");
+        if(!current){cancelIncident("datos no disponibles");return;}
+        incidentSamples=Jt(incidentSamples+1);incidentLast=current;
+        var prev=job.initial,now=Number(current.time),old=Number(prev.time),frames=current.frames,oldFrames=prev.frames;
+        if(Number.isFinite(now)&&Number.isFinite(old)&&now-old>=.5){
+            if(current.dim==="0×0")incidentResult="reloj avanza sin dimensiones de vídeo";
+            else if(prev.qualityCounter&&current.qualityCounter&&Number.isFinite(frames)&&Number.isFinite(oldFrames)&&frames>=oldFrames){
+                if(frames===oldFrames)incidentResult="reloj avanza sin avance de frames";
+                else if(Number.isFinite(current.drops)&&Number.isFinite(prev.drops)&&current.drops>=prev.drops&&frames-oldFrames===current.drops-prev.drops)incidentResult="avance sólo en descartes";
+                else incidentResult="avance de reloj y frames";
+            }else incidentResult="reloj avanza; contador no concluyente";
+        }else if(Number.isFinite(now)&&Number.isFinite(old)&&now>=old)incidentResult=Number(current.buffer)<.5||current.ready<3?"reloj lento y pocos datos":"reloj lento con datos";
+        else incidentResult="medición no concluyente";
+        var pattern=incidentResult;
+        job.same=pattern===job.pattern?job.same+1:1;job.pattern=pattern;
+        if(job.same<2)incidentHint="una muestra; sin confirmación repetida";
+        if(job.same>=2){
+            incidentHint=pattern==="reloj avanza sin dimensiones de vídeo"?"reloj avanza sin dimensiones; posible audio sin vídeo":pattern==="reloj avanza sin avance de frames"||pattern==="avance sólo en descartes"?"posible incidencia de decodificación/presentación; no confirma pantalla negra":pattern==="reloj lento y pocos datos"?"posible espera de datos; no identifica servidor o red":pattern==="reloj lento con datos"?"posible bloqueo con datos disponibles":pattern==="avance de reloj y frames"?"avance observado en dos intervalos; no prueba imagen visible":"evidencia no concluyente";
+        }
+        job.initial=current;job.step++;
+        if(job.step<3){incidentTimer=setTimeout(sampleIncident,Math.max(0,job.at+[3000,8000,15000][job.step]-Date.now()));}
+        else incident=null;
+    }
+    function Qt() {
+        Ke = null, qe = null, We = 0;
+    }
+    function Ut() {
+        _e = Jt(_e + 1), null !== (He = function() {
+            try {
+                var t = e.performance && e.performance.memory;
+                if (t && Number.isFinite(t.usedJSHeapSize) && Number.isFinite(t.totalJSHeapSize) &&
+                    Number.isFinite(t.jsHeapSizeLimit) && t.usedJSHeapSize > 0 &&
+                    t.usedJSHeapSize <= t.totalJSHeapSize && t.totalJSHeapSize <= t.jsHeapSizeLimit &&
+                    !(t.usedJSHeapSize === t.totalJSHeapSize && t.usedJSHeapSize % 1000000 === 0)) return Math.round(t.usedJSHeapSize / 1048576);
+            } catch (e) {}
+            return null;
+        }()) && (Ie = null === Ie ? He : Math.max(He, Ie));
+        var n = t.getElementsByTagName("video"), a = diagnosticVideo();
+        if (!a || a.paused || a.ended || a.seeking || !a.videoWidth || a.playbackRate <= 0)
+            return ke = n.length ? "sin vídeo activo" : "sin vídeo en DOM", void Qt();
+        var o = qt(a, "muestra"), l = Date.now(), c = a.currentTime, s = o && Number.isFinite(o.frames) && o.frames > 0 ? o.frames : null, d = o && o.qualityCounter && Number.isFinite(o.drops) && o.drops >= 0 && o.drops <= s ? o.drops : null;
+        (ke = a.readyState < 3 ? "datos insuficientes" : null === s ? "contador no disponible" : "muestra activa", 
+        Ke === a && qe && l - qe.at >= 45e3 && c >= qe.time && (null === s || null === qe.frames || s >= qe.frames)) ? (c - qe.time >= 1 && null !== s && null !== qe.frames && s === qe.frames && (Te = Jt(Te + 1), 
+        Xe("avance de reloj sin avance de frames")), c - qe.time >= 1 && null !== s && null !== qe.frames && null !== d && null !== qe.drops && d >= qe.drops && s > qe.frames && s - qe.frames === d - qe.drops && (Me = Jt(Me + 1), 
+        ke = "sólo descartes en intervalo"), c - qe.time < .25 && (null === s || null === qe.frames || s === qe.frames) ? (ke = a.readyState < 3 || o && Number(o.buffer) < .5 ? "reloj lento y pocos datos" : "reloj lento con datos", 
+        2 === ++We && (Fe = Jt(Fe + 1), Xe("vídeo sin avance en dos muestras"))) : We = 0) : We = 0;
+        Ke = a, qe = {
+            at: l,
+            time: c,
+            frames: s,
+            drops: d
+        };
+    }
+    function $t() {
+        clearTimeout(Ne), i || r || t.hidden || (Ne = setTimeout(function() {
+            Ut(), Re && Yt("activo"), $t();
+        }, 6e4));
+    }

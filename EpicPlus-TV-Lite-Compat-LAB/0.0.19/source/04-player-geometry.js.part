@@ -1,0 +1,313 @@
+    function knownPlayerRoots() {
+        if(!t.documentElement.classList.contains("tele"))return [];
+        var roots=[],vod=t.getElementById("peli-pantalla");
+        if(vod&&vod.querySelector("video")&&(Qe(vod,".rep")||getComputedStyle(vod).position==="fixed"))roots.push(vod);
+        if(t.documentElement.classList.contains("tvc")||t.documentElement.classList.contains("grande")){
+            var live=t.querySelectorAll(".canal-velo .canal-pant .pantalla,#caja .pantalla");
+            for(var k=0;k<live.length&&k<4;k++)if(live[k].querySelector("video"))roots.push(live[k]);
+        }
+        return roots;
+    }
+    function verifiedCSSRoot(roots) {
+        var first=null,prior=null,hit=roots.length>1?t.elementFromPoint(innerWidth/2,innerHeight/2):null;
+        for(var ix=0;ix<roots.length;ix++){
+            var root=roots[ix];
+            if(!root.isConnected||Ue(root,"[hidden],[inert]"))continue;
+            var rect=root.getBoundingClientRect();
+            if(rect.width>=innerWidth*.85&&rect.height>=innerHeight*.85&&visibleArea(root)>=innerWidth*innerHeight*.72){
+                if(hit&&root.contains(hit))return root;
+                if(!first)first=root;if(root===Q)prior=root;
+            }
+        }
+        return prior||first;
+    }
+    function watchPlayerScope(root) {
+        if(watchedRoot===root)return;
+        if(scopeWatcher)scopeWatcher.disconnect();
+        watchedRoot=root;
+        if(!root||typeof MutationObserver!=="function")return;
+        if(!scopeWatcher)scopeWatcher=new MutationObserver(function(){if(!i&&!r&&!t.hidden&&watchedRoot)dt();});
+        for(var target=root,hops=0;target&&target!==t.body&&target!==t.documentElement&&hops<4;target=target.parentElement,hops++)scopeWatcher.observe(target,{attributes:true,attributeFilter:["style","hidden","class"]});
+    }
+    function dt(e) {
+        if (!i && !r) {
+            var n = t.fullscreenElement || t.webkitFullscreenElement || null;
+            n && !n.isConnected && (n = null);
+            var nativeScope=n&&n!==t.documentElement&&n!==t.body&&(n.tagName==="VIDEO"||n.querySelector("video"))?n:null;
+            var roots=n?[]:knownPlayerRoots(),o=nativeScope||(!n?verifiedCSSRoot(roots):null);
+            var a=o?(ct(e)&&o.contains(e)?e:ct($)&&o.contains($)?$:st(o)):(n?st(n):ct(e)?e:ct($)?$:st(t));
+            var l=Y?(o||a?"reproducción":"navegación"):"inicio";
+            cssPlayer=!!o&&!n;
+            if(J!==l||Q!==o)Be("modeSwitches");
+            if(Q!==o){if(incident&&((o&&!o.contains(incident.video))||Q&&!o))cancelIncident("transición del reproductor");cancelRatioWork();
+                transitionCheck=false;
+                if(o){var kind=o.id==="peli-pantalla"?"vod":Ue(o,".canal-pant,#caja")?"live":"other";
+                    if(kind!=="other"){transitionCheck=!!lastFullKind&&lastFullKind!==kind;lastFullKind=kind;}
+                }
+                if(o)releaseOutsideScope(o);
+                D=true;U=!!o;vt();}
+            J=l;Q=o;$=j?a:null;watchPlayerScope(!t.hidden&&!n?(cssPlayer?o:roots[0]||null):null);
+        }
+    }
+    function ut(e) {
+        return !(!Q || !e || e === Q || Q.contains(e) || e.contains && e.contains(Q));
+    }
+    function releaseOutsideScope(root){E.forEach(function(value,node){if(node!==root&&!root.contains(node))dropRatio(node,!node.isConnected);});S.forEach(function(node){if(node!==root&&!root.contains(node))S.delete(node);});n.ratios=E.size;}
+    function deferCatalogue(node){
+        if(!Q||!Q.isConnected||!node||node.nodeType!==1||!ut(node)||node.contains(Q))return false;
+        return !!Ue(node,sectionSelector)&&!Ue(node,'.velo,dialog,[aria-modal="true"],#peli-pantalla,#caja');
+    }
+    function dropRatio(node, erase) {
+        if (E.has(node)) {
+            E.delete(node);
+            if (C) C.unobserve(node);
+            Be("pruned");
+        }
+        S.delete(node);
+        if (erase) {
+            var old = ratioCache.get(node);
+            if (old && node.style.getPropertyValue("--epic-tv-h") === old.css)
+                node.style.removeProperty("--epic-tv-h");
+            ratioCache.delete(node);
+        }
+    }
+    function cancelRatioWork() {
+        clearTimeout(ratioTimer); ratioTimer = 0; ratioJob = null;
+        clearTimeout(ratioScrollTimer); ratioScrollTimer = 0;
+    }
+    function pt(node, removed) {
+        U = !0; Be("deferred");
+        if (removed) {
+            if (!node.isConnected) dropRatio(node, true);
+            if (node.childElementCount) {
+                E.forEach(function(value, el) { if (!el.isConnected && node.contains(el)) dropRatio(el, true); });
+                S.forEach(function(el) { if (!el.isConnected && node.contains(el)) dropRatio(el, true); });
+            }
+            n.ratios = E.size;
+        }
+    }
+    // A weak cache preserves measured CSS heights without retaining detached DOM nodes.
+    // The strong Map/ResizeObserver budget is still at most 600, and only visible/nearby
+    // or active structural elements are watched for a large mounted catalogue.
+    function ratioNear(node) {
+        if (node === t.activeElement || node.contains(t.activeElement)) return true;
+        var rect = node.getBoundingClientRect();
+        return rect.right >= -innerWidth/2 && rect.left <= innerWidth*1.5 &&
+               rect.bottom >= -innerHeight/2 && rect.top <= innerHeight*1.5;
+    }
+    function watchRatio(node, value, watch) {
+        if (!watch) {
+            if (E.has(node)) { dropRatio(node, false); Be("ratioEvicted"); }
+            return;
+        }
+        if (!E.has(node)) {
+            if (E.size >= o) return;
+            if (C && O) C.observe(node);
+        }
+        E.set(node, value);
+    }
+    function applyRatioSlice(job) {
+        if (job !== ratioJob || i || r || t.hidden) return;
+        ratioTimer = 0;
+        Be("ratioSlices");
+        var writes = [], begin=job.pos, end=Math.min(job.items.length,job.pos+(job.large?180:o));
+        var started=performance.now(), budget=F==="lean"?8:12;
+        for (; job.pos < end; job.pos++) {
+            if(job.large&&job.pos>begin&&(job.pos-begin)%24===0&&performance.now()-started>budget){Be("budgetYields");break;}
+            var node=job.items[job.pos];job.items[job.pos]=null;Be("releasedSlots");var old=ratioCache.get(node);
+            if (!node.isConnected || !Qe(node,h)) { dropRatio(node,true); continue; }
+            if (Q && ut(node)) { U = true; dropRatio(node,false); continue; }
+            if (Ue(node,"[hidden],[inert]")) {
+                Be("ratioHidden"); dropRatio(node,false); continue;
+            }
+            var width = node.offsetWidth;
+            if (width <= 0) { dropRatio(node,false); continue; }
+            Be("ratioReads");
+            var ratio = parseFloat(getComputedStyle(node).getPropertyValue("--epic-tv-ratio"));
+            if (!(ratio > 0) || !isFinite(ratio)) { dropRatio(node,true); continue; }
+            var height = Math.round(width / ratio * 100) / 100, css = height + "px";
+            var value = old && old.w===width && old.css===css ? old : {w:width,h:height,css:css};
+            var watch = !job.large || !Qe(node,".pn-cover,.canal-logo,.tt-img,.peli img,.pn-tarjeta,.pn-cap .foto,.rep-cap .foto") || ratioNear(node);
+            if (!old || old.h !== height || node.style.getPropertyValue("--epic-tv-h") !== css)
+                writes.push([node,value]);
+            else ratioCache.set(node,value);
+            watchRatio(node,value,watch);
+        }
+        writes.forEach(function(pair) {
+            var node=pair[0],value=pair[1];
+            if (node.isConnected) { node.style.setProperty("--epic-tv-h",value.css); ratioCache.set(node,value); }
+        });
+        n.ratios=E.size;
+        if (job.pos < job.items.length) ratioTimer = setTimeout(function(){applyRatioSlice(job);}, 0);
+        else { ratioJob=null; ratioTimer=0; }
+    }
+    function runRatioWork(full) {
+        if (!full && ratioJob) {
+            // Let the bounded job finish; incremental changes are processed afterwards.
+            if (S.size) vt();
+            return;
+        }
+        if (full) {
+            cancelRatioWork();
+            if (!Q) U=false;
+            Be("fullRatios");
+        }
+        var items=full ? Array.from($e(h,Q||t)) : Array.from(S);
+        if(full&&Q&&Qe(Q,h))items.unshift(Q);
+        // Existing near-viewport observations and pending scroll hits are a bounded
+        // priority list: no extra full-catalogue geometry read on resize.
+        var priority=full&&!Q&&items.length>o?new Set(E.keys()):null;
+        if(priority)S.forEach(function(node){priority.add(node);});
+        if (full) {
+            ratioOverflow=items.length>o;
+            E.forEach(function(value,node) {
+                if (!node.isConnected || !Qe(node,h)) dropRatio(node,true);
+                else if (Ue(node,"[hidden],[inert]") || Q && ut(node) || ratioOverflow && !ratioNear(node)) dropRatio(node,false);
+            });
+        }
+        S.clear();
+        // Fullscreen never computes outside an actual player scope. New visible cards are
+        // recalculated on exit; inactive heights stay in CSS, so the scroll position survives.
+        var large=ratioOverflow || items.length>o;
+        if (large && full && priority) {
+            // Partition existing references without a second DOM scan. Visibility is
+            // checked once, in the time-budgeted slices. Priority comes from tracked/scroll hits.
+            for(var k=0,front=0;k<items.length;k++)if(priority.has(items[k])){
+                var item=items[front];items[front++]=items[k];items[k]=item;
+            }
+        }
+        ratioJob={items:items,pos:0,large:large};
+        applyRatioSlice(ratioJob);
+    }
+    function onRatioScroll() {
+        if (l || !ratioOverflow || Q || i || r || t.hidden || ratioScrollTimer) return;
+        ratioScrollTimer=setTimeout(function() {
+            ratioScrollTimer=0;
+            if (!i && !r && !t.hidden && !Q) {
+                Be("ratioScroll");
+                E.forEach(function(value,node) {
+                    if (!node.isConnected) dropRatio(node,true);
+                    else if (!ratioNear(node)) dropRatio(node,false);
+                });
+                var hits=new Set();
+                for(var yy=1;yy<=7;yy++) for(var xx=1;xx<=7;xx++) {
+                    var hit=t.elementFromPoint(innerWidth*xx/8,innerHeight*yy/8), card=Ue(hit,".pn-carta,.pn-top,.canal-ficha,.tarjeta,.peli");
+                    var item=Ue(hit,h);
+                    if (item) hits.add(item);
+                    if (card) { var nested=$e(h,card); for(var nn=0;nn<nested.length;nn++)hits.add(nested[nn]); }
+                }
+                hits.forEach(function(el){if(S.size<o)S.add(el);});
+                if(S.size)vt();
+            }
+        },180);
+    }
+    function ft(e, t) {
+        if (0 === t.indexOf("> ")) {
+            for (var n = e.firstElementChild; n; n = n.nextElementSibling) if (Qe(n, t.slice(2))) return !0;
+            return !1;
+        }
+        if (0 === t.indexOf("+ ")) return Qe(e.nextElementSibling, t.slice(2));
+        try {
+            return !!e.querySelector(t);
+        } catch (e) {
+            return !1;
+        }
+    }
+    function mt() {
+        if (T = !1, !(i || r || t.hidden) && (Be("layoutRuns"), M && (M = !1, function() {
+            for (var e = $e("style"), t = 0; t < e.length && t < 32; t++) {
+                var n = e[t], a = n.textContent;
+                if (a && !(a.length > 12e5) && x.get(n) !== a) try {
+                    var i = nt(a, 0);
+                    x.set(n, i), i !== a && (n.textContent = i, Be("styles"), D = k = !0);
+                } catch (e) {
+                    x.set(n, a), Xe("CSS no adaptado");
+                }
+            }
+        }()), k && (k = !1, u || function() {
+            Be("relationRuns");
+            var e = [], t = Object.create(null);
+            Object.keys(v).forEach(function(n) {
+                var a = m[n], i = "data-epic-tv-rel-" + n, r = t[a[1]];
+                r || (r = t[a[1]] = $e(a[1]), Be("relationQueries"));
+                for (var l = 0; l < r.length && l < o; l++) {
+                    var c = r[l], s = ft(c, a[0]);
+                    s !== c.hasAttribute(i) && e.push([ c, i, s ]);
+                }
+            }), e.length && (D = !0, e.forEach(function(e) {
+                e[2] ? e[0].setAttribute(e[1], "") : e[0].removeAttribute(e[1]);
+            }));
+        }()), D || S.size)) {
+            var e = D;
+            D = !1;
+            if (!l) runRatioWork(e);
+        }
+    }
+    function vt() {
+        if (!(i || r || t.hidden)) {
+            var e = "lean" !== F || M || k || D || "navegación" !== J ? 100 : 125;
+            if (T) {
+                if (P <= e) return;
+                clearTimeout(L);
+            }
+            T = !0, P = e, L = setTimeout(mt, e);
+        }
+    }
+    function ht(e, t) {
+        return !(!e || 1 !== e.nodeType || !(Qe(e, t) || e.childElementCount && e.querySelector && e.querySelector(t)));
+    }
+    function gt(e) {
+        return e.childElementCount ? (Be("ratioTreeQueries"), $e(h, e)) : [];
+    }
+    function yt(e, t, n) {
+        if (l) return !1;
+        if (D) return !0;
+        var a = !1;
+        if ((n = n || gt(e)).length > o) return D = !0, !0;
+        function i(e) {
+            S.size >= o && !S.has(e) ? D = !0 : (S.add(e), a = !0);
+        }
+        (Qe(e, h) || E.has(e) || ratioCache.has(e)) && i(e);
+        for (var r = 0; r < n.length; r++) i(n[r]);
+        return t && e.childElementCount && E.forEach(function(t, n) {
+            e.contains(n) && i(n);
+        }), a || D;
+    }
+    function bt(e) {
+        if ("class" !== e.attributeName) return !1;
+        var t = (e.oldValue || "").split(/\s+/), n = (e.target.getAttribute("class") || "").split(/\s+/);
+        return t.some(function(e) {
+            return G.has(e) && n.indexOf(e) < 0;
+        }) || n.some(function(e) {
+            return G.has(e) && t.indexOf(e) < 0;
+        });
+    }
+    function wt(e) {
+        if (D) return !0;
+        for (var n = !1, a = e && e.parentElement; a && a !== t.body && a !== t.documentElement; a = a.parentElement) if (Qe(a, h) || E.has(a)) {
+            if (Q && ut(a)) {
+                U = !0, Be("deferred");
+                continue;
+            }
+            if (S.has(a)) continue;
+            S.size < o ? S.add(a) : D = !0, n = !0;
+        }
+        return n;
+    }
+    function xt() {
+        clearTimeout(L), cancelRatioWork(), T = !1, S.clear(), O && (O = !1, Be("geometrySuspends"), j && j.disconnect(), 
+        C && C.disconnect());
+        E.clear(); n.ratios = 0;
+    }
+    function Et() {
+        O || i || r || t.hidden || !j && !C || (O = !0, Be("geometryResumes"), j && j.observe(t, {
+            childList: !0,
+            subtree: !0,
+            attributes: !0,
+            attributeOldValue: !0,
+            attributeFilter: [ "class", "hidden", "id" ],
+            characterData: !0
+        }), C && E.forEach(function(e, t) {
+            t.isConnected && C.observe(t);
+        }), he && !he.isConnected && (he = null, Mt(null)), M = k = D = !0);
+    }

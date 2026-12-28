@@ -1,0 +1,8 @@
+PASS two independent mocked wheel fallbacks [120,110,0,0,0,0]
+PASS native movement and cancelled events respected [45,0,0,0,0,0]
+PASS at most 4 pending containers [50,50,50,50,0,0]
+PASS at most 12 pending events per container [120,0,0,0,0,0]
+PASS freeze cancels all batches [0,0,0,0,0,0]
+PASS resume accepts fresh wheel work [0,80,0,0,0,0]
+PASS form focus preserves native handling [0,0,0,0,0,0]
+TOTAL 7 PASS, mock fallback only; native wheel covered separately.

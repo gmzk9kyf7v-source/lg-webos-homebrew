@@ -30,9 +30,9 @@
     {
       "id": "com.local.epicplus.tv.lite.compatservice",
       "title": "Epic+LG",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.12/app/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.12.manifest.json",
-      "shortDescription": "Geometría por sección, recursos liberados en pantalla completa y navegación refinada. Validación física pendiente."
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.13/app/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.13.manifest.json",
+      "shortDescription": "Mando con cola acotada, rueda por contenedor, arranque por versión y diagnóstico refinado. Pruebas LG físicas pendientes."
     }
   ]
 }

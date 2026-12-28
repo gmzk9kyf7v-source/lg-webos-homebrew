@@ -2,7 +2,7 @@
 
 **0.0.1 retirada el 27 de diciembre de 2026 a petición del usuario por no funcionar en su LG.** Se han retirado su IPK y manifiesto de la rama de distribución; este código y resultados quedan únicamente como historia de desarrollo. No instalar esta versión.
 
-La versión actual es [Epic+LG 0.0.12](0.0.12/), con el mismo identificador de instalación. Se conserva [0.0.11](0.0.11/) como respaldo. Validación física pendiente; probar supervisadamente y detener ante fallos graves. La 0.0.4 produjo reinicios reportados.
+La versión actual es [Epic+LG 0.0.13](0.0.13/), con el mismo identificador de instalación. Se conserva [0.0.12](0.0.12/) como respaldo. Validación física pendiente; probar supervisadamente y detener ante fallos graves. La 0.0.4 produjo reinicios reportados.
 
 ## Registro histórico
 

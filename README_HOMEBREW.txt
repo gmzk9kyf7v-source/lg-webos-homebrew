@@ -3,7 +3,7 @@ URL del catálogo para Settings > Add Repository:
 https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
 
 Aplicaciones activas:
-- Epic+LG 0.0.12 (94.872 bytes, adaptación geométrica escalonada, referencias liberadas, mando refinado; validación física pendiente).
+- Epic+LG 0.0.13 (97.290 bytes, mando, rueda, arranque y diagnóstico refinados; validación física pendiente).
 - Epic+ TV Lite 0.1.1 (motor de LG, experimental).
 - Epic Live LAB 0.1.16 (navegador).
 - Epic+ TV LAB 0.1.16 (lanzador).
@@ -14,4 +14,4 @@ Lite requiere validación física en LG: User-Agent HTTP, inyección web, reprod
 
 La edición Compat Service Lab 0.0.1 ha sido retirada. 0.0.3 permanece como respaldo.
 
-IMPORTANTE: 0.0.4 produjo reaperturas y un reinicio completo de la TV según el usuario. Epic+LG 0.0.12 se publica a petición del usuario tras pruebas de laboratorio, no como certificación de estabilidad. Probar con supervisión, interrumpir ante advertencia, reapertura o reinicio; mantener 0.0.11 y Epic Live LAB como respaldo. Ver EpicPlus-TV-Lite-Compat-LAB/0.0.12/README.md.
+IMPORTANTE: 0.0.4 produjo reaperturas y un reinicio completo de la TV según el usuario. Epic+LG 0.0.13 se publica a petición del usuario tras pruebas de laboratorio, no como certificación de estabilidad. Probar con supervisión, interrumpir ante advertencia, reapertura o reinicio; mantener 0.0.12 y Epic Live LAB como respaldo. Ver EpicPlus-TV-Lite-Compat-LAB/0.0.13/README.md.

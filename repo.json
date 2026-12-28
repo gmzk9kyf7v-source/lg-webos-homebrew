@@ -23,9 +23,9 @@
     {
       "id": "com.local.epicplus.tv.lite.compatservice",
       "title": "Epic+LG",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.15/app/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.15.manifest.json",
-      "shortDescription": "Canales completos, foco por filas, controles de reproducción ampliados, ajustes visuales y diagnóstico modular; navegación y carga refinadas. Validación física pendiente."
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.16/app/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.16.manifest.json",
+      "shortDescription": "Ámbito de reproducción robusto, mando protegido, diagnóstico selectivo y preparación segura. Validación física pendiente."
     }
   ]
 }

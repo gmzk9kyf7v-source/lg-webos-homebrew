@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.16",
+  "type": "web",
+  "title": "Epic+LG",
+  "shortDescription": "Ámbito de reproducción robusto, mando protegido, diagnóstico selectivo y preparación segura. Validación física pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.16/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-Lite-Compat-LAB/0.0.16",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.16_all.ipk",
+  "ipkHash": {
+    "sha256": "80c266a74e71e72685b662b5f30162377e0be48f4556458cc63759f5252b6412"
+  },
+  "ipkSize": 113306
+}

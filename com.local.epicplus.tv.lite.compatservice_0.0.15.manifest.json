@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.15",
+  "type": "web",
+  "title": "Epic+LG",
+  "shortDescription": "Canales completos, foco por filas, controles de reproducción ampliados, ajustes visuales y diagnóstico modular; navegación y carga refinadas. Validación física pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.15/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-Lite-Compat-LAB/0.0.15",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.15_all.ipk",
+  "ipkHash": {
+    "sha256": "b5f1b58e32c0ebfd4423e9c7ef545b64fd019c7605bc0d46f0cd74e74ebed594"
+  },
+  "ipkSize": 109072
+}

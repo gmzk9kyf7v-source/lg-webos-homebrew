@@ -23,9 +23,9 @@
     {
       "id": "com.local.epicplus.tv.lite.compatservice",
       "title": "Epic+LG",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.19/app/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.19.manifest.json",
-      "shortDescription": "Arquitectura de adaptación por lotes, diagnóstico de vídeo coherente y medición local opcional de RAM/swap; validación física pendiente."
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.20/app/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.20.manifest.json",
+      "shortDescription": "Script de compatibilidad compactado; transiciones multimedia, mando, geometría y cancelación de arranque refinados."
     }
   ]
 }

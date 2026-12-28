@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice",
+  "version": "0.0.20",
+  "type": "web",
+  "title": "Epic+LG",
+  "shortDescription": "Script de compatibilidad compactado; transiciones multimedia, mando, geometría y cancelación de arranque refinados.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.20/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/main/EpicPlus-TV-Lite-Compat-LAB/0.0.20",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.20_all.ipk",
+  "ipkHash": {
+    "sha256": "01a4f519bd5fe4f7cc076e3d530abea4cb4226607a4e8d00eda994a2005886e2"
+  },
+  "ipkSize": 119764
+}

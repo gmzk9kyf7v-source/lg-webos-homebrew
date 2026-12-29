@@ -1,9 +1,0 @@
-{
-  "name": "com.local.epicplus.tv.lite.compatservice.bridge",
-  "version": "0.0.22",
-  "main": "service.js",
-  "description": "Local-only early compatibility injection prototype",
-  "dependencies": {
-    "ws": "7.5.10"
-  }
-}

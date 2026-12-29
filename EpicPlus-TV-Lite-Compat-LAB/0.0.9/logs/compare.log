@@ -1,3 +1,0 @@
-004 {"reads":3000,"mutations":25,"geometry":60,"frames":81,"dropped":0}
-005 {"reads":0,"mutations":25,"geometry":60,"frames":80,"dropped":0}
-PASS comparative unrelated mutations; unchanged 2:1 geometry

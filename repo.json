@@ -8,10 +8,10 @@
   "packages": [
     {
       "id": "com.local.epicplus.tv.lite.compatservice.longplay",
-      "title": "Epic+LG 0.0.26",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.26-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.26/app/icon.png",
-      "shortDescription": "Validación independiente: vigilancia conservadora del directo y observación del búfer. Pendiente de confirmación prolongada en LG.",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.26-validacion/com.local.epicplus.tv.lite.compatservice.longplay_0.0.26.manifest.json"
+      "title": "Epic+LG 0.0.27",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.27/app/icon.png",
+      "shortDescription": "Validación independiente: Epic Buffer Control reversible, perfiles y protección del directo. Pendiente de confirmación prolongada en LG.",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/com.local.epicplus.tv.lite.compatservice.longplay_0.0.27.manifest.json"
     }
   ]
 }

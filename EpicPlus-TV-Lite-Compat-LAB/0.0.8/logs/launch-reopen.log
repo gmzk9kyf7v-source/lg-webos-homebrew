@@ -1,3 +1,0 @@
-PASS automatic launch 1 with persisted history and acknowledged service
-PASS automatic launch 2 with persisted history and acknowledged service
-PASS third rapid reopening blocked until explicit retry; no automatic loop

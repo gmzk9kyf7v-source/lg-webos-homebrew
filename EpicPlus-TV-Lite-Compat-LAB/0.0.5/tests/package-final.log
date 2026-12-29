@@ -1,5 +1,0 @@
-Create com.local.epicplus.tv.lite.compatservice_0.0.5_all.ipk to <lab>/tv005/package
-[Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
-https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
-Success
-4367b0d4952370b31bc60b647ef7801d91d906d6ac548b10b85cd3f23d373716  tv005/package/com.local.epicplus.tv.lite.compatservice_0.0.5_all.ipk

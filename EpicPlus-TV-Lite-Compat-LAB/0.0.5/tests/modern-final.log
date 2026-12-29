@@ -1,7 +1,0 @@
-{
-  css: '.canal-logo{width:240px;aspect-ratio:2/1} :is(.x,.y){height:36px} .a:has(.b){color:red} .b{height:10dvh;position:absolute;inset:0}',
-  ratio: 120,
-  native: true,
-  diag: 'TV 0.0.5 · CSS reparadas 0 · proporciones 0 · selectores JS 0'
-}
-PASS native modern styling and selection untouched

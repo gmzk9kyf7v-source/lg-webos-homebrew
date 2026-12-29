@@ -1,0 +1,148 @@
+    // One scoped live supervisor. No source, network, ABR or SourceBuffer modifications.
+    function makeLiveGuard(api) {
+        var job=null,timer=0,attempts=0,retries=0,lastAttempt=-Infinity,inputAt=-Infinity,total=0,
+            behindMax=0,aheadMax=0,lastBehind=0,lastAhead=0,lastRanges=0,stalls=0,terminal=0,
+            status="sin directo confirmado",outcome="sin intervención",history=[],head=0,
+            evidence=[],ring=[],slot=0,drifts=0,pressure=false,healthy=0,retryId=null,retryTime=0;
+        function stop(reason) {
+            if(timer)api.clear(timer);timer=0;
+            if(job){api.listen(false);if(job.gRecover)outcome="no confirmado";job=null;status=reason||"transición";}
+            pressure=false;healthy=0;
+        }
+        function observeInput() {inputAt=api.now();retryId=null;if(job&&job.gTerminal!==undefined)stop("acción del usuario");}
+        function ranges(v,time) {
+            var b=v.buffered,s=v.seekable,behind=0,ahead=0;
+            if(!b||!s||b.length>20||s.length<1||s.length>20)return null;
+            var start=s.start(s.length-1),end=s.end(s.length-1);
+            if(!isFinite(start)||!isFinite(end)||end<=start)return null;
+            for(var k=0;k<b.length;k++){
+                var a=b.start(k),z=b.end(k);
+                if(!isFinite(a)||!isFinite(z)||z<a)return null;
+                behind+=Math.max(0,Math.min(z,time)-a);
+                if(a<=time&&z>=time)ahead=z-time;
+            }
+            return {behind:behind,ahead:ahead,count:b.length,start:start,end:end,
+                near:time>=start&&time+.5<end&&end-time<=90&&ahead>.5};
+        }
+        function schedule(){if(job&&!timer){var j=job;timer=api.set(function(){if(job!==j)return;timer=0;tick();},10000);}}
+        function arm(v) {
+            if(!v||job&&job.gV===v||!api.valid(v)||v.paused||v.ended||v.seeking||v.error||!api.verify(v))return;
+            stop("cambio de vídeo");ring=[];slot=0;
+            job={gV:v,gSrc:v.currentSrc,gAttr:v.getAttribute("src"),gTime:v.currentTime,
+                gStream:v.srcObject,gNow:api.now(),gAdvanced:0,gMoving:false,gStart:null,gStill:0,gBuffered:0,gConfirmed:false,gRecord:-Infinity,gChannel:api.channel&&api.channel(v),gRecoveryCount:0};
+            status="verificando directo";api.listen(true);schedule();
+        }
+        function same(j,v){return v.currentSrc===j.gSrc&&v.getAttribute("src")===j.gAttr&&v.srcObject===j.gStream;}
+        function frames(v){try{var q=v.getVideoPlaybackQuality&&v.getVideoPlaybackQuality(),f=q&&q.totalVideoFrames||v.webkitDecodedFrameCount;return f>0&&isFinite(f)?f:-1;}catch(_){return -1;}}
+        function snapshot(v,time,b,delta,advance,f){
+            return [Math.round(api.now()/1000),Math.round(time),Math.round(b.behind),Math.round(b.ahead),b.count,v.readyState,v.networkState||0,Math.round(delta/1000),Math.round(advance),f<0?-1:Math.round(f)];
+        }
+        function terminalEvent(j,reason,code){
+            terminal=code;status=reason;
+            if(ring.length)evidence=ring[(slot+29)%30].slice(0,10);
+            if(api.save)api.save();
+            // The website gets time to recover itself. Only a verified channel-specific error button can request another attempt.
+            if((code===1||code===3)&&j.gConfirmed&&j.gChannel&&retries<1&&api.now()-inputAt>=20000&&
+                api.now()-lastAttempt>=120000&&api.online()&&(!j.gV.error||j.gV.error.code===2||j.gV.error.code===3)){
+                j.gTerminal=api.now();pressure=true;healthy=0;schedule();return;
+            }
+            stop(reason);
+        }
+        function tick(){
+            if(!job)return;
+            var j=job,v=j.gV,now=api.now();
+            try{
+                if(j.gTerminal!==undefined){
+                    if(!api.online()||now-inputAt<20000||now-j.gTerminal>45000||!api.channelValid(j.gChannel)){stop("reconexión cancelada");return;}
+                    if(now-j.gTerminal>=30000){
+                        // Stop before dispatching the website's synchronous click; reentrant events belong to a new generation.
+                        var button=api.retry(j.gChannel);
+                        stop("fin/error de directo");
+                        if(button){retries++;lastAttempt=now;retryId=j.gChannel.gId;retryTime=now;outcome="reintento web solicitado";button.click();}
+                        return;
+                    }
+                    schedule();return;
+                }
+                if(!api.valid(v)||!same(j,v)||v.seeking||v.playbackRate!==1){stop("transición");return;}
+                if(v.ended||v.error||v.paused){terminalEvent(j,v.ended?"fin de directo":v.error?"error del directo":"pausa del directo",v.ended?1:v.error?3:2);return;}
+                var time=v.currentTime,b=ranges(v,time),delta=now-j.gNow,advance=time-j.gTime;
+                if(!isFinite(time)||!b||delta<0||delta>20000){
+                    j.gTime=time;j.gNow=now;j.gStill=0;j.gBuffered=0;j.gAdvanced=0;j.gMoving=false;j.gStart=null;j.gConfirmed=false;j.gDrift=0;j.gFrames=-1;j.gRecoveryCount=0;schedule();return;
+                }
+                if(j.gStart!==null&&b.start>j.gStart+.5)j.gMoving=true;
+                j.gStart=b.start;
+                var f=frames(v),jump=advance<-.25||advance>delta/1000+5;
+                // Repeated disagreement is diagnostic only; decoded frames do not prove presentation.
+                var mismatch=advance>delta/1000+2||advance>=2&&f>0&&j.gFrames===f&&b.ahead<j.gAhead-1;
+                j.gDrift=mismatch?(j.gDrift||0)+1:0;
+                if(j.gDrift===2){drifts++;evidence=snapshot(v,time,b,delta,advance,f);}
+                j.gFrames=f;j.gAhead=b.ahead;
+                if(jump){j.gRecoveryCount=0;j.gAdvanced=0;j.gStill=0;j.gBuffered=0;}
+                else if(advance>=.5){j.gAdvanced++;j.gStill=0;j.gBuffered=0;
+                    if(j.gRecover&&j.gAdvanced>=3){outcome="reloj vuelve a avanzar";j.gRecover=false;}
+                    if(retryId&&j.gChannel&&retryId===j.gChannel.gId&&now-retryTime<=120000&&++j.gRecoveryCount>=6){outcome="reconexión: reloj avanza";retryId=null;}
+                }else{j.gRecoveryCount=0;j.gStill+=delta;j.gBuffered=b.ahead>=1.5&&v.readyState>=2?j.gBuffered+1:0;}
+                j.gTime=time;j.gNow=now;
+                j.gConfirmed=j.gAdvanced>=2&&(v.duration===Infinity||j.gMoving);
+                lastBehind=b.behind;lastAhead=b.ahead;lastRanges=b.count;
+                if(j.gConfirmed){
+                    ring[slot]=snapshot(v,time,b,delta,advance,f);slot=(slot+1)%30;
+                    behindMax=Math.max(behindMax,b.behind);aheadMax=Math.max(aheadMax,b.ahead);
+                    if(now-j.gRecord>=60000){
+                        j.gRecord=now;total++;history[head]=Math.round(now/1000);head=(head+1)%240;
+                    }
+                    if(b.ahead<3||v.readyState<3||j.gStill>=10000||j.gDrift>=2){pressure=true;healthy=0;}
+                    else if(b.ahead>=6&&advance>=.5){if(healthy<3)healthy++;if(healthy>=3)pressure=false;}else healthy=0;
+                    status=j.gStill>=35000?(b.ahead>=1.5?"reloj detenido con datos":"reloj detenido sin datos"):"directo en observación";
+                    if(j.gStill>=35000&&!j.gReported){stalls++;j.gReported=true;evidence=ring[(slot+29)%30];if(api.save)api.save();}
+                    if(j.gStill===0)j.gReported=false;
+                    if(j.gStill>=35000&&j.gBuffered>=2&&b.near&&now-inputAt>=20000&&attempts<2&&now-lastAttempt>=120000&&api.online()&&api.verify(v)){
+                        var latest=ranges(v,v.currentTime);
+                        if(job===j&&api.valid(v)&&!v.paused&&!v.ended&&!v.seeking&&!v.error&&v.playbackRate===1&&same(j,v)&&Math.abs(v.currentTime-time)<.1&&latest&&latest.near&&latest.ahead>=1.5&&v.readyState>=2){
+                            attempts++;lastAttempt=now;outcome="salto solicitado";j.gAdvanced=0;j.gStill=0;j.gBuffered=0;j.gConfirmed=false;j.gRecover=true;j.gSeek=time+.25;
+                            try{v.currentTime=j.gSeek;}catch(_){outcome="salto rechazado";j.gRecover=false;}
+                            if(j.gRecover&&job===j&&!v.paused&&!v.ended&&!v.error&&same(j,v)){try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(_){}}
+                        }
+                    }
+                }
+            }catch(_){stop("medición no disponible");return;}
+            schedule();
+        }
+        function event(v,name){
+            var j=job;
+            if(j&&j.gTerminal!==undefined){
+                if(/^(playing|canplay|loadstart|seeking|seeked)$/.test(name))stop("transición del reproductor");
+                else return;
+            }
+            if(j&&job===j&&j.gV===v&&name==="seeking"&&j.gRecover&&api.now()-lastAttempt<3000&&Math.abs(v.currentTime-j.gSeek)<.5&&api.now()-inputAt>=20000)return;
+            if(job&&job.gV===v&&/^(pause|ended|error|emptied|loadstart|seeking)$/.test(name)){
+                if(name==="ended"||name==="pause"||name==="error")terminalEvent(job,name==="ended"?"fin de directo":name==="pause"?"pausa del directo":"error del directo",name==="ended"?1:name==="pause"?2:3);
+                else stop("transición");return;
+            }
+            if(/^(playing|canplay|seeked)$/.test(name))arm(v);
+        }
+        function report(){
+            return status+" · muestras "+total+" · ventana "+(history.length?history[(head+239)%240]-history[history.length<240?0:head]:0)+"s · anterior "+lastBehind.toFixed(1)+"/"+behindMax.toFixed(1)+"s · futuro "+lastAhead.toFixed(1)+"/"+aheadMax.toFixed(1)+"s · rangos "+lastRanges+" · paradas "+stalls+" · intentos "+attempts+"/2 · "+outcome+" · reloj discordante "+drifts+" · reintento web "+retries+"/1 · prioridad "+(pressure?"vídeo":"normal")+" · evidencia "+(evidence.length?evidence.join("/"):"N/D");
+        }
+        return {arm:arm,stop:stop,event:event,input:observeInput,report:report,pressure:function(){return pressure;},detail:function(){return [drifts,retries].concat(evidence);},summary:function(){return [total,Math.round(behindMax),Math.round(aheadMax),stalls,attempts,terminal];}};
+    }
+    function liveGuardValid(v){
+        return !i&&!r&&!t.hidden&&Q&&Q.isConnected&&Q.contains(v)&&v.isConnected&&
+            v.videoWidth>0&&!Ue(v,"#peli-pantalla,.rep")&&!!Ue(v,".canal-pant,#caja")&&!Ue(v,".espera");
+    }
+    function liveChannel(v){
+        var root=Ue(v,".canal-velo .canal-pant .pantalla"),badge=root&&Ue(root,".canal-pant").querySelector(".canal-cab .canal-est[data-canal]");
+        return root&&badge&&badge.getAttribute("data-canal")?{gRoot:root,gBadge:badge,gId:badge.getAttribute("data-canal")}:null;
+    }
+    function sameLiveChannel(c){
+        return !i&&!r&&!t.hidden&&cssPlayer&&Q===c.gRoot&&Q.isConnected&&c.gBadge.isConnected&&c.gBadge.getAttribute("data-canal")===c.gId&&Ue(Q,".canal-pant").contains(c.gBadge)&&!t.querySelector("[data-epic-compat-report]");
+    }
+    function retryLiveChannel(c){
+        if(!sameLiveChannel(c)||verifiedCSSRoot(knownPlayerRoots())!==Q)return null;
+        var buttons=Q.querySelectorAll(".tapa:not([hidden]) > button"),b=buttons[0];
+        if(buttons.length===1&&b.textContent.trim()==="Probar otra vez"&&b.parentElement.firstElementChild.textContent.trim()==="No se pudo ver este canal ahora mismo."&&Tt(b)&&visibleArea(b)>0){
+            var rect=b.getBoundingClientRect(),hit=t.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+            if(hit&&b.contains(hit))return b;
+        }
+        return null;
+    }

@@ -1,8 +1,0 @@
-START {"time":1.687434,"width":1280,"height":720,"paused":false,"ready":4,"frames":47,"dropped":0,"appends":3,"removes":0,"errors":[],"sourceUnchanged":true,"rate":1,"muted":true}
-SAMPLE {"time":11.694563,"width":1280,"height":720,"paused":false,"ready":4,"frames":297,"dropped":0,"appends":6,"removes":0,"errors":[],"sourceUnchanged":true,"rate":1,"muted":true}
-SAMPLE {"time":21.706607,"width":1280,"height":720,"paused":false,"ready":4,"frames":547,"dropped":0,"appends":8,"removes":2,"errors":[],"sourceUnchanged":true,"rate":1,"muted":true}
-SAMPLE {"time":31.718605,"width":1280,"height":720,"paused":false,"ready":4,"frames":797,"dropped":0,"appends":11,"removes":4,"errors":[],"sourceUnchanged":true,"rate":1,"muted":true}
-SAMPLE {"time":41.726865,"width":1280,"height":720,"paused":false,"ready":4,"frames":1048,"dropped":0,"appends":13,"removes":5,"errors":[],"sourceUnchanged":true,"rate":1,"muted":true}
-SAMPLE {"time":51.740335,"width":1280,"height":720,"paused":false,"ready":4,"frames":1298,"dropped":0,"appends":16,"removes":7,"errors":[],"sourceUnchanged":true,"rate":1,"muted":true}
-SAMPLE {"time":61.745311,"width":1280,"height":720,"paused":false,"ready":4,"frames":1548,"dropped":0,"appends":18,"removes":9,"errors":[],"sourceUnchanged":true,"rate":1,"muted":true}
-PASS 60s 720p VP8 MSE append/remove, unchanged source, mute, rate and dimensions under 4x CPU throttle

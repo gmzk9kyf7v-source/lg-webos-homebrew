@@ -1,0 +1,3652 @@
+{
+  "version": "0.0.27",
+  "status": "independent_validation",
+  "functional_suite_exit_codes": {
+    "css": 0,
+    "control": 0,
+    "lifecycle": 0,
+    "ui": 0,
+    "coexist": 0,
+    "sections": 0,
+    "diagnostics": 0,
+    "media": 1,
+    "race": 0,
+    "transitions": 0,
+    "edge": 0,
+    "focus": 0,
+    "remote": 0,
+    "capacity": 1,
+    "observer-burst": 0,
+    "memory": 0,
+    "large": 1,
+    "modern-focus": 0,
+    "modern-remote": 0,
+    "baseline-mse-check": 0
+  },
+  "buffer_unit": [
+    "PASS 24h virtual HLS live: bounded history, no future downgrade, native-engine eviction, no write storm",
+    "PASS confirmed interruption rolls back and remains blocked after pause/resume",
+    "PASS manual explicit rearm; error restores before teardown",
+    "PASS 12h film and 6h series virtual; independent policy and source switch restores prior",
+    "PASS manual bounds; true disable without player restart",
+    "PASS storage reload and factory profile",
+    "PASS unknown HLS version remains observation",
+    "PASS site stricter existing cap untouched",
+    "PASS external config change never overwritten",
+    "PASS hidden cleanup; no stale current measurement",
+    "PASS 250 source switching stress cycles",
+    "PASS high bitrate pressure tightens rear with hysteresis; safe floor maintained",
+    "PASS connection loss restores native settings; no auto oscillation after reconnection",
+    "PASS manual future min target and mandatory rollback",
+    "PASS 4K high bitrate modeled pressure — no ABR or resolution change; memory is advisory",
+    "PASS storage unavailable: observation only, no automatic actuator",
+    "PASS failed manual calibration preserved for review; stable profile used after restart",
+    "PASS manual future reduction on pressure cannot oscillate within one calibration"
+  ],
+  "buffer_browser_final": [
+    "INITIAL 79 {\"target\":true,\"version\":\"1.5.20\",\"status\":\"política HLS aplicada\",\"hook\":true,\"rear\":180,\"future\":30,\"errors\":[]}",
+    "PASS 79 actual HLS.js configuration on real browser; six hours virtual media timeline, no player calls",
+    "PASS 79 diagnostic entry, manual remote arrows, focus, back, no overlapping UI",
+    "PASS 79 rollback, pause/resume lockout and disabling restores site settings; no uncaught errors",
+    "PASS 79 actual page reload retains last manual and stable fallback; off mode persists",
+    "INITIAL modern {\"target\":true,\"version\":\"1.5.20\",\"status\":\"política HLS aplicada\",\"hook\":true,\"rear\":180,\"future\":30,\"errors\":[]}",
+    "PASS modern actual HLS.js configuration on real browser; six hours virtual media timeline, no player calls",
+    "PASS modern diagnostic entry, manual remote arrows, focus, back, no overlapping UI",
+    "PASS modern rollback, pause/resume lockout and disabling restores site settings; no uncaught errors",
+    "PASS modern actual page reload retains last manual and stable fallback; off mode persists"
+  ],
+  "guard_browser": [
+    "PASS 79 6h virtual in actual packaged script Vídeo directo: directo en observación · muestras 360 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 0 · intentos 0/2 · sin intervención · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia N/D",
+    "PASS 79 only visible live recovered Vídeo directo: reloj detenido con datos · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · salto solicitado · reloj discordante 0 · reintento web 0/1 · prioridad vídeo · evidencia 21641/21900/12/20/1/4/0/10/0/-1",
+    "PASS 79 clock evidence after recovery Vídeo directo: directo en observación · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · reloj vuelve a avanzar · reloj discordante 0 · reintento web 0/1 · prioridad vídeo · evidencia 21641/21900/12/20/1/4/0/10/0/-1",
+    "PASS 79 terminal event cancels timer without restart Vídeo directo: fin de directo · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · reloj vuelve a avanzar · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia 21671/21930/12/20/1/4/0/10/10/-1",
+    "PASS 79 scope, generation, visibility teardown and bounded terminal record; no uncaught errors",
+    "PASS 79 only exact same-channel error UI, 30s grace, no repeated retry, proven clock advance",
+    "PASS modern 6h virtual in actual packaged script Vídeo directo: directo en observación · muestras 360 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 0 · intentos 0/2 · sin intervención · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia N/D",
+    "PASS modern only visible live recovered Vídeo directo: reloj detenido con datos · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · salto solicitado · reloj discordante 0 · reintento web 0/1 · prioridad vídeo · evidencia 21641/21900/12/20/1/4/0/10/0/-1",
+    "PASS modern clock evidence after recovery Vídeo directo: directo en observación · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · reloj vuelve a avanzar · reloj discordante 0 · reintento web 0/1 · prioridad vídeo · evidencia 21641/21900/12/20/1/4/0/10/0/-1",
+    "PASS modern terminal event cancels timer without restart Vídeo directo: fin de directo · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · reloj vuelve a avanzar · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia 21671/21930/12/20/1/4/0/10/10/-1",
+    "PASS modern scope, generation, visibility teardown and bounded terminal record; no uncaught errors",
+    "PASS modern only exact same-channel error UI, 30s grace, no repeated retry, proven clock advance"
+  ],
+  "script_budget": [
+    "PASS 8 configurations real packed script plus controller prefix: 98111 UTF-16 units, margin 193"
+  ],
+  "replay": [
+    "CAPTURED_PAGE {\"title\":\"EPIC+ TV\",\"layout\":true,\"diag\":\"TV 0.0.27 · CSS reparadas 1 · proporciones 0 · selectores JS 0\",\"before\":0}",
+    "COMPAT_ACTUAL_STYLES {\"width\":240,\"height\":120,\"ratio\":2,\"selector\":\"number\",\"diag\":\"TV 0.0.27 · CSS reparadas 1 · proporciones 1 · selectores JS 1\"}",
+    "NETWORK_CATEGORIES {\"Document:portal:GET\":1,\"XHR:same-origin-other:GET\":18,\"Script:same-origin-other:GET\":1,\"Image:other:GET\":1,\"XHR:other:GET\":1,\"Script:other:GET\":1}",
+    "EXCEPTIONS []",
+    "PASS captured style ratio and JS selector, all non-document traffic blocked"
+  ],
+  "hls_real_final": [
+    "PASS actual H264 HLS VOD playback 84s; policy applied after 60s then restored, no restart; drops delta 11"
+  ],
+  "mse_120_initial": {
+    "wallSeconds": 120.534,
+    "playbackSeconds": 119.899136,
+    "frames": 2999,
+    "drops": 93,
+    "appends": 31,
+    "removes": 22,
+    "rotations": 120,
+    "adapt": [
+      "Carga de adaptación: lotes 3 · ratios completos 3 · lecturas 14 · relaciones 2",
+      "Modo: reproducción · ámbito de pantalla completa sí · tipo CSS · cambios 1 · tareas diferidas 240 · referencias liberadas 11",
+      "Observación pasiva: muestras 2 · sin avance 0 · montón JS actual/pico 43/43 MiB (no es RAM total ni memoria del decodificador)"
+    ]
+  },
+  "mse_60_paired": {
+    "0.0.26": {
+      "wallSeconds": 60.512,
+      "playbackSeconds": 60.153228999999996,
+      "frames": 1505,
+      "drops": 59,
+      "appends": 17,
+      "removes": 10,
+      "rotations": 60,
+      "adapt": [
+        "Carga de adaptación: lotes 3 · ratios completos 3 · lecturas 122 · relaciones 2",
+        "Modo: reproducción · ámbito de pantalla completa sí · tipo CSS · cambios 1 · tareas diferidas 120 · referencias liberadas 119",
+        "Observación pasiva: muestras 1 · sin avance 0 · montón JS actual/pico 10/10 MiB (no es RAM total ni memoria del decodificador)"
+      ]
+    },
+    "0.0.27": {
+      "wallSeconds": 60.428,
+      "playbackSeconds": 60.011043,
+      "frames": 1501,
+      "drops": 20,
+      "appends": 15,
+      "removes": 10,
+      "rotations": 60,
+      "adapt": [
+        "Carga de adaptación: lotes 3 · ratios completos 3 · lecturas 122 · relaciones 2",
+        "Modo: reproducción · ámbito de pantalla completa sí · tipo CSS · cambios 1 · tareas diferidas 122 · referencias liberadas 119",
+        "Observación pasiva: muestras 1 · sin avance 0 · montón JS actual/pico 26/26 MiB (no es RAM total ni memoria del decodificador)"
+      ]
+    }
+  },
+  "stress_0.0.26": {
+    "version": "026",
+    "engine": "79",
+    "geometry": [
+      {
+        "section": "inicio",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 206,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 270,
+          "y": 631
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": 18,
+          "y": 215
+        },
+        "channel": {
+          "w": 409.7,
+          "h": 205,
+          "x": 0,
+          "y": 551
+        },
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 213,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 278,
+          "y": 631
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 206,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 270,
+          "y": 631
+        },
+        "poster": null,
+        "channel": {
+          "w": 409.7,
+          "h": 207.5,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 206,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 270,
+          "y": 631
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": 18,
+          "y": 71
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 184.8,
+          "h": 58.8,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 206,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 270,
+          "y": 631
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": 18,
+          "y": 33
+        },
+        "channel": {
+          "w": 409.7,
+          "h": 205,
+          "x": 0,
+          "y": 369
+        },
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 1089
+        },
+        "button": null,
+        "input": {
+          "w": 227,
+          "h": 27,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 213,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 278,
+          "y": 631
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 1280,
+          "h": 52.1,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      },
+      {
+        "section": "inicio",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 220,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 289,
+          "y": 679
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": -62,
+          "y": 215
+        },
+        "channel": {
+          "w": 438.3,
+          "h": 219,
+          "x": 0,
+          "y": 551
+        },
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 228,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 297,
+          "y": 679
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": -62,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 220,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 289,
+          "y": 679
+        },
+        "poster": null,
+        "channel": {
+          "w": 438.3,
+          "h": 219,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 220,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 289,
+          "y": 679
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": 18,
+          "y": 71
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 184.8,
+          "h": 58.8,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 220,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 289,
+          "y": 679
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": -62,
+          "y": 33
+        },
+        "channel": {
+          "w": 438.3,
+          "h": 219,
+          "x": 0,
+          "y": 369
+        },
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 1131
+        },
+        "button": null,
+        "input": {
+          "w": 227,
+          "h": 27,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 228,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 297,
+          "y": 679
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 1366,
+          "h": 52.1,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      },
+      {
+        "section": "inicio",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 313,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 411,
+          "y": 978
+        },
+        "poster": {
+          "w": 220,
+          "h": 330,
+          "x": -142,
+          "y": 249
+        },
+        "channel": {
+          "w": 623,
+          "h": 311.5,
+          "x": 0,
+          "y": 645
+        },
+        "event": {
+          "w": 340,
+          "h": 176,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 320,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 419,
+          "y": 978
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 340,
+          "h": 176,
+          "x": -142,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 320,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 419,
+          "y": 978
+        },
+        "poster": null,
+        "channel": {
+          "w": 466.5,
+          "h": 233.5,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 313,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 411,
+          "y": 978
+        },
+        "poster": {
+          "w": 220,
+          "h": 330,
+          "x": 18,
+          "y": 82
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 220,
+          "h": 70,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 313,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 411,
+          "y": 978
+        },
+        "poster": {
+          "w": 220,
+          "h": 330,
+          "x": -142,
+          "y": 36
+        },
+        "channel": {
+          "w": 462.8,
+          "h": 231.5,
+          "x": 0,
+          "y": 432
+        },
+        "event": {
+          "w": 340,
+          "h": 176,
+          "x": 18,
+          "y": 1244
+        },
+        "button": null,
+        "input": {
+          "w": 271,
+          "h": 30,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 320,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 419,
+          "y": 978
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 1920,
+          "h": 62,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      },
+      {
+        "section": "inicio",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 419,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 551,
+          "y": 1310
+        },
+        "poster": {
+          "w": 293.3,
+          "h": 439.9,
+          "x": -222,
+          "y": 322
+        },
+        "channel": {
+          "w": 836.3,
+          "h": 418,
+          "x": 0,
+          "y": 840
+        },
+        "event": {
+          "w": 453.2,
+          "h": 234.6,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 427,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 558,
+          "y": 1310
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 453.2,
+          "h": 234.6,
+          "x": -222,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 427,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 558,
+          "y": 1310
+        },
+        "poster": null,
+        "channel": {
+          "w": 626.5,
+          "h": 313.5,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 419,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 551,
+          "y": 1310
+        },
+        "poster": {
+          "w": 293.3,
+          "h": 439.9,
+          "x": 18,
+          "y": 105
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 293.3,
+          "h": 93.3,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 419,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 551,
+          "y": 1310
+        },
+        "poster": {
+          "w": 293.3,
+          "h": 439.9,
+          "x": -222,
+          "y": 44
+        },
+        "channel": {
+          "w": 622.8,
+          "h": 311.5,
+          "x": 0,
+          "y": 563
+        },
+        "event": {
+          "w": 453.2,
+          "h": 234.6,
+          "x": 18,
+          "y": 1638
+        },
+        "button": null,
+        "input": {
+          "w": 360,
+          "h": 38,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 427,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 558,
+          "y": 1310
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 2560,
+          "h": 82.6,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      },
+      {
+        "section": "inicio",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 633,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 830,
+          "y": 1974
+        },
+        "poster": {
+          "w": 440,
+          "h": 660,
+          "x": -302,
+          "y": 466
+        },
+        "channel": {
+          "w": 1263,
+          "h": 631.5,
+          "x": 0,
+          "y": 1232
+        },
+        "event": {
+          "w": 680,
+          "h": 352,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 640,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 837,
+          "y": 1974
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 680,
+          "h": 352,
+          "x": -302,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 640,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 837,
+          "y": 1974
+        },
+        "poster": null,
+        "channel": {
+          "w": 946.5,
+          "h": 473.5,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 633,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 830,
+          "y": 1974
+        },
+        "poster": {
+          "w": 440,
+          "h": 660,
+          "x": 18,
+          "y": 152
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 440,
+          "h": 140,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 633,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 830,
+          "y": 1974
+        },
+        "poster": {
+          "w": 440,
+          "h": 660,
+          "x": -302,
+          "y": 60
+        },
+        "channel": {
+          "w": 942.8,
+          "h": 471.5,
+          "x": 0,
+          "y": 826
+        },
+        "event": {
+          "w": 680,
+          "h": 352,
+          "x": 18,
+          "y": 2430
+        },
+        "button": null,
+        "input": {
+          "w": 538,
+          "h": 54,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 640,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 837,
+          "y": 1974
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 3840,
+          "h": 124,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      }
+    ],
+    "normal": {
+      "actions": {
+        "n": 110,
+        "p50": 45.5,
+        "p95": 68.9,
+        "p99": 106.7,
+        "max": 269.7
+      },
+      "nextFrame": {
+        "n": 110,
+        "p50": 54,
+        "p95": 90.2,
+        "p99": 119.9,
+        "max": 286.5
+      },
+      "failed": 0,
+      "total": 110
+    },
+    "stress": {
+      "actions": {
+        "n": 420,
+        "p50": 48.4,
+        "p95": 76.7,
+        "p99": 136.8,
+        "max": 248
+      },
+      "nextFrame": {
+        "n": 420,
+        "p50": 55.9,
+        "p95": 86.7,
+        "p99": 154.1,
+        "max": 258.7
+      },
+      "failed": 0,
+      "total": 420
+    },
+    "bySection": {
+      "inicio": {
+        "actions": {
+          "n": 80,
+          "p50": 49.9,
+          "p95": 70.1,
+          "p99": 248,
+          "max": 248
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 56.7,
+          "p95": 82.3,
+          "p99": 258.7,
+          "max": 258.7
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "vivo": {
+        "actions": {
+          "n": 80,
+          "p50": 48,
+          "p95": 80.6,
+          "p99": 133.9,
+          "max": 133.9
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 56.4,
+          "p95": 92.9,
+          "p99": 157.8,
+          "max": 157.8
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "canales": {
+        "actions": {
+          "n": 80,
+          "p50": 44.9,
+          "p95": 57.4,
+          "p99": 69.3,
+          "max": 69.3
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 52.1,
+          "p95": 65.8,
+          "p99": 72.7,
+          "max": 72.7
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "pelis": {
+        "actions": {
+          "n": 80,
+          "p50": 54.4,
+          "p95": 97,
+          "p99": 202.1,
+          "max": 202.1
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 60.7,
+          "p95": 110.7,
+          "p99": 218.6,
+          "max": 218.6
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "buscar": {
+        "actions": {
+          "n": 80,
+          "p50": 47,
+          "p95": 68.5,
+          "p99": 115.2,
+          "max": 115.2
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 53.8,
+          "p95": 80.7,
+          "p99": 133.9,
+          "max": 133.9
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "perfil": {
+        "actions": {
+          "n": 20,
+          "p50": 48.7,
+          "p95": 65.3,
+          "p99": 69.2,
+          "max": 69.2
+        },
+        "nextFrame": {
+          "n": 20,
+          "p50": 57.2,
+          "p95": 70.3,
+          "p99": 80.5,
+          "max": 80.5
+        },
+        "failed": 0,
+        "total": 20
+      }
+    },
+    "byType": {
+      "section": {
+        "actions": {
+          "n": 60,
+          "p50": 48.1,
+          "p95": 66.7,
+          "p99": 92.8,
+          "max": 92.8
+        },
+        "nextFrame": {
+          "n": 60,
+          "p50": 56,
+          "p95": 72.7,
+          "p99": 102.9,
+          "max": 102.9
+        },
+        "failed": 0,
+        "total": 60
+      },
+      "arrow": {
+        "actions": {
+          "n": 300,
+          "p50": 47.6,
+          "p95": 80.6,
+          "p99": 136.8,
+          "max": 248
+        },
+        "nextFrame": {
+          "n": 300,
+          "p50": 55.2,
+          "p95": 91.3,
+          "p99": 154.1,
+          "max": 258.7
+        },
+        "failed": 0,
+        "total": 300
+      },
+      "OK": {
+        "actions": {
+          "n": 60,
+          "p50": 50.5,
+          "p95": 69.1,
+          "p99": 202.1,
+          "max": 202.1
+        },
+        "nextFrame": {
+          "n": 60,
+          "p50": 56.9,
+          "p95": 77.9,
+          "p99": 214.1,
+          "max": 214.1
+        },
+        "failed": 0,
+        "total": 60
+      }
+    },
+    "firstHalf": {
+      "actions": {
+        "n": 210,
+        "p50": 47.5,
+        "p95": 76.7,
+        "p99": 136.8,
+        "max": 248
+      },
+      "nextFrame": {
+        "n": 210,
+        "p50": 54.6,
+        "p95": 85.4,
+        "p99": 214.1,
+        "max": 258.7
+      },
+      "failed": 0,
+      "total": 210
+    },
+    "secondHalf": {
+      "actions": {
+        "n": 210,
+        "p50": 49.1,
+        "p95": 77.7,
+        "p99": 115.2,
+        "max": 151.3
+      },
+      "nextFrame": {
+        "n": 210,
+        "p50": 56.7,
+        "p95": 92.9,
+        "p99": 133.9,
+        "max": 154.1
+      },
+      "failed": 0,
+      "total": 210
+    },
+    "failedActions": [],
+    "frames": {
+      "gaps": {
+        "n": 2831,
+        "p50": 16.7,
+        "p95": 33.3,
+        "p99": 66.7,
+        "max": 283.3
+      },
+      "over50": 40,
+      "over100": 14,
+      "longTasks": {
+        "n": 29,
+        "p50": 92.4,
+        "p95": 214.5,
+        "p99": 277,
+        "max": 277
+      }
+    },
+    "begin": {
+      "heap": 2250008,
+      "nodes": 1482,
+      "listeners": 74,
+      "layout": 0.501573,
+      "script": 2.044953,
+      "task": 10.914082,
+      "layouts": 65,
+      "recalc": 305
+    },
+    "mid": [
+      {
+        "cycle": 4,
+        "heap": 4347336,
+        "nodes": 3250,
+        "listeners": 74,
+        "layout": 1.459424,
+        "script": 6.56225,
+        "task": 29.045093,
+        "layouts": 153,
+        "recalc": 814
+      },
+      {
+        "cycle": 9,
+        "heap": 4146528,
+        "nodes": 3090,
+        "listeners": 74,
+        "layout": 2.494619,
+        "script": 11.069681,
+        "task": 47.802173,
+        "layouts": 237,
+        "recalc": 1318
+      }
+    ],
+    "beforeGC": {
+      "heap": 4197432,
+      "nodes": 3090,
+      "listeners": 74,
+      "layout": 2.494619,
+      "script": 11.083215,
+      "task": 47.860884,
+      "layouts": 237,
+      "recalc": 1318
+    },
+    "end": {
+      "heap": 2351296,
+      "nodes": 1482,
+      "listeners": 74,
+      "layout": 2.494619,
+      "script": 11.083938,
+      "task": 47.934904,
+      "layouts": 237,
+      "recalc": 1318
+    },
+    "jsErrors": [],
+    "mutationCycles": 445,
+    "diag": [
+      "Entrada real: teclas 530 · al soltar 530 · OK 180 · ruedas 0 · rueda nativa 0 · teclas nativas 0",
+      "Carga de adaptación: lotes 402 · ratios completos 97 · lecturas 4585 · relaciones 7",
+      "Interfaz TV 0.0.26: CSS local instalado · viewport 1920×1080 · virtual escala local · foco sí · rueda agrupada 0 · lotes rueda 0 · foco local 350 · lecturas foco 0",
+      "Refinamiento: búsquedas relaciones 0 · subárboles ratio 3440 · eventos vídeo agrupados 0 · resize sin cambio 0 · freeze/resume 0/0"
+    ]
+  },
+  "stress_0.0.27_repeat": {
+    "version": "027",
+    "engine": "79",
+    "geometry": [
+      {
+        "section": "inicio",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 206,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 270,
+          "y": 631
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": 18,
+          "y": 215
+        },
+        "channel": {
+          "w": 409.7,
+          "h": 205,
+          "x": 0,
+          "y": 551
+        },
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 213,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 278,
+          "y": 631
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 206,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 270,
+          "y": 631
+        },
+        "poster": null,
+        "channel": {
+          "w": 409.7,
+          "h": 207.5,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 206,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 270,
+          "y": 631
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": 18,
+          "y": 71
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 184.8,
+          "h": 58.8,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 206,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 270,
+          "y": 631
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": 18,
+          "y": 33
+        },
+        "channel": {
+          "w": 409.7,
+          "h": 205,
+          "x": 0,
+          "y": 369
+        },
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 1089
+        },
+        "button": null,
+        "input": {
+          "w": 227,
+          "h": 27,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          1280,
+          720
+        ],
+        "nav": {
+          "w": 853.3,
+          "h": 88.8,
+          "x": 213,
+          "y": 617
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 278,
+          "y": 631
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 1280,
+          "h": 52.1,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      },
+      {
+        "section": "inicio",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 220,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 289,
+          "y": 679
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": -62,
+          "y": 215
+        },
+        "channel": {
+          "w": 438.3,
+          "h": 219,
+          "x": 0,
+          "y": 551
+        },
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 228,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 297,
+          "y": 679
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": -62,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 220,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 289,
+          "y": 679
+        },
+        "poster": null,
+        "channel": {
+          "w": 438.3,
+          "h": 219,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 220,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 289,
+          "y": 679
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": 18,
+          "y": 71
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 184.8,
+          "h": 58.8,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 220,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 289,
+          "y": 679
+        },
+        "poster": {
+          "w": 184.8,
+          "h": 277.2,
+          "x": -62,
+          "y": 33
+        },
+        "channel": {
+          "w": 438.3,
+          "h": 219,
+          "x": 0,
+          "y": 369
+        },
+        "event": {
+          "w": 285.6,
+          "h": 147.8,
+          "x": 18,
+          "y": 1131
+        },
+        "button": null,
+        "input": {
+          "w": 227,
+          "h": 27,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          1366,
+          768
+        ],
+        "nav": {
+          "w": 910.7,
+          "h": 88.8,
+          "x": 228,
+          "y": 665
+        },
+        "icon": {
+          "w": 38.6,
+          "h": 38.6,
+          "x": 297,
+          "y": 679
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 1366,
+          "h": 52.1,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      },
+      {
+        "section": "inicio",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 313,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 411,
+          "y": 978
+        },
+        "poster": {
+          "w": 220,
+          "h": 330,
+          "x": -142,
+          "y": 249
+        },
+        "channel": {
+          "w": 623,
+          "h": 311.5,
+          "x": 0,
+          "y": 645
+        },
+        "event": {
+          "w": 340,
+          "h": 176,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 320,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 419,
+          "y": 978
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 340,
+          "h": 176,
+          "x": -142,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 320,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 419,
+          "y": 978
+        },
+        "poster": null,
+        "channel": {
+          "w": 466.5,
+          "h": 233.5,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 313,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 411,
+          "y": 978
+        },
+        "poster": {
+          "w": 220,
+          "h": 330,
+          "x": 18,
+          "y": 82
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 220,
+          "h": 70,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 313,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 411,
+          "y": 978
+        },
+        "poster": {
+          "w": 220,
+          "h": 330,
+          "x": -142,
+          "y": 36
+        },
+        "channel": {
+          "w": 462.8,
+          "h": 231.5,
+          "x": 0,
+          "y": 432
+        },
+        "event": {
+          "w": 340,
+          "h": 176,
+          "x": 18,
+          "y": 1244
+        },
+        "button": null,
+        "input": {
+          "w": 271,
+          "h": 30,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nav": {
+          "w": 1280,
+          "h": 104,
+          "x": 320,
+          "y": 962
+        },
+        "icon": {
+          "w": 46,
+          "h": 46,
+          "x": 419,
+          "y": 978
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 1920,
+          "h": 62,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      },
+      {
+        "section": "inicio",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 419,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 551,
+          "y": 1310
+        },
+        "poster": {
+          "w": 293.3,
+          "h": 439.9,
+          "x": -222,
+          "y": 322
+        },
+        "channel": {
+          "w": 836.3,
+          "h": 418,
+          "x": 0,
+          "y": 840
+        },
+        "event": {
+          "w": 453.2,
+          "h": 234.6,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 427,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 558,
+          "y": 1310
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 453.2,
+          "h": 234.6,
+          "x": -222,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 427,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 558,
+          "y": 1310
+        },
+        "poster": null,
+        "channel": {
+          "w": 626.5,
+          "h": 313.5,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 419,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 551,
+          "y": 1310
+        },
+        "poster": {
+          "w": 293.3,
+          "h": 439.9,
+          "x": 18,
+          "y": 105
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 293.3,
+          "h": 93.3,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 419,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 551,
+          "y": 1310
+        },
+        "poster": {
+          "w": 293.3,
+          "h": 439.9,
+          "x": -222,
+          "y": 44
+        },
+        "channel": {
+          "w": 622.8,
+          "h": 311.5,
+          "x": 0,
+          "y": 563
+        },
+        "event": {
+          "w": 453.2,
+          "h": 234.6,
+          "x": 18,
+          "y": 1638
+        },
+        "button": null,
+        "input": {
+          "w": 360,
+          "h": 38,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          2560,
+          1440
+        ],
+        "nav": {
+          "w": 1706.7,
+          "h": 136.3,
+          "x": 427,
+          "y": 1290
+        },
+        "icon": {
+          "w": 61.3,
+          "h": 61.3,
+          "x": 558,
+          "y": 1310
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 2560,
+          "h": 82.6,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      },
+      {
+        "section": "inicio",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 633,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 830,
+          "y": 1974
+        },
+        "poster": {
+          "w": 440,
+          "h": 660,
+          "x": -302,
+          "y": 466
+        },
+        "channel": {
+          "w": 1263,
+          "h": 631.5,
+          "x": 0,
+          "y": 1232
+        },
+        "event": {
+          "w": 680,
+          "h": 352,
+          "x": 18,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "vivo",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 640,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 837,
+          "y": 1974
+        },
+        "poster": null,
+        "channel": null,
+        "event": {
+          "w": 680,
+          "h": 352,
+          "x": -302,
+          "y": 6
+        },
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 8,
+        "invalid": 0
+      },
+      {
+        "section": "canales",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 640,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 837,
+          "y": 1974
+        },
+        "poster": null,
+        "channel": {
+          "w": 946.5,
+          "h": 473.5,
+          "x": 0,
+          "y": 6
+        },
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 9,
+        "invalid": 0
+      },
+      {
+        "section": "pelis",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 633,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 830,
+          "y": 1974
+        },
+        "poster": {
+          "w": 440,
+          "h": 660,
+          "x": 18,
+          "y": 152
+        },
+        "channel": null,
+        "event": null,
+        "button": null,
+        "input": null,
+        "rank": {
+          "w": 440,
+          "h": 140,
+          "x": 18,
+          "y": 6
+        },
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 47,
+        "invalid": 0
+      },
+      {
+        "section": "buscar",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 633,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 830,
+          "y": 1974
+        },
+        "poster": {
+          "w": 440,
+          "h": 660,
+          "x": -302,
+          "y": 60
+        },
+        "channel": {
+          "w": 942.8,
+          "h": 471.5,
+          "x": 0,
+          "y": 826
+        },
+        "event": {
+          "w": 680,
+          "h": 352,
+          "x": 18,
+          "y": 2430
+        },
+        "button": null,
+        "input": {
+          "w": 538,
+          "h": 54,
+          "x": 0,
+          "y": 0
+        },
+        "rank": null,
+        "pageOverflow": -15,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 32,
+        "invalid": 0
+      },
+      {
+        "section": "perfil",
+        "viewport": [
+          3840,
+          2160
+        ],
+        "nav": {
+          "w": 2560,
+          "h": 200,
+          "x": 640,
+          "y": 1946
+        },
+        "icon": {
+          "w": 92,
+          "h": 92,
+          "x": 837,
+          "y": 1974
+        },
+        "poster": null,
+        "channel": null,
+        "event": null,
+        "button": {
+          "w": 3840,
+          "h": 124,
+          "x": 0,
+          "y": 0
+        },
+        "input": null,
+        "rank": null,
+        "pageOverflow": 0,
+        "navButtons": 6,
+        "navWithin": true,
+        "cards": 0,
+        "invalid": 0
+      }
+    ],
+    "normal": {
+      "actions": {
+        "n": 110,
+        "p50": 44.8,
+        "p95": 84,
+        "p99": 111.3,
+        "max": 154.7
+      },
+      "nextFrame": {
+        "n": 110,
+        "p50": 53.7,
+        "p95": 93.4,
+        "p99": 133.7,
+        "max": 249.3
+      },
+      "failed": 0,
+      "total": 110
+    },
+    "stress": {
+      "actions": {
+        "n": 420,
+        "p50": 46.4,
+        "p95": 76.6,
+        "p99": 111.7,
+        "max": 300.6
+      },
+      "nextFrame": {
+        "n": 420,
+        "p50": 54.4,
+        "p95": 85.8,
+        "p99": 160.8,
+        "max": 301.4
+      },
+      "failed": 0,
+      "total": 420
+    },
+    "bySection": {
+      "inicio": {
+        "actions": {
+          "n": 80,
+          "p50": 46.2,
+          "p95": 70.2,
+          "p99": 86.6,
+          "max": 86.6
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 54,
+          "p95": 82.8,
+          "p99": 116.6,
+          "max": 116.6
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "vivo": {
+        "actions": {
+          "n": 80,
+          "p50": 44.9,
+          "p95": 71,
+          "p99": 84.5,
+          "max": 84.5
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 53,
+          "p95": 80.6,
+          "p99": 110.4,
+          "max": 110.4
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "canales": {
+        "actions": {
+          "n": 80,
+          "p50": 44.5,
+          "p95": 77.4,
+          "p99": 96.3,
+          "max": 96.3
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 51.2,
+          "p95": 79.9,
+          "p99": 105.9,
+          "max": 105.9
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "pelis": {
+        "actions": {
+          "n": 80,
+          "p50": 50.6,
+          "p95": 80.1,
+          "p99": 197.3,
+          "max": 197.3
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 56.4,
+          "p95": 113.6,
+          "p99": 222,
+          "max": 222
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "buscar": {
+        "actions": {
+          "n": 80,
+          "p50": 47.9,
+          "p95": 73.3,
+          "p99": 211.6,
+          "max": 211.6
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 54.4,
+          "p95": 83.5,
+          "p99": 218.6,
+          "max": 218.6
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "perfil": {
+        "actions": {
+          "n": 20,
+          "p50": 46.7,
+          "p95": 111.7,
+          "p99": 300.6,
+          "max": 300.6
+        },
+        "nextFrame": {
+          "n": 20,
+          "p50": 56.8,
+          "p95": 117.2,
+          "p99": 301.4,
+          "max": 301.4
+        },
+        "failed": 0,
+        "total": 20
+      }
+    },
+    "byType": {
+      "section": {
+        "actions": {
+          "n": 60,
+          "p50": 46.5,
+          "p95": 66.7,
+          "p99": 78.5,
+          "max": 78.5
+        },
+        "nextFrame": {
+          "n": 60,
+          "p50": 56.6,
+          "p95": 79.9,
+          "p99": 96.1,
+          "max": 96.1
+        },
+        "failed": 0,
+        "total": 60
+      },
+      "arrow": {
+        "actions": {
+          "n": 300,
+          "p50": 45.6,
+          "p95": 76,
+          "p99": 104.6,
+          "max": 211.6
+        },
+        "nextFrame": {
+          "n": 300,
+          "p50": 53.6,
+          "p95": 88.2,
+          "p99": 160.8,
+          "max": 222
+        },
+        "failed": 0,
+        "total": 300
+      },
+      "OK": {
+        "actions": {
+          "n": 60,
+          "p50": 50.6,
+          "p95": 79.8,
+          "p99": 300.6,
+          "max": 300.6
+        },
+        "nextFrame": {
+          "n": 60,
+          "p50": 56.5,
+          "p95": 81.4,
+          "p99": 301.4,
+          "max": 301.4
+        },
+        "failed": 0,
+        "total": 60
+      }
+    },
+    "firstHalf": {
+      "actions": {
+        "n": 210,
+        "p50": 46.3,
+        "p95": 79.6,
+        "p99": 111.7,
+        "max": 211.6
+      },
+      "nextFrame": {
+        "n": 210,
+        "p50": 54.6,
+        "p95": 93.5,
+        "p99": 117.9,
+        "max": 218.6
+      },
+      "failed": 0,
+      "total": 210
+    },
+    "secondHalf": {
+      "actions": {
+        "n": 210,
+        "p50": 46.4,
+        "p95": 73.3,
+        "p99": 84.5,
+        "max": 300.6
+      },
+      "nextFrame": {
+        "n": 210,
+        "p50": 54.4,
+        "p95": 81.6,
+        "p99": 176,
+        "max": 301.4
+      },
+      "failed": 0,
+      "total": 210
+    },
+    "failedActions": [],
+    "frames": {
+      "gaps": {
+        "n": 2742,
+        "p50": 16.7,
+        "p95": 33.3,
+        "p99": 66.7,
+        "max": 283.3
+      },
+      "over50": 37,
+      "over100": 11,
+      "longTasks": {
+        "n": 27,
+        "p50": 89.8,
+        "p95": 219.4,
+        "p99": 246.2,
+        "max": 246.2
+      }
+    },
+    "begin": {
+      "heap": 2279560,
+      "nodes": 1482,
+      "listeners": 91,
+      "layout": 0.525969,
+      "script": 1.739388,
+      "task": 10.57595,
+      "layouts": 65,
+      "recalc": 305
+    },
+    "mid": [
+      {
+        "cycle": 4,
+        "heap": 4351472,
+        "nodes": 3194,
+        "listeners": 91,
+        "layout": 1.484113,
+        "script": 5.937842,
+        "task": 27.536556,
+        "layouts": 150,
+        "recalc": 811
+      },
+      {
+        "cycle": 9,
+        "heap": 4905136,
+        "nodes": 2962,
+        "listeners": 91,
+        "layout": 2.296401,
+        "script": 9.893041,
+        "task": 44.445969,
+        "layouts": 228,
+        "recalc": 1309
+      }
+    ],
+    "beforeGC": {
+      "heap": 4954536,
+      "nodes": 2962,
+      "listeners": 91,
+      "layout": 2.296401,
+      "script": 9.899812,
+      "task": 44.478636,
+      "layouts": 228,
+      "recalc": 1309
+    },
+    "end": {
+      "heap": 2380824,
+      "nodes": 1482,
+      "listeners": 91,
+      "layout": 2.296401,
+      "script": 9.900155,
+      "task": 44.563413,
+      "layouts": 228,
+      "recalc": 1309
+    },
+    "jsErrors": [],
+    "mutationCycles": 425,
+    "diag": [
+      "Entrada real: teclas 530 · al soltar 530 · OK 180 · ruedas 0 · rueda nativa 0 · teclas nativas 0",
+      "Carga de adaptación: lotes 391 · ratios completos 97 · lecturas 4537 · relaciones 7",
+      "Interfaz TV 0.0.27: CSS local instalado · viewport 1920×1080 · virtual escala local · foco sí · rueda agrupada 0 · lotes rueda 0 · foco local 350 · lecturas foco 0",
+      "Refinamiento: búsquedas relaciones 0 · subárboles ratio 3232 · eventos vídeo agrupados 0 · resize sin cambio 0 · freeze/resume 0/0"
+    ]
+  },
+  "stress_0.0.27_first": {
+    "version": "027",
+    "engine": "79",
+    "normal": {
+      "actions": {
+        "n": 110,
+        "p50": 45.4,
+        "p95": 63.5,
+        "p99": 85.3,
+        "max": 86.1
+      },
+      "nextFrame": {
+        "n": 110,
+        "p50": 53.2,
+        "p95": 85.1,
+        "p99": 122,
+        "max": 177.6
+      },
+      "failed": 0,
+      "total": 110
+    },
+    "stress": {
+      "actions": {
+        "n": 420,
+        "p50": 50.7,
+        "p95": 96.8,
+        "p99": 164.2,
+        "max": 358.6
+      },
+      "nextFrame": {
+        "n": 420,
+        "p50": 59.2,
+        "p95": 113.8,
+        "p99": 201.7,
+        "max": 387.5
+      },
+      "failed": 0,
+      "total": 420
+    },
+    "bySection": {
+      "inicio": {
+        "actions": {
+          "n": 80,
+          "p50": 48.7,
+          "p95": 85.4,
+          "p99": 358.6,
+          "max": 358.6
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 57.9,
+          "p95": 90.9,
+          "p99": 387.5,
+          "max": 387.5
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "vivo": {
+        "actions": {
+          "n": 80,
+          "p50": 49.3,
+          "p95": 80.2,
+          "p99": 101.3,
+          "max": 101.3
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 56.1,
+          "p95": 99.4,
+          "p99": 125.6,
+          "max": 125.6
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "canales": {
+        "actions": {
+          "n": 80,
+          "p50": 45.2,
+          "p95": 68,
+          "p99": 305.5,
+          "max": 305.5
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 54.1,
+          "p95": 89.1,
+          "p99": 336.9,
+          "max": 336.9
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "pelis": {
+        "actions": {
+          "n": 80,
+          "p50": 57,
+          "p95": 122.3,
+          "p99": 164.2,
+          "max": 164.2
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 64.8,
+          "p95": 162.5,
+          "p99": 201.7,
+          "max": 201.7
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "buscar": {
+        "actions": {
+          "n": 80,
+          "p50": 55.3,
+          "p95": 86.7,
+          "p99": 208.3,
+          "max": 208.3
+        },
+        "nextFrame": {
+          "n": 80,
+          "p50": 66.2,
+          "p95": 112.9,
+          "p99": 305.6,
+          "max": 305.6
+        },
+        "failed": 0,
+        "total": 80
+      },
+      "perfil": {
+        "actions": {
+          "n": 20,
+          "p50": 56.6,
+          "p95": 70.3,
+          "p99": 74.8,
+          "max": 74.8
+        },
+        "nextFrame": {
+          "n": 20,
+          "p50": 65.4,
+          "p95": 76.4,
+          "p99": 94.3,
+          "max": 94.3
+        },
+        "failed": 0,
+        "total": 20
+      }
+    },
+    "byType": {
+      "section": {
+        "actions": {
+          "n": 60,
+          "p50": 48.2,
+          "p95": 86.5,
+          "p99": 208.3,
+          "max": 208.3
+        },
+        "nextFrame": {
+          "n": 60,
+          "p50": 57.9,
+          "p95": 112.4,
+          "p99": 227.7,
+          "max": 227.7
+        },
+        "failed": 0,
+        "total": 60
+      },
+      "arrow": {
+        "actions": {
+          "n": 300,
+          "p50": 50.6,
+          "p95": 97.1,
+          "p99": 164.2,
+          "max": 358.6
+        },
+        "nextFrame": {
+          "n": 300,
+          "p50": 59.1,
+          "p95": 115.2,
+          "p99": 183.9,
+          "max": 387.5
+        },
+        "failed": 0,
+        "total": 300
+      },
+      "OK": {
+        "actions": {
+          "n": 60,
+          "p50": 53.1,
+          "p95": 96.8,
+          "p99": 151.7,
+          "max": 151.7
+        },
+        "nextFrame": {
+          "n": 60,
+          "p50": 60.1,
+          "p95": 106.8,
+          "p99": 162.5,
+          "max": 162.5
+        },
+        "failed": 0,
+        "total": 60
+      }
+    },
+    "firstHalf": {
+      "actions": {
+        "n": 210,
+        "p50": 49.3,
+        "p95": 88.2,
+        "p99": 208.3,
+        "max": 358.6
+      },
+      "nextFrame": {
+        "n": 210,
+        "p50": 57.7,
+        "p95": 103.9,
+        "p99": 305.6,
+        "max": 387.5
+      },
+      "failed": 0,
+      "total": 210
+    },
+    "secondHalf": {
+      "actions": {
+        "n": 210,
+        "p50": 52.9,
+        "p95": 109.4,
+        "p99": 151.7,
+        "max": 167.3
+      },
+      "nextFrame": {
+        "n": 210,
+        "p50": 60.1,
+        "p95": 125.7,
+        "p99": 167.3,
+        "max": 183.9
+      },
+      "failed": 0,
+      "total": 210
+    },
+    "failedActions": [],
+    "frames": {
+      "gaps": {
+        "n": 2876,
+        "p50": 16.7,
+        "p95": 33.3,
+        "p99": 83.3,
+        "max": 350
+      },
+      "over50": 61,
+      "over100": 19,
+      "longTasks": {
+        "n": 53,
+        "p50": 84.7,
+        "p95": 285.7,
+        "p99": 326.6,
+        "max": 326.6
+      }
+    },
+    "begin": {
+      "heap": 2260536,
+      "nodes": 1482,
+      "listeners": 91,
+      "layout": 0.611389,
+      "script": 1.890203,
+      "task": 11.35416,
+      "layouts": 65,
+      "recalc": 305
+    },
+    "mid": [
+      {
+        "cycle": 4,
+        "heap": 3926304,
+        "nodes": 2802,
+        "listeners": 91,
+        "layout": 1.592779,
+        "script": 7.398768,
+        "task": 31.653342,
+        "layouts": 148,
+        "recalc": 809
+      },
+      {
+        "cycle": 9,
+        "heap": 4235144,
+        "nodes": 2682,
+        "listeners": 91,
+        "layout": 3.079432,
+        "script": 13.140999,
+        "task": 54.291312,
+        "layouts": 247,
+        "recalc": 1328
+      }
+    ],
+    "beforeGC": {
+      "heap": 4299440,
+      "nodes": 2690,
+      "listeners": 91,
+      "layout": 3.079432,
+      "script": 13.157177,
+      "task": 54.367285,
+      "layouts": 247,
+      "recalc": 1328
+    },
+    "end": {
+      "heap": 2371208,
+      "nodes": 1482,
+      "listeners": 91,
+      "layout": 3.079432,
+      "script": 13.157773,
+      "task": 54.513036,
+      "layouts": 247,
+      "recalc": 1328
+    },
+    "jsErrors": [],
+    "mutationCycles": 478,
+    "diag": [
+      "Entrada real: teclas 530 · al soltar 530 · OK 180 · ruedas 0 · rueda nativa 0 · teclas nativas 0",
+      "Carga de adaptación: lotes 411 · ratios completos 97 · lecturas 4631 · relaciones 7",
+      "Interfaz TV 0.0.27: CSS local instalado · viewport 1920×1080 · virtual escala local · foco sí · rueda agrupada 0 · lotes rueda 0 · foco local 350 · lecturas foco 0",
+      "Refinamiento: búsquedas relaciones 0 · subárboles ratio 3704 · eventos vídeo agrupados 0 · resize sin cambio 0 · freeze/resume 0/0"
+    ]
+  },
+  "capacity_repeat": [
+    "PASS 027 1920 {",
+    "  initial: { total: 1315, bad: 932, visible: 0 },",
+    "  settled: { total: 1315, bad: 0, visible: 0 },",
+    "  ms: 1849,",
+    "  jump: { total: 1315, bad: 0, visible: 0 }",
+    "}",
+    "PASS 027 1280 {",
+    "  initial: { total: 1315, bad: 8, visible: 0 },",
+    "  settled: { total: 1315, bad: 0, visible: 0 },",
+    "  ms: 1983,",
+    "  jump: { total: 1315, bad: 0, visible: 0 }",
+    "}",
+    "FAIL 027 3840 {",
+    "  initial: { total: 1315, bad: 1141, visible: 3 },",
+    "  settled: { total: 1315, bad: 0, visible: 0 },",
+    "  ms: 1723,",
+    "  jump: { total: 1315, bad: 0, visible: 0 }",
+    "}",
+    "RESULT 2 1 []"
+  ],
+  "large_026_repeat": [
+    "INITIAL after 800ms {",
+    "  count: 1347,",
+    "  bad: 896,",
+    "  budget: 126,",
+    "  diag: 'Presupuesto geométrico: 126/600 · lotes acotados 5 · ocultos omitidos 145 · referencias desplazadas 0 · scroll 0 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 0",
+    "}",
+    "INITIAL settled 2616 {",
+    "  count: 1347,",
+    "  bad: 0,",
+    "  budget: 126,",
+    "  diag: 'Presupuesto geométrico: 126/600 · lotes acotados 14 · ocultos omitidos 177 · referencias desplazadas 0 · scroll 0 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 0",
+    "}",
+    "PASS over 1300 cards have correct geometry and bounded observed references",
+    "PASS focus from bottom bar reaches visible deep-grid card",
+    "720p after 800ms {",
+    "  count: 1347,",
+    "  bad: 0,",
+    "  budget: 18,",
+    "  diag: 'Presupuesto geométrico: 18/600 · lotes acotados 18 · ocultos omitidos 226 · referencias desplazadas 0 · scroll 2 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 44329",
+    "}",
+    "720p settled 1168 {",
+    "  count: 1347,",
+    "  bad: 0,",
+    "  budget: 18,",
+    "  diag: 'Presupuesto geométrico: 18/600 · lotes acotados 18 · ocultos omitidos 226 · referencias desplazadas 0 · scroll 2 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 44329",
+    "}",
+    "PASS 720p resize updates all active card proportions within 2500ms",
+    "4K after 1500ms {",
+    "  count: 1347,",
+    "  bad: 460,",
+    "  budget: 71,",
+    "  diag: 'Presupuesto geométrico: 71/600 · lotes acotados 26 · ocultos omitidos 275 · referencias desplazadas 0 · scroll 4 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 49397",
+    "}",
+    "4K final 2885 {",
+    "  count: 1347,",
+    "  bad: 241,",
+    "  budget: 55,",
+    "  diag: 'Presupuesto geométrico: 55/600 · lotes acotados 29 · ocultos omitidos 275 · referencias desplazadas 0 · scroll 5 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 49397",
+    "}",
+    "AssertionError [ERR_ASSERTION]: 4K resize updates all active card proportions within 2500ms",
+    "    at check (/workspace/scratch/4e8693fecb18/tv027/test-large-paired025.js:5:34)",
+    "    at /workspace/scratch/4e8693fecb18/tv027/test-large-paired025.js:17:322",
+    "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {",
+    "  generatedMessage: false,",
+    "  code: 'ERR_ASSERTION',",
+    "  actual: false,",
+    "  expected: true,",
+    "  operator: '==',",
+    "  diff: 'simple'",
+    "}"
+  ],
+  "large_027_final": [
+    "INITIAL after 800ms {",
+    "  count: 1347,",
+    "  bad: 452,",
+    "  budget: 150,",
+    "  diag: 'Presupuesto geométrico: 150/600 · lotes acotados 6 · ocultos omitidos 145 · referencias desplazadas 0 · scroll 0 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 0",
+    "}",
+    "INITIAL settled 1719 {",
+    "  count: 1347,",
+    "  bad: 0,",
+    "  budget: 150,",
+    "  diag: 'Presupuesto geométrico: 150/600 · lotes acotados 11 · ocultos omitidos 177 · referencias desplazadas 0 · scroll 0 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 0",
+    "}",
+    "PASS over 1300 cards have correct geometry and bounded observed references",
+    "PASS focus from bottom bar reaches visible deep-grid card",
+    "720p after 800ms {",
+    "  count: 1347,",
+    "  bad: 0,",
+    "  budget: 18,",
+    "  diag: 'Presupuesto geométrico: 18/600 · lotes acotados 14 · ocultos omitidos 226 · referencias desplazadas 0 · scroll 2 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 43315",
+    "}",
+    "720p settled 1282 {",
+    "  count: 1347,",
+    "  bad: 0,",
+    "  budget: 18,",
+    "  diag: 'Presupuesto geométrico: 18/600 · lotes acotados 14 · ocultos omitidos 226 · referencias desplazadas 0 · scroll 2 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 43315",
+    "}",
+    "PASS 720p resize updates all active card proportions within 2500ms",
+    "4K after 1500ms {",
+    "  count: 1347,",
+    "  bad: 735,",
+    "  budget: 42,",
+    "  diag: 'Presupuesto geométrico: 42/600 · lotes acotados 21 · ocultos omitidos 275 · referencias desplazadas 0 · scroll 3 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 42400",
+    "}",
+    "4K final 2728 {",
+    "  count: 1347,",
+    "  bad: 512,",
+    "  budget: 21,",
+    "  diag: 'Presupuesto geométrico: 21/600 · lotes acotados 23 · ocultos omitidos 275 · referencias desplazadas 0 · scroll 4 · foco por muestreo 0',",
+    "  active: 'vista-pelis',",
+    "  scroll: 42400",
+    "}",
+    "AssertionError [ERR_ASSERTION]: 4K resize updates all active card proportions within 2500ms",
+    "    at check (/workspace/scratch/4e8693fecb18/tv027/test-large-paired025.js:5:34)",
+    "    at /workspace/scratch/4e8693fecb18/tv027/test-large-paired025.js:17:322",
+    "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {",
+    "  generatedMessage: false,",
+    "  code: 'ERR_ASSERTION',",
+    "  actual: false,",
+    "  expected: true,",
+    "  operator: '==',",
+    "  diff: 'simple'",
+    "}"
+  ],
+  "limitations": "Virtual 6/12/24 hours; no LG physical, no authenticated Epic playback, no hardware CPU/GPU/RAM or power-cycle validation. Known catalogue timing and software frame-drop limits."
+}

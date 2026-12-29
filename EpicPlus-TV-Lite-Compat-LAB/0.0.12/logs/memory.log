@@ -1,7 +1,0 @@
-INITIAL { heap: 1849504, nodes: 614, listeners: 55 }
-CHECKPOINT 10 { heap: 1886184, nodes: 614, listeners: 55 }
-CHECKPOINT 20 { heap: 1892608, nodes: 614, listeners: 55 }
-CHECKPOINT 30 { heap: 1915104, nodes: 614, listeners: 55 }
-CHECKPOINT 40 { heap: 1915224, nodes: 614, listeners: 55 }
-FINAL { heap: 1873736, nodes: 13, listeners: 55 }
-PASS 12,000 card creations/replacements, no retained adaptation nodes in 64 MiB V8 heap test. Forced GC is test-only.

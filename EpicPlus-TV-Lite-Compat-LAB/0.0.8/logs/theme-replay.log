@@ -1,3 +1,0 @@
-ARCHIVED STYLE {"tele":true,"nav":"1280px","icon":"46px","cover":[220,330],"rank":"72px","ad":"none","theme":true}
-REQUEST CATEGORIES {"Document:portal:GET":1,"XHR:same-origin-other:GET":18,"Script:same-origin-other:GET":1,"Image:other:GET":1,"Script:other:GET":1,"XHR:other:GET":1}
-PASS captured style + synthetic original placeholders; all non-document traffic blocked, no actual content playback

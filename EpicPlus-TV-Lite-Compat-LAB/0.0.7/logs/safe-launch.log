@@ -1,9 +1,0 @@
-PASS 5min blocks unattended relaunch
-PASS 5min only manual explicit retry starts preparation
-PASS 5min no JS exceptions
-PASS storage-unavailable blocks unattended relaunch
-PASS storage-unavailable only manual explicit retry starts preparation
-PASS storage-unavailable no JS exceptions
-PASS old record retains automatic launch
-PASS old-record no JS exceptions
-TOTAL 8 PASS 0 FAIL

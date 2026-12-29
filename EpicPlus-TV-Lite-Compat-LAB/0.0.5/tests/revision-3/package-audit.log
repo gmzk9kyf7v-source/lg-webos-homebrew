@@ -1,6 +1,0 @@
-package: com.local.epicplus.tv.lite.compatservice_0.0.5_all.ipk bytes: 75896 sha256: a9b7c1a0fe47bfd10be708485c6296f56b79a7620ef9293bb3628ba73768aea6
-manifest: com.local.epicplus.tv.lite.compatservice 0.0.5 1920x1080 []
-service commands: [{'name': 'prepare', 'public': False}, {'name': 'stop', 'public': False}]
-script: 6a69ebb4fec3bedb6fb1e3f107c73aa0b2a861f847581a20b6e0f1fad8303cb1 6a69ebb4fec3bedb6fb1e3f107c73aa0b2a861f847581a20b6e0f1fad8303cb1 equal: True chars: 35820
-PASS: all other packaged source, launch files, manifests, icons and native service unchanged
-0.0.4 package bytes 61464

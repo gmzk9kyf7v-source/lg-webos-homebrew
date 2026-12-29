@@ -1,2 +1,0 @@
-NATIVE {"result":"pending","enabled":true,"actual":false,"mode":"Modo: reproducción · ámbito de pantalla completa no · cambios 2 · tareas diferidas 0 · referencias liberadas 0"}
-SKIP native fullscreen unavailable in this headless runtime; simulated state covered separately

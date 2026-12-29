@@ -3,13 +3,13 @@
   "version": "0.0.27",
   "type": "web",
   "title": "Epic+LG 0.0.27",
-  "shortDescription": "Validación independiente: Epic Buffer Control reversible, perfiles y protección del directo. Pendiente de confirmación prolongada en LG.",
+  "shortDescription": "Revisión 2: calibración anticipativa y contador de limpiezas corregido. Validación independiente; pendiente de LG.",
   "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.27/app/icon.png",
   "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.27",
   "rootRequired": false,
   "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.27_all.ipk",
   "ipkHash": {
-    "sha256": "26981acacdb8f9f5330b5a054724889bd3eed6de641966bbcccc4dae9649e308"
+    "sha256": "868401114ede0e1a6d727e498fb32ad26149a769129c58f75ae647dfd588d1da"
   },
-  "ipkSize": 143924
+  "ipkSize": 145018
 }

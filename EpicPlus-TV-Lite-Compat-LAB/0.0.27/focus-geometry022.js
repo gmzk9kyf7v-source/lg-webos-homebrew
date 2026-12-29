@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert'),{Browser}=r
 async function run(ver) {
  const b=new Browser('focus-geometry-'+ver+'-'+Date.now(),flags);
  try {
- const source=fs.readFileSync(path.join(__dirname,'../tv'+ver+'/packed/service/early-script.js'),'utf8'), t=await b.tab({source,fixture});
+ const source=fs.readFileSync(path.join(__dirname,ver==='original'?'../tv027/tmp/both.js':'tmp/both.js'),'utf8'), t=await b.tab({source,fixture});
  await t.nav('https://epictvparaiphone.top/iphone/');
  await sleep(600);
  await t.ev("go('pelis');for(let i=0;i<1300;i++)gridPelis.appendChild(make(1000+i))");
@@ -30,4 +30,4 @@ async function run(ver) {
  return results;
  }finally{b.close()}
 }
-(async()=>{let a=await run('025'),b=await run('027');let d=a.filter((x,i)=>JSON.stringify(x)!==JSON.stringify(b[i]));console.log('RESULT',JSON.stringify({tests:a.length,matches:a.length-d.length,differences:d.map(x=>({old:x,new:b[a.indexOf(x)]}))}));assert.deepStrictEqual(b,a);})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{let a=await run('original'),b=await run('revision');let d=a.filter((x,i)=>JSON.stringify(x)!==JSON.stringify(b[i]));console.log('RESULT',JSON.stringify({tests:a.length,matches:a.length-d.length,differences:d.map(x=>({old:x,new:b[a.indexOf(x)]}))}));assert.deepStrictEqual(b,a);})().catch(e=>{console.error(e);process.exitCode=1;});

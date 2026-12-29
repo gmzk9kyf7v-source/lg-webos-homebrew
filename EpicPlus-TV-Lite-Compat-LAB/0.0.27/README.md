@@ -1,4 +1,4 @@
-# Epic+LG 0.0.27 — Epic Buffer Control
+# Epic+LG 0.0.27 revisión 2 — Epic Buffer Control
 
 Se mantiene el identificador de la edición 0.0.26. Esta publicación es una candidata independiente, no la edición estable principal.
 
@@ -8,7 +8,7 @@ Dentro del diagnóstico de Epic+LG, abrir Epic Buffer Control. El modo inicial e
 
 Desactivado restaura la configuración de HLS que controlábamos (si la web no la modificó después), elimina el wrapper y cancela el muestreo. Para volver a controlar una instancia HLS después de desactivar puede ser necesario iniciar otra reproducción. El guardián de directo existente es separado y permanece activo. Observación nunca escribe en el reproductor. En un motor desconocido, nativo o no identificado, no hay intervención sobre el búfer.
 
-Los parámetros de memoria son estimaciones, no límites reales de RAM ni del decodificador. El objetivo futuro es el mínimo HLS.js; no es una orden de recortar datos por delante. El intervalo es el de recalibración, no el de una eliminación forzada. Las evicciones se cuentan mediante reducción observada de rangos durante avance normal, no leyendo páginas de memoria. El gráfico se actualiza únicamente con su pantalla abierta.
+Los parámetros de memoria son estimaciones, no límites reales de RAM ni del decodificador. El objetivo futuro es el mínimo HLS.js; no es una orden de recortar datos por delante. El intervalo es el de recalibración, no el de una eliminación forzada. Las evicciones se cuentan como intervalos observados por avance del inicio del rango o reducción de duraciones, no como operaciones exactas ni bytes liberados. La previsión incluye la reserva futura, otros rangos futuros y dos duraciones de segmento de margen; prioriza la reserva segura y muestra si el objetivo no es viable. Las esperas transitorias con reserva se distinguen de una falta real de avance. El gráfico se actualiza únicamente con su pantalla abierta.
 
 ## Fuentes y pruebas
 
@@ -21,3 +21,5 @@ Los parámetros de memoria son estimaciones, no límites reales de RAM ni del de
 
 Para ejecutar el modelo fuera del laboratorio: `node test-buffer-control.js`.
 Consultar AUDITORIA-0.0.27.md para resultados y límites.
+
+Revisión 2: consultar `AUDITORIA-0.0.27-R2.md` y `RESULTADOS-0.0.27-R2.json`. Para las pruebas adicionales del paquete en este repositorio se necesita replicar el layout local del laboratorio (`packed/service` = `service`, `packed/app` = `app`). Los medios sintéticos se generan localmente; no se incluyen emisiones remotas.

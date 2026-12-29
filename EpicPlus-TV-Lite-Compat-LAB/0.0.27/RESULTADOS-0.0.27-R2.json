@@ -1,0 +1,1051 @@
+{
+  "version": "0.0.27",
+  "revision": 2,
+  "baseCommit": "9bac8c41af899f996128d8ec028615f6fb11f997",
+  "ipkSha256": "868401114ede0e1a6d727e498fb32ad26149a769129c58f75ae647dfd588d1da",
+  "ipkSize": 145018,
+  "onlyPackagedFilesChanged": [
+    "app/webOSUserScripts/bufferScript.js",
+    "service/buffer-script.js"
+  ],
+  "tests": {
+    "unit": 18,
+    "additionalPackagedRefinement": 10,
+    "pressureRuns": 21,
+    "pressureVirtualHours": 126,
+    "priorAboveBudget": 14,
+    "newAboveBudget": 7,
+    "pressureOriginal": [
+      {
+        "kind": "live",
+        "mbps": 2,
+        "first": 180,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 51,
+        "targetMiB": 192,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 4,
+        "first": 180,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 103,
+        "targetMiB": 192,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 6,
+        "first": 180,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 154,
+        "targetMiB": 192,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 8,
+        "first": 180,
+        "final": 171,
+        "behind": 177,
+        "ahead": 30,
+        "estimatedMiB": 197,
+        "targetMiB": 192,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 12,
+        "first": 180,
+        "final": 104,
+        "behind": 110,
+        "ahead": 30,
+        "estimatedMiB": 200,
+        "targetMiB": 192,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 20,
+        "first": 90,
+        "final": 90,
+        "behind": 96,
+        "ahead": 30,
+        "estimatedMiB": 300,
+        "targetMiB": 192,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 35,
+        "first": 90,
+        "final": 90,
+        "behind": 96,
+        "ahead": 30,
+        "estimatedMiB": 526,
+        "targetMiB": 192,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 2,
+        "first": 600,
+        "final": 600,
+        "behind": 606,
+        "ahead": 30,
+        "estimatedMiB": 152,
+        "targetMiB": 384,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 4,
+        "first": 600,
+        "final": 600,
+        "behind": 606,
+        "ahead": 30,
+        "estimatedMiB": 303,
+        "targetMiB": 384,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 6,
+        "first": 600,
+        "final": 506,
+        "behind": 512,
+        "ahead": 30,
+        "estimatedMiB": 388,
+        "targetMiB": 384,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 8,
+        "first": 600,
+        "final": 372,
+        "behind": 378,
+        "ahead": 30,
+        "estimatedMiB": 389,
+        "targetMiB": 384,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 12,
+        "first": 600,
+        "final": 240,
+        "behind": 246,
+        "ahead": 30,
+        "estimatedMiB": 395,
+        "targetMiB": 384,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 20,
+        "first": 600,
+        "final": 240,
+        "behind": 246,
+        "ahead": 30,
+        "estimatedMiB": 658,
+        "targetMiB": 384,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 35,
+        "first": 240,
+        "final": 240,
+        "behind": 246,
+        "ahead": 30,
+        "estimatedMiB": 1152,
+        "targetMiB": 384,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 2,
+        "first": 480,
+        "final": 480,
+        "behind": 486,
+        "ahead": 30,
+        "estimatedMiB": 123,
+        "targetMiB": 320,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 4,
+        "first": 480,
+        "final": 480,
+        "behind": 486,
+        "ahead": 30,
+        "estimatedMiB": 246,
+        "targetMiB": 320,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 6,
+        "first": 480,
+        "final": 417,
+        "behind": 423,
+        "ahead": 30,
+        "estimatedMiB": 324,
+        "targetMiB": 320,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 8,
+        "first": 480,
+        "final": 305,
+        "behind": 311,
+        "ahead": 30,
+        "estimatedMiB": 325,
+        "targetMiB": 320,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 12,
+        "first": 480,
+        "final": 193,
+        "behind": 199,
+        "ahead": 30,
+        "estimatedMiB": 328,
+        "targetMiB": 320,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 20,
+        "first": 480,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 515,
+        "targetMiB": 320,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 35,
+        "first": 180,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 901,
+        "targetMiB": 320,
+        "overBudget": true,
+        "retainedSamples": 60
+      }
+    ],
+    "pressureRevision": [
+      {
+        "kind": "live",
+        "mbps": 2,
+        "first": 180,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 51,
+        "projectedMiB": 53,
+        "unavoidable": false,
+        "targetMiB": 192,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 4,
+        "first": 180,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 103,
+        "projectedMiB": 106,
+        "unavoidable": false,
+        "targetMiB": 192,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 6,
+        "first": 180,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 154,
+        "projectedMiB": 159,
+        "unavoidable": false,
+        "targetMiB": 192,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 8,
+        "first": 159,
+        "final": 159,
+        "behind": 165,
+        "ahead": 30,
+        "estimatedMiB": 186,
+        "projectedMiB": 192,
+        "unavoidable": false,
+        "targetMiB": 192,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 12,
+        "first": 92,
+        "final": 92,
+        "behind": 98,
+        "ahead": 30,
+        "estimatedMiB": 183,
+        "projectedMiB": 192,
+        "unavoidable": false,
+        "targetMiB": 192,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 20,
+        "first": 90,
+        "final": 90,
+        "behind": 96,
+        "ahead": 30,
+        "estimatedMiB": 300,
+        "projectedMiB": 315,
+        "unavoidable": true,
+        "targetMiB": 192,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "live",
+        "mbps": 35,
+        "first": 90,
+        "final": 90,
+        "behind": 96,
+        "ahead": 30,
+        "estimatedMiB": 526,
+        "projectedMiB": 551,
+        "unavoidable": true,
+        "targetMiB": 192,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 2,
+        "first": 600,
+        "final": 600,
+        "behind": 606,
+        "ahead": 30,
+        "estimatedMiB": 152,
+        "projectedMiB": 154,
+        "unavoidable": false,
+        "targetMiB": 384,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 4,
+        "first": 600,
+        "final": 600,
+        "behind": 606,
+        "ahead": 30,
+        "estimatedMiB": 303,
+        "projectedMiB": 307,
+        "unavoidable": false,
+        "targetMiB": 384,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 6,
+        "first": 494,
+        "final": 494,
+        "behind": 500,
+        "ahead": 30,
+        "estimatedMiB": 379,
+        "projectedMiB": 384,
+        "unavoidable": false,
+        "targetMiB": 384,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 8,
+        "first": 360,
+        "final": 360,
+        "behind": 366,
+        "ahead": 30,
+        "estimatedMiB": 378,
+        "projectedMiB": 384,
+        "unavoidable": false,
+        "targetMiB": 384,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 12,
+        "first": 240,
+        "final": 240,
+        "behind": 246,
+        "ahead": 30,
+        "estimatedMiB": 395,
+        "projectedMiB": 404,
+        "unavoidable": true,
+        "targetMiB": 384,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 20,
+        "first": 240,
+        "final": 240,
+        "behind": 246,
+        "ahead": 30,
+        "estimatedMiB": 658,
+        "projectedMiB": 673,
+        "unavoidable": true,
+        "targetMiB": 384,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "film",
+        "mbps": 35,
+        "first": 240,
+        "final": 240,
+        "behind": 246,
+        "ahead": 30,
+        "estimatedMiB": 1152,
+        "projectedMiB": 1177,
+        "unavoidable": true,
+        "targetMiB": 384,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 2,
+        "first": 480,
+        "final": 480,
+        "behind": 486,
+        "ahead": 30,
+        "estimatedMiB": 123,
+        "projectedMiB": 125,
+        "unavoidable": false,
+        "targetMiB": 320,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 4,
+        "first": 480,
+        "final": 480,
+        "behind": 486,
+        "ahead": 30,
+        "estimatedMiB": 246,
+        "projectedMiB": 249,
+        "unavoidable": false,
+        "targetMiB": 320,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 6,
+        "first": 405,
+        "final": 405,
+        "behind": 411,
+        "ahead": 30,
+        "estimatedMiB": 315,
+        "projectedMiB": 320,
+        "unavoidable": false,
+        "targetMiB": 320,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 8,
+        "first": 293,
+        "final": 293,
+        "behind": 299,
+        "ahead": 30,
+        "estimatedMiB": 314,
+        "projectedMiB": 320,
+        "unavoidable": false,
+        "targetMiB": 320,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 12,
+        "first": 181,
+        "final": 181,
+        "behind": 187,
+        "ahead": 30,
+        "estimatedMiB": 310,
+        "projectedMiB": 320,
+        "unavoidable": false,
+        "targetMiB": 320,
+        "overBudget": false,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 20,
+        "first": 180,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 515,
+        "projectedMiB": 530,
+        "unavoidable": true,
+        "targetMiB": 320,
+        "overBudget": true,
+        "retainedSamples": 60
+      },
+      {
+        "kind": "series",
+        "mbps": 35,
+        "first": 180,
+        "final": 180,
+        "behind": 186,
+        "ahead": 30,
+        "estimatedMiB": 901,
+        "projectedMiB": 927,
+        "unavoidable": true,
+        "targetMiB": 320,
+        "overBudget": true,
+        "retainedSamples": 60
+      }
+    ],
+    "browserBuffer": 10,
+    "layout": 6,
+    "focusExact": {
+      "tests": 72,
+      "matches": 72,
+      "differences": []
+    },
+    "historicSuites": {
+      "budget": 0,
+      "buffer-browser": 0,
+      "guard-unit": 0,
+      "guard-browser": 0,
+      "control": 0,
+      "lifecycle": 0,
+      "ui": 0,
+      "coexist": 0,
+      "replay": 0,
+      "focus": 1,
+      "remote": 0,
+      "modern-focus": 0,
+      "modern-remote": 0,
+      "sections": 0,
+      "diagnostics": 0,
+      "transition": 0,
+      "race": 0,
+      "memory": 0,
+      "observer": 0,
+      "css": 0
+    },
+    "controllerNode8": 44,
+    "launcher": 38,
+    "lifecycle": 10,
+    "originalIsolatedStress": {
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 46.3,
+          "p95": 86.5,
+          "p99": 152.2,
+          "max": 189.5
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 54.6,
+          "p95": 109.5,
+          "p99": 164.6,
+          "max": 244.1
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 51.7,
+          "p95": 98.4,
+          "p99": 224.7,
+          "max": 290.4
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 59.4,
+          "p95": 119.7,
+          "p99": 230.2,
+          "max": 430.6
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "failedActions": 0,
+      "jsErrors": 0,
+      "postGC": {
+        "heap": 2383472,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 3.533259,
+        "script": 13.600725,
+        "task": 59.82047,
+        "layouts": 253,
+        "recalc": 1335
+      },
+      "frameMetrics": {
+        "gaps": {
+          "n": 3049,
+          "p50": 16.7,
+          "p95": 50,
+          "p99": 100,
+          "max": 366.7
+        },
+        "over50": 92,
+        "over100": 27,
+        "longTasks": {
+          "n": 65,
+          "p50": 74.4,
+          "p95": 257.2,
+          "p99": 338.9,
+          "max": 338.9
+        }
+      }
+    },
+    "revisionIsolatedStress": {
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 46,
+          "p95": 74.1,
+          "p99": 146.3,
+          "max": 180.9
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 55.4,
+          "p95": 100.8,
+          "p99": 184.7,
+          "max": 210.2
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 47,
+          "p95": 79.6,
+          "p99": 121.9,
+          "max": 299.5
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 55.2,
+          "p95": 94,
+          "p99": 205.6,
+          "max": 317.2
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "failedActions": 0,
+      "jsErrors": 0,
+      "postGC": {
+        "heap": 2402288,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 2.847695,
+        "script": 12.059642,
+        "task": 52.571055,
+        "layouts": 244,
+        "recalc": 1325
+      },
+      "frameMetrics": {
+        "gaps": {
+          "n": 2955,
+          "p50": 16.7,
+          "p95": 33.3,
+          "p99": 100,
+          "max": 516.6
+        },
+        "over50": 67,
+        "over100": 27,
+        "longTasks": {
+          "n": 53,
+          "p50": 90,
+          "p95": 241.2,
+          "p99": 461.9,
+          "max": 461.9
+        }
+      }
+    },
+    "concurrentStress": {
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 45.7,
+          "p95": 80,
+          "p99": 168.5,
+          "max": 177.5
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 56.2,
+          "p95": 95,
+          "p99": 173.9,
+          "max": 178.9
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 49.2,
+          "p95": 109.4,
+          "p99": 243.8,
+          "max": 571.7
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 57.9,
+          "p95": 130.6,
+          "p99": 264.1,
+          "max": 616.5
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "failedActions": 0,
+      "jsErrors": 0,
+      "postGC": {
+        "heap": 2408000,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 3.609646,
+        "script": 15.514248,
+        "task": 63.861155,
+        "layouts": 258,
+        "recalc": 1339
+      },
+      "frameMetrics": {
+        "gaps": {
+          "n": 3244,
+          "p50": 16.7,
+          "p95": 50,
+          "p99": 133.3,
+          "max": 766.6
+        },
+        "over50": 141,
+        "over100": 41,
+        "longTasks": {
+          "n": 96,
+          "p50": 68.8,
+          "p95": 283.1,
+          "p99": 673.5,
+          "max": 673.5
+        }
+      }
+    },
+    "localHls": {
+      "steady": {
+        "time": 113.534599,
+        "dim": [
+          480,
+          270
+        ],
+        "ready": 4,
+        "paused": false,
+        "rate": 1,
+        "level": 0,
+        "frames": 2844,
+        "drops": 149,
+        "range": [
+          22,
+          152
+        ],
+        "policy": "política HLS aplicada",
+        "kind": "live",
+        "behind": 91.332251,
+        "ahead": 38.667749,
+        "projection": 19,
+        "budget": 128,
+        "margin": 4,
+        "rear": 90,
+        "future": 30,
+        "mode": "manual",
+        "manual": {
+          "behind": 90,
+          "future": 30,
+          "period": 20,
+          "mib": 128
+        },
+        "fallback": false,
+        "rollbacks": 0,
+        "evictions": 3,
+        "flushes": 11,
+        "events": [
+          {
+            "event": "loadstart",
+            "time": 0
+          },
+          {
+            "event": "waiting",
+            "time": 0
+          },
+          {
+            "event": "playing",
+            "time": 0.021649
+          },
+          {
+            "event": "waiting",
+            "time": 8.740098
+          },
+          {
+            "event": "playing",
+            "time": 8.747184
+          },
+          {
+            "event": "waiting",
+            "time": 34.90132
+          },
+          {
+            "event": "playing",
+            "time": 34.902848
+          }
+        ],
+        "errors": []
+      },
+      "starved": {
+        "time": 153.947911,
+        "dim": [
+          480,
+          270
+        ],
+        "ready": 4,
+        "paused": false,
+        "rate": 1,
+        "level": 0,
+        "frames": 3850,
+        "drops": 256,
+        "range": [
+          62,
+          154
+        ],
+        "policy": "protección: avance o reserva insuficiente",
+        "kind": "live",
+        "behind": 91.48323400000001,
+        "ahead": 0.5167659999999898,
+        "projection": null,
+        "budget": null,
+        "margin": null,
+        "rear": "Infinity",
+        "future": 30,
+        "mode": "manual",
+        "manual": {
+          "behind": 90,
+          "future": 30,
+          "period": 20,
+          "mib": 128
+        },
+        "fallback": true,
+        "rollbacks": 1,
+        "evictions": 7,
+        "flushes": 31,
+        "events": [
+          {
+            "event": "waiting",
+            "time": 0
+          },
+          {
+            "event": "playing",
+            "time": 0.021649
+          },
+          {
+            "event": "waiting",
+            "time": 8.740098
+          },
+          {
+            "event": "playing",
+            "time": 8.747184
+          },
+          {
+            "event": "waiting",
+            "time": 34.90132
+          },
+          {
+            "event": "playing",
+            "time": 34.902848
+          },
+          {
+            "event": "waiting",
+            "time": 133.621645
+          },
+          {
+            "event": "playing",
+            "time": 133.622366
+          }
+        ],
+        "errors": []
+      },
+      "recovered": {
+        "time": 157.927239,
+        "dim": [
+          480,
+          270
+        ],
+        "ready": 4,
+        "paused": false,
+        "rate": 1,
+        "level": 0,
+        "frames": 3956,
+        "drops": 261,
+        "range": [
+          62,
+          196
+        ],
+        "policy": "protección: waiting",
+        "kind": "live",
+        "behind": 91.48323400000001,
+        "ahead": 0.5167659999999898,
+        "projection": null,
+        "budget": null,
+        "margin": null,
+        "rear": "Infinity",
+        "future": 30,
+        "mode": "manual",
+        "manual": {
+          "behind": 90,
+          "future": 30,
+          "period": 20,
+          "mib": 128
+        },
+        "fallback": true,
+        "rollbacks": 1,
+        "evictions": 7,
+        "flushes": 31,
+        "events": [
+          {
+            "event": "waiting",
+            "time": 8.740098
+          },
+          {
+            "event": "playing",
+            "time": 8.747184
+          },
+          {
+            "event": "waiting",
+            "time": 34.90132
+          },
+          {
+            "event": "playing",
+            "time": 34.902848
+          },
+          {
+            "event": "waiting",
+            "time": 133.621645
+          },
+          {
+            "event": "playing",
+            "time": 133.622366
+          },
+          {
+            "event": "waiting",
+            "time": 153.966016
+          },
+          {
+            "event": "playing",
+            "time": 153.967609
+          }
+        ],
+        "errors": [
+          {
+            "fatal": false,
+            "details": "bufferStalledError",
+            "time": 153.966016
+          }
+        ]
+      },
+      "pageReload": true,
+      "browserRestart": true
+    },
+    "mse1080pC79": {
+      "wallSeconds": 60.603,
+      "playbackSeconds": 60.093385000000005,
+      "frames": 1503,
+      "drops": 75,
+      "appends": 17,
+      "removes": 10,
+      "rotations": 60,
+      "adapt": [
+        "Carga de adaptación: lotes 2 · ratios completos 2 · lecturas 2 · relaciones 2",
+        "Modo: reproducción · ámbito de pantalla completa sí · tipo CSS · cambios 2 · tareas diferidas 120 · referencias liberadas 0",
+        "Observación pasiva: muestras 1 · sin avance 0 · montón JS actual/pico N/D (no es RAM total ni memoria del decodificador)"
+      ]
+    }
+  },
+  "limits": [
+    "126 hours pressure scenarios virtual, not physical playback",
+    "Local HLS 480x270 synthetic video without audio; simulated starvation deliberately caused nonfatal bufferStalledError",
+    "Software frame drops observed, not direct LG measure; concurrency in long HLS run",
+    "Prior original focus vs 0.0.25 run one difference, exact original vs revised rerun 72/72",
+    "No new attempt to bypass previously observed access restriction on real portal; no authenticated provider test",
+    "No physical LG RAM, GPU, swap, thermal, power-cut, 4K or IPK update persistence validation",
+    "Estimated buffer volume is not actual memory quota; high bitrate floor exceeds targets by design",
+    "Same version number: Homebrew may not offer equal-version update"
+  ]
+}

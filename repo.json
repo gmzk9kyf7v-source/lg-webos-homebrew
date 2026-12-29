@@ -1,25 +1,11 @@
 {
   "paging": {
     "page": 1,
-    "count": 4,
+    "count": 2,
     "maxPage": 1,
-    "itemsTotal": 4
+    "itemsTotal": 2
   },
   "packages": [
-    {
-      "id": "com.local.khronlive.lab",
-      "title": "Epic Live LAB",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicLive-LAB/icon-0.1.16.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.khronlive.lab_0.1.16.manifest.json",
-      "shortDescription": "Experimental: Chromium 1.1.39 y diagnóstico multimedia avanzado."
-    },
-    {
-      "id": "com.local.epicplus.tv.lab",
-      "title": "Epic+ TV LAB",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-LAB/icon-0.1.16.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lab_0.1.16.manifest.json",
-      "shortDescription": "Experimental: lanzador de Epic Live LAB; actualización independiente."
-    },
     {
       "id": "com.local.epicplus.tv.lite.compatservice",
       "title": "Epic+LG",

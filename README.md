@@ -8,14 +8,9 @@ Settings → Add repository, o actualiza el repositorio ya configurado:
 
 https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
 
-- **[Epic+LG 0.0.13](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.13_all.ipk)** — 97.290 bytes, mando y rueda refinados, arranque y diagnóstico mejorados. Pruebas de laboratorio superadas; validación física LG pendiente. Sólo prueba supervisada. [Resultados, advertencias y código](EpicPlus-TV-Lite-Compat-LAB/0.0.13/README.md). La 0.0.12 queda como respaldo.
-- **[Epic Live LAB 0.1.16](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/tag/epic-lab-v0.1.16)** — navegador negro, Chromium 1.1.39 y diagnóstico multimedia experimental. Actualiza sin desinstalar.
-- **[Epic+ TV LAB 0.1.16](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/releases/tag/epic-lab-v0.1.16)** — lanzador negro, actualización independiente sin desinstalar.
+- **[Epic+LG 0.0.22](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.22_all.ipk)** — edición estable de referencia, identificador `com.local.epicplus.tv.lite.compatservice`.
+- **[Epic+LG 0.0.25](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.25_all.ipk)** — edición independiente de refinamiento interno, con optimización de observadores y latencia. [Auditoría y resultados](EpicPlus-TV-Lite-Compat-LAB/0.0.25/AUDITORIA-0.0.25.md). La 0.0.24 queda disponible como respaldo histórico.
 
-Epic+ TV Lite 0.1.1 está retirada del catálogo activo. Sus archivos históricos se conservan; Epic+LG tiene un identificador independiente y continúa disponible.
-
-Las ediciones azules se han retirado del catálogo activo. Sus versiones históricas permanecen en Git y en las publicaciones anteriores como respaldo. No se desinstalan automáticamente de los televisores.
+Epic Live LAB y Epic+ TV LAB se retiran del catálogo activo. Sus archivos, versiones y código históricos permanecen como respaldo. Epic+ TV Lite 0.1.1, Compat Service Lab 0.0.1 y las ediciones azules también permanecen retiradas. La retirada del catálogo no desinstala las aplicaciones de los televisores.
 
 Las pruebas de código y empaquetado no sustituyen una prueba de reproducción en un televisor real.
-
-Compat Service Lab 0.0.1 retirada de la distribución; se conserva el historial. 0.0.3 queda como respaldo histórico. No se recomienda 0.0.4 por el reinicio reportado. Epic Live LAB se mantiene independiente.

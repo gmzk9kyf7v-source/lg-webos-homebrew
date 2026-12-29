@@ -29,10 +29,10 @@
     },
     {
       "id": "com.local.epicplus.tv.lite.compatservice.refine",
-      "title": "Epic+LG 0.0.24",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.24/app/icon.png",
-      "shortDescription": "Edición independiente: prioridad del mando, latencia y geometría incremental refinadas. Conserva Epic+LG 0.0.22.",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice.refine_0.0.24.manifest.json"
+      "title": "Epic+LG 0.0.25",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.25/app/icon.png",
+      "shortDescription": "Edición independiente: menor trabajo de observación y geometría en reproducción. Conserva Epic+LG 0.0.22.",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice.refine_0.0.25.manifest.json"
     }
   ]
 }

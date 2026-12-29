@@ -15,7 +15,8 @@ RELEASES = "https://github.com/" + OWNER_REPO + "/releases/download/"
 BROWSER = "com.local.khronlive.lab"
 LAUNCHER = "com.local.epicplus.tv.lab"
 EPIC_LG = "com.local.epicplus.tv.lite.compatservice"
-ACTIVE = {BROWSER, LAUNCHER, EPIC_LG}
+EPIC_LG_REFINE = EPIC_LG + ".refine"
+ACTIVE = {BROWSER, LAUNCHER, EPIC_LG, EPIC_LG_REFINE}
 RETIRED = {"com.local.khronlive", "com.local.epicplus.tv", "com.local.epicplus.tv.lite"}
 
 
@@ -87,7 +88,7 @@ def verify_ipk(file, manifest, icon, kind):
             elif app == LAUNCHER:
                 require(b"browser='com.local.khronlive.lab'" in archive.extractfile(prefix + "app.js").read(),
                         f"{app}: launcher targets wrong browser")
-            elif app == EPIC_LG:
+            elif app in (EPIC_LG, EPIC_LG_REFINE):
                 service = app + ".bridge"
                 require(pkg["services"] == [service], f"{app}: package service mismatch")
                 sp = "usr/palm/services/" + service + "/"
@@ -98,13 +99,14 @@ def verify_ipk(file, manifest, icon, kind):
 
 def validate_active(root, manifests, download=urllib.request.urlopen):
     for app, kind, folder in [(BROWSER, "native", "EpicLive-LAB"), (LAUNCHER, "web", "EpicPlus-TV-LAB"),
-                              (EPIC_LG, "web", "EpicPlus-TV-Lite-Compat-LAB")]:
+                              (EPIC_LG, "web", "EpicPlus-TV-Lite-Compat-LAB"),
+                              (EPIC_LG_REFINE, "web", "EpicPlus-TV-Lite-Compat-LAB")]:
         m = manifests[app]
         version = m["version"]
         require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) is not None, f"{app}: invalid version")
         require(m["type"] == kind and m["rootRequired"] is False, f"{app}: incorrect type or root requirement")
-        if app == EPIC_LG:
-            require(m["title"] == "Epic+LG", f"{app}: incorrect title")
+        if app in (EPIC_LG, EPIC_LG_REFINE):
+            require(m["title"] == ("Epic+LG" if app == EPIC_LG else "Epic+LG " + version), f"{app}: incorrect title")
             require(m["iconUri"] == RAW + folder + "/" + version + "/app/icon.png", f"{app}: incorrect icon URL")
             require(m["ipkUrl"] in (RAW + "Epic%2BLG_" + version + "_all.ipk", RAW + "Epic+LG_" + version + "_all.ipk"),
                     f"{app}: incorrect package URL")

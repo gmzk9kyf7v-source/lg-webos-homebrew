@@ -1,0 +1,500 @@
+}(window), function(e, t) {
+    "use strict";
+    if (e.top === e && "https://epictvparaiphone.top" === location.origin && !e.__epicTV004) {
+        var n = {
+            styles: 0,
+            ratios: 0,
+            selectorFallback: 0,
+            wheel: 0,
+            drag: 0,
+            ok: 0,
+            arrows: 0,
+            nativeClicks: 0,
+            mediaErrors: 0,
+            mediaEvents: 0,
+            autoplayDenied: 0,
+            autoplayRetry: 0,
+            imagesOK: 0,
+            imagesError: 0,
+            jsErrors: 0,
+            netErrors: 0,
+            http: {},
+            layoutRuns: 0,
+            fullRatios: 0,
+            ratioReads: 0,
+            relationRuns: 0,
+            rawKeys: 0, arrowQueued:0, arrowRepeated:0, arrowExpired:0, arrowCancelled:0, arrowOverflow:0, orderedConfirm:0, wheelOverflow:0, freezes:0, resumes:0,
+            rawWheels: 0,
+            rawOK: 0,
+            rawRelease: 0,
+            nativeWheel: 0,
+            nativeKeys: 0,
+            modeSwitches: 0,
+            deferred: 0,
+            pruned: 0
+        }, a = [], i = !1, r = !1, o = 600;
+        n.backgroundMedia=n.backgroundCatalogue=n.budgetYields=n.releasedSlots=n.hlsList=n.hlsSegment=n.hlsOther=0;
+        var ratioCache = new WeakMap(), ratioJob = null, ratioTimer = 0, ratioOverflow = false, ratioScrollTimer = 0, inputWorkAt=-1000,lastArrowAt=-1000;
+        var sectionSelector = "#vista-inicio,#vista-vivo,#vista-canales,#vista-pelis,#vista-buscar,#vista-perfil";
+        n.ratioSlices = n.ratioHidden = n.ratioEvicted = n.ratioScroll = n.focusSamples = 0;
+        n.focusReads = n.focusLocal = n.wheelMerged = n.wheelBatches = n.geometrySuspends = n.geometryResumes = n.mutationBatches = n.mutationRecords = n.focusHidden = n.httpKinds = n.relationQueries = n.ratioTreeQueries = n.mediaMerged = n.noopResize = 0;
+        var l = Je("aspect-ratio", "2 / 1"), c = Je("inset", "0px"), s = Je("height", "100dvh"), d = Ye(":is(html, body)"), u = Ye("html:has(body)"), p = Je("content-visibility", "auto");
+        if (!d) try {
+            var f = Document.prototype.querySelectorAll;
+            Object.defineProperty(Document.prototype, "querySelectorAll", {
+                configurable: !0,
+                writable: !0,
+                value: function(e) {
+                    return ":is(#vista-vivo, #vista-inicio) .tarjeta" === e ? (Be("selectorFallback"), 
+                    f.call(this, "#vista-vivo .tarjeta, #vista-inicio .tarjeta")) : f.apply(this, arguments);
+                }
+            });
+        } catch (e) {
+            Xe("selector no adaptable");
+        }
+        var m = [ [ "> .poster:not([hidden])", ".pantalla" ], [ "button", ".tapa" ], [ ".datos.fuera", ".pantalla" ], [ ".reintentar", ".tapa" ], [ "#caja:not([hidden])", "html" ], [ "> .hoja.paises", ".velo" ], [ "> .hoja.filtro", ".velo" ], [ "> .hoja.selector-pais", ".velo" ], [ "#tira-envivo:not([hidden])", "html" ], [ ".bi", ".hueco" ], [ ".equipos", ".datos" ], [ "+ .equipos", ".fila-partido" ], [ ".son", ".canal-fila" ] ], v = {}, h = ".canal-logo,.tt-img,.pantalla,.pn-hero,.pn-tarjeta,.pn-cover,.rep-cap .foto,.pn-cap .foto,.peli img,.peli-ficha .fondo,.rueda .hueco,.arcade-hoja", g = m.map(function(e) {
+            return e[1];
+        }).filter(function(e, t, n) {
+            return "html" !== e && n.indexOf(e) === t;
+        }).join(","), y = m.map(function(e) {
+            return e[0].replace(/^[>+] /, "").replace(/:not\(\[hidden\]\)/g, "");
+        }).filter(function(e) {
+            return "button" !== e;
+        }).join(","), b = g + "," + y, w = new Set(((h + "," + b).match(/\.[a-zA-Z0-9_-]+/g) || []).map(function(e) {
+            return e.slice(1);
+        })), x = new WeakMap, E = new Map, S = new Set, C = null, T = !1, M = !0, k = !0, D = !0, j = null, L = 0, O = !1, P = 0, A = '/* Own TV-only styling. No media elements or media configuration are modified. */\n@media (min-width:1000px){\nhtml.tele #barra-tele{box-sizing:border-box!important;width:var(--epic-tv-bar,66.6667vw)!important;max-width:calc(100vw - 64px)!important;padding:calc(12px * var(--epic-tv-scale,1)) calc(18px * var(--epic-tv-scale,1))!important;background:rgba(20,25,36,.94)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}\nhtml.tele #barra-tele .bt{font-size:calc(22px * var(--epic-tv-text-scale,1))!important;line-height:1.2!important;min-width:0!important;padding:4px 0!important;gap:4px!important}\nhtml.tele #barra-tele .bt svg{width:calc(46px * var(--epic-tv-scale,1))!important;height:calc(46px * var(--epic-tv-scale,1))!important}\nhtml.tele:not(.grande):not(.con-juego) body{padding-bottom:calc(154px * var(--epic-tv-scale,1) + var(--abajo,0px))!important}\nhtml.tele #vista-inicio > .rueda:not(.abierta),html.tele #pn-cuerpo > .rueda:not(.abierta),html.tele #vista-canales > .rueda:not(.abierta),html.tele #vista-buscar > .rueda:not(.abierta),html.tele #vista-inicio > a.hueco,html.tele #pn-cuerpo > a.hueco,html.tele #vista-canales > a.hueco,html.tele #vista-buscar > a.hueco{display:none!important}\nhtml.tele #tira-envivo > .rueda:not(.abierta),html.tele #tira-envivo > a.hueco,html.tele #vista-vivo > .rueda:not(.abierta),html.tele #vista-vivo > a.hueco{display:none!important}\nhtml.tele .pn-carril:not(.pn-sinfin){padding-top:6px;padding-bottom:6px}\nhtml.tele .pn-carril:not(.pn-sinfin) > .pn-carta,html.tele .pn-carril:not(.pn-sinfin) > .pn-top{width:calc(220px * var(--epic-tv-scale,1))!important;flex:0 0 calc(220px * var(--epic-tv-scale,1))!important;padding:0!important;margin-right:12px!important}\nhtml.tele .pn-carril:not(.pn-sinfin) > .pn-carta .pn-cover,html.tele .pn-carril:not(.pn-sinfin) > .pn-top .pn-cover{width:calc(220px * var(--epic-tv-scale,1))!important;height:calc(330px * var(--epic-tv-scale,1))!important;box-sizing:border-box!important}\nhtml.tele .pn-carril:not(.pn-sinfin) .pn-n,html.tele .pn-rejilla .pn-n,html.tele .peli .n{font-size:calc(18px * var(--epic-tv-text-scale,1))!important;line-height:1.25!important}\nhtml.tele .pn-carril:not(.pn-sinfin) .pn-a,html.tele .pn-rejilla .pn-a,html.tele .peli .a{font-size:calc(15px * var(--epic-tv-text-scale,1))!important}\nhtml.tele .pn-carril:not(.pn-sinfin) > .pn-top{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important}\nhtml.tele .pn-carril:not(.pn-sinfin) > .pn-top .pn-num{width:100%!important;height:calc(70px * var(--epic-tv-scale,1))!important;font-size:calc(72px * var(--epic-tv-scale,1))!important;line-height:.9!important;margin:0 0 6px!important;padding-left:4px!important;align-items:end!important}\nhtml.tele .pn-carril:not(.pn-sinfin) > .pn-top .pn-num .a{-webkit-text-stroke-width:2.5px!important}\nhtml.tele .pn-carril:not(.pn-sinfin) > .pn-top .pn-n{width:100%!important}\nhtml.tele .pn-carril:not(.pn-sinfin) .pn-rayita{width:calc(100% - 24px)!important}\nhtml.tele .pn-rejilla,html.tele .peli-rejilla{grid-template-columns:repeat(auto-fill,minmax(calc(220px * var(--epic-tv-scale,1)),1fr))!important;gap:16px!important;padding-top:6px}\nhtml.tele .pn-rejilla .pn-carta,html.tele .peli-rejilla .peli{width:100%!important;min-width:0!important}\nhtml.tele .pn-rejilla .pn-cover,html.tele .peli-rejilla .peli img{width:100%!important;height:var(--epic-tv-h,auto)!important;aspect-ratio:2/3;--epic-tv-ratio:0.6666667}\nhtml.tele .peli-carril .peli{width:calc(220px * var(--epic-tv-scale,1))!important;margin-right:12px!important}\nhtml.tele .peli-carril .peli img{width:100%!important;height:calc(330px * var(--epic-tv-scale,1))!important;object-fit:cover}\nhtml.tele .pn-cap .foto{width:calc(250px * var(--epic-tv-scale,1))!important}\nhtml.tele #vista-inicio .fila-inicio .canal-ficha,html.tele #vista-canales .fila-inicio .canal-ficha,html.tele #vista-buscar .fila-inicio .canal-ficha{width:calc(300px * var(--epic-tv-scale,1))!important;flex:0 0 calc(300px * var(--epic-tv-scale,1))!important;margin-right:12px!important}\nhtml.tele #vista-inicio .rejilla-canales{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important}\nhtml.tele #vista-canales .rejilla-canales,html.tele #vista-buscar .rejilla-canales{grid-template-columns:repeat(auto-fill,minmax(calc(420px * var(--epic-tv-scale,1)),1fr))!important;gap:18px!important}\nhtml.tele #heroe-botones .hb,html.tele .hc-botones .hb{height:calc(52px * var(--epic-tv-scale,1))!important;font-size:calc(19px * var(--epic-tv-text-scale,1))!important;padding:0 calc(27px * var(--epic-tv-scale,1))!important}\nhtml.tele .pn-cbotones button{height:calc(45px * var(--epic-tv-scale,1))!important;font-size:calc(17px * var(--epic-tv-text-scale,1))!important;padding:0 calc(20px * var(--epic-tv-scale,1))!important}\nhtml.tele .pn-acciones .boton{min-height:calc(46px * var(--epic-tv-scale,1))!important;font-size:calc(17px * var(--epic-tv-text-scale,1))!important}\nhtml.tele #heroe-botones .hb svg,html.tele .hc-botones .hb svg,html.tele .pn-cbotones button svg{width:calc(23px * var(--epic-tv-scale,1))!important;height:calc(23px * var(--epic-tv-scale,1))!important}\nhtml.tele #bienvenida > *{animation-duration:0.01ms!important;animation-delay:0ms!important}\nhtml.tele #vista-canales .canal-logo,html.tele #vista-buscar .canal-logo,html.tele #vista-inicio .canal-logo{aspect-ratio:2/1;--epic-tv-ratio:2;height:var(--epic-tv-h,auto)!important}\nhtml.tele #vista-canales .canal-nombre,html.tele #vista-inicio .canal-nombre,html.tele #vista-buscar .canal-nombre{font-size:calc(19px * var(--epic-tv-text-scale,1))!important;line-height:1.25!important}\nhtml.tele #vista-vivo .tarjeta.tt,html.tele #vista-inicio .tarjeta.tt,html.tele #vista-buscar .tarjeta.tt,html.tele #tira-envivo .tarjeta.tt{width:calc(340px * var(--epic-tv-scale,1))!important;flex:0 0 calc(340px * var(--epic-tv-scale,1))!important}\nhtml.tele #vista-vivo .tt-img,html.tele #vista-inicio .tt-img,html.tele #vista-buscar .tt-img,html.tele #tira-envivo .tt-img{width:100%!important;height:calc(176px * var(--epic-tv-scale,1))!important}\nhtml.tele #vista-vivo .tt-nombre,html.tele #vista-inicio .tt-nombre,html.tele #vista-buscar .tt-nombre,html.tele #tira-envivo .tt-nombre{font-size:calc(19px * var(--epic-tv-text-scale,1))!important;line-height:1.25!important}\nhtml.tele #vista-vivo .tt-estado,html.tele #vista-inicio .tt-estado,html.tele #vista-buscar .tt-estado,html.tele #tira-envivo .tt-estado,html.tele #vista-vivo .tt-realce,html.tele #vista-inicio .tt-realce,html.tele #vista-buscar .tt-realce{font-size:calc(15px * var(--epic-tv-text-scale,1))!important}\nhtml.tele #vista-vivo .tarjeta:not(.tt) .partido,html.tele #vista-buscar .tarjeta:not(.tt) .partido{font-size:calc(20px * var(--epic-tv-text-scale,1))!important}\nhtml.tele #vista-vivo .tarjeta:not(.tt),html.tele #vista-buscar .tarjeta:not(.tt){padding:calc(13px * var(--epic-tv-scale,1)) calc(16px * var(--epic-tv-scale,1))!important}\nhtml.tele #vista-perfil .perfil-fila{font-size:calc(19px * var(--epic-tv-text-scale,1))!important;min-height:calc(62px * var(--epic-tv-scale,1))!important}\nhtml.tele #vista-perfil .titulo-fila{font-size:calc(20px * var(--epic-tv-text-scale,1))!important}\nhtml.tele #vista-perfil .sub-fila,html.tele #vista-perfil .perfil-seccion{font-size:calc(16px * var(--epic-tv-text-scale,1))!important}\nhtml.tele #vista-perfil .dibujo-fila{width:calc(28px * var(--epic-tv-scale,1))!important;height:calc(28px * var(--epic-tv-scale,1))!important}\nhtml.tele #consulta{font-size:calc(21px * var(--epic-tv-text-scale,1))!important}\nhtml.tele .carril-tele,html.tele .peli-carril,html.tele .rejilla-canales{padding-top:6px;padding-bottom:6px}\nhtml.tele[data-epic-virtual="yes"] .pn-sinfin{zoom:var(--epic-tv-virtual-zoom,1);box-sizing:border-box!important;width:100%!important;gap:0!important;padding:6px 18px!important;scroll-padding:0 18px!important;min-height:236px!important}\nhtml.tele[data-epic-virtual="yes"] .pn-sinfin > .pn-carta{width:120px!important;flex:0 0 120px!important;padding:0!important;margin:0 10px 0 0!important}\nhtml.tele[data-epic-virtual="yes"] .pn-sinfin > .pn-carta .pn-cover{width:120px!important;height:180px!important}\nhtml.tele[data-epic-virtual="yes"] .pn-sinfin > .pn-carta .pn-n{font-size:13px!important}\nhtml.tele[data-epic-virtual="yes"] .pn-sinfin > .pn-carta .pn-a{font-size:11px!important}\nhtml.tele[data-epic-virtual="yes"] .pn-sinfin > .pn-hueco{margin:0 10px 0 0!important}\nhtml.tele [data-epic-focus]{outline:3px solid #d6ff4c!important;outline-offset:2px!important}\nhtml.tele [data-epic-focus].pn-carta,html.tele [data-epic-focus].pn-top,html.tele [data-epic-focus].canal-ficha,html.tele [data-epic-focus].tarjeta.tt{outline-offset:1px!important}\nhtml.tele [data-epic-focus].pn-carta .pn-cover,html.tele [data-epic-focus].pn-top .pn-cover,html.tele [data-epic-focus].canal-ficha .canal-logo,html.tele [data-epic-focus].tarjeta.tt .tt-img{outline:2px solid #d6ff4c!important;outline-offset:-2px!important}\n}\n';
+        A += "\n@media (min-width:1000px){\nhtml.tele.tvc .cc-mas,html.tele.tvc .cc-mas.abierto{max-height:none!important;transition:none!important}\nhtml.tele.tvc .cc-mas .otros-flecha{visibility:hidden!important}\nhtml.tele.tvc .cc .cc-mas-tarjeta{width:calc(200px * var(--epic-tv-scale,1))!important}\nhtml.tele.tvc .cc-mas-tarjeta .canal-cuadro{width:100%!important;height:calc(100px * var(--epic-tv-scale,1))!important}\nhtml.tele.tvc .cc-mas-tarjeta .canal-cuadro img{max-width:90%!important;max-height:90%!important;object-fit:contain!important}\nhtml.tele.tvc .cc-mas-tarjeta > span{font-size:calc(15px * var(--epic-tv-text-scale,1))!important}\nhtml.tele.tvc .cc .cc-mas-titulo{font-size:calc(18px * var(--epic-tv-scale,1))!important}\nhtml.tele .rep{--epic-rep-s:var(--epic-tv-text-scale,1)}\nhtml.tele .rep .rep-titulo{font-size:calc(28px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-datos{font-size:calc(21px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-arriba{gap:calc(18px * var(--epic-rep-s))!important;min-height:calc(64px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-atras{height:calc(54px * var(--epic-rep-s))!important;width:calc(54px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-atras svg{width:calc(30px * var(--epic-rep-s))!important;height:calc(30px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-fila{height:calc(64px * var(--epic-rep-s))!important;bottom:calc(12px * var(--epic-rep-s))!important;gap:calc(14px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-accion{font-size:calc(21px * var(--epic-rep-s))!important;height:calc(56px * var(--epic-rep-s))!important;padding:0 calc(16px * var(--epic-rep-s))!important;gap:calc(10px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-accion svg{width:calc(30px * var(--epic-rep-s))!important;height:calc(30px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-barra,html.tele .rep .rep-queda{bottom:calc(82px * var(--epic-rep-s))!important;height:calc(48px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-queda{font-size:calc(20px * var(--epic-rep-s))!important;line-height:calc(48px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-barra{right:calc(var(--lado) + 100px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-pausa{width:calc(62px * var(--epic-rep-s))!important;height:calc(62px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-pausa svg{width:calc(34px * var(--epic-rep-s))!important;height:calc(34px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-salto,html.tele .rep .rep-salto svg{width:calc(84px * var(--epic-rep-s))!important;height:calc(84px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-salto span{font-size:calc(16px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-temporada{font-size:calc(21px * var(--epic-rep-s))!important;height:calc(52px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-op{font-size:calc(21px * var(--epic-rep-s))!important;min-height:calc(52px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-cap .nom{font-size:calc(21px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-cap .det{font-size:calc(18px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-sig .rep-b{font-size:calc(21px * var(--epic-rep-s))!important;height:calc(56px * var(--epic-rep-s))!important}\nhtml.tele .rep.ver .rep-sig{bottom:calc(140px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-x{width:calc(56px * var(--epic-rep-s))!important;height:calc(56px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-x svg{width:calc(32px * var(--epic-rep-s))!important;height:calc(32px * var(--epic-rep-s))!important}\nhtml.tele .rep button:focus-visible,html.tele.tvc .cc button:focus-visible{outline:3px solid #d6ff4c!important;outline-offset:3px!important}\nhtml.tele .rep button[data-epic-focus],html.tele.tvc .cc button[data-epic-focus]{outline:3px solid #d6ff4c!important;outline-offset:3px!important}\n}\n";
+        A += "\n@media (min-width:1000px){\nhtml.tele[data-epic-cover-fit=\"contain\"] .pn-cover > img,html.tele[data-epic-cover-fit=\"contain\"] .peli img,html.tele[data-epic-cover-fit=\"contain\"] .rep-cap .foto img{object-fit:contain!important}\nhtml.tele[data-epic-cover-fit=\"cover\"] .pn-cover > img,html.tele[data-epic-cover-fit=\"cover\"] .peli img,html.tele[data-epic-cover-fit=\"cover\"] .rep-cap .foto img{object-fit:cover!important}\nhtml.tele #barra-tele .bt svg{width:calc(46px * var(--epic-tv-text-scale,1))!important;height:calc(46px * var(--epic-tv-text-scale,1))!important}\nhtml.tele .rep .rep-col h3{font-size:calc(26px * var(--epic-rep-s))!important}\nhtml.tele .rep .rep-col h4{font-size:calc(20px * var(--epic-rep-s))!important}\n}\n";
+        A += "\n@media (min-width:1000px){html.tele .rep .rep-fila{left:4vw!important;right:4vw!important;flex-wrap:nowrap;justify-content:center!important;gap:1vw!important}html.tele .rep .rep-accion{min-width:0;max-width:29vw;white-space:normal;line-height:1.18!important;text-align:center}html.tele .rep .rep-accion span{overflow-wrap:break-word}html.tele .rep .rep-accion svg{flex:none}}";
+        p && u && l && (A += "\n@media (min-width:1000px){html.tele .pn-carril:not(.pn-sinfin) > .pn-carta:not(:focus-within) .pn-cover:has(> img):not(:has(video,audio,iframe,canvas,object,embed,button,input,[contenteditable])),html.tele .pn-carril:not(.pn-sinfin) > .pn-top:not(:focus-within) .pn-cover:has(> img):not(:has(video,audio,iframe,canvas,object,embed,button,input,[contenteditable])){content-visibility:auto}}");
+        var z = 0, V = 0, N = "", R = 0, _ = Je("zoom", "1.5"), F = "auto";
+        at();
+        var W = [ "auto", "compact", "balanced", "large" ], H = "__epic_own_r23_ui_profile_v008", I = "auto", visualText=100, visualFit="contain", visualKey="__epic_own_r23_visual_v015", q = W.indexOf(e.__epicTVProfile008) > 0, K = q ? e.__epicTVProfile008 : "balanced";
+        try {
+            var B = localStorage.getItem(H);
+            W.indexOf(B) >= 0 && (I = B);
+            var prefs=JSON.parse(localStorage.getItem(visualKey)||"null");
+            if(prefs&&[85,90,95,100,105,110,115,120,125].indexOf(prefs.text)>=0)visualText=prefs.text;
+            if(prefs&&["contain","cover","original"].indexOf(prefs.fit)>=0)visualFit=prefs.fit;
+        } catch (e) {}
+        "loading" === t.readyState ? t.addEventListener("DOMContentLoaded", lt, {once:true}) : lt();
+        var X = e.devicePixelRatio;
+        e.addEventListener("resize", function() {
+            clearTimeout(R);if(i||r||t.hidden)return;R = setTimeout(function() {
+                if (!i && !r&&!t.hidden) {
+                    var changed = ot(), n = e.devicePixelRatio;
+                    if(changed&&cssPlayer)dt();
+                    changed || n !== X || !C ? (D = k = !0, vt()) : Be("noopResize"), X = n;
+                }
+            }, 50);
+        });
+        var J = "inicio", Y = !1, Q = null, cssPlayer = false, scopeWatcher=null, watchedRoot=null, watchedChain=[], lastFullKind="",transitionCheck=false, U = !1, $ = null, G = new Set((b.match(/\.[a-zA-Z0-9_-]+/g) || []).map(function(e) {
+            return e.slice(1);
+        }));
+        l && d && u && s && c || (l || "function" != typeof ResizeObserver || (C = new ResizeObserver(function(e) {
+            if (!(!O || i || r || t.hidden || D)) {
+                for (var n = 0; n < e.length; n++) {
+                    var a = e[n].target, l = E.get(a);
+                    l && ut(a) ? (U = !0, Be("deferred")) : l && !S.has(a) && S.size < o && a.offsetWidth !== l.w && S.add(a);
+                }
+                S.size && vt();
+            }
+        })), "function" == typeof MutationObserver && (j = new MutationObserver(function(e) {
+            if (O && !i && !r && !t.hidden) {
+                Be("mutationBatches"), n.mutationRecords = Math.min(1e6, n.mutationRecords + e.length);
+                var a = !1, o = 0, scopeDirty=false;
+                pruneRemembered();
+                he && !he.isConnected && (he = null, Mt(null)), Ke && !Ke.isConnected && (qt(Ke, "retirado"), 
+                Qt()), (Q && !Q.isConnected || $ && !$.isConnected) && ($ && !$.isConnected && qt($, "retirado"), 
+                dt());
+                if(e.length>=1000){M=k=D=true;dt();vt();return;}
+                var attrSeen=new WeakMap;
+                for(var ix=0;ix<e.length&&!scopeDirty;ix++){var rec=e[ix],node=rec.target;scopeDirty=rec.type==="attributes"&&(node===t.documentElement&&rec.attributeName==="class"||Q&&(Q===node&&(rec.attributeName==="hidden"||rec.attributeName==="class")||rec.attributeName==="hidden"&&node.contains(Q)));}
+                if(scopeDirty)dt();
+                for (var c = 0; c < e.length; c++) {
+                    var s = e[c], d = s.target;
+                    var mask=0,prior=0;
+                    if(s.type==="attributes"){mask=s.attributeName==="class"?1:s.attributeName==="hidden"?2:4;prior=attrSeen.get(d)||0;if(prior&mask)continue;}
+                    if(Ue(d.nodeType===1?d:d.parentElement,"[data-epic-compat-report]"))continue;
+                    if ("characterData" !== s.type || Qe(d.parentElement, "style")) if (Qe(d, "style") || "characterData" === s.type && Qe(d.parentElement, "style")) {
+                        var u = Qe(d, "style") ? d : d.parentElement;
+                        x.get(u) !== u.textContent && (M = !0, a = !0);
+                    } else if ("characterData" !== s.type) if ("attributes" === s.type) {
+                        attrSeen.set(d,prior|mask);
+                        if (s.oldValue === d.getAttribute(s.attributeName)) continue;
+                        if ("hidden" === s.attributeName && Qe(d, sectionSelector) ||
+                            "class" === s.attributeName && Qe(d, sectionSelector)) {
+                            if(cssPlayer&&Q&&ut(d)){U=true;Be("deferred");continue;}
+                            D = !0; a = !0; continue;
+                        }
+                        if (deferCatalogue(d)){U=true;Be("backgroundCatalogue");continue;}
+                        if (Q && ut(d) && !d.contains(Q) && d!==t.documentElement && d!==t.body && !Qe(d,"style")) {
+                            if(ht(d,h)||E.has(d)||ratioCache.has(d)||bt(s)){U=true;Be("deferred");}
+                            continue;
+                        }
+                        if (d === t.documentElement || d === t.body || "id" === s.attributeName && ([ "caja", "tira-envivo" ].indexOf(s.oldValue) >= 0 || Qe(d, "#caja,#tira-envivo"))) {
+                            k = D = !0, a = !0;
+                            continue;
+                        }
+                        if (bt(s) || "hidden" === s.attributeName && (ht(d, b) || Ue(d, g) || Qe(d, "#caja,#tira-envivo")) || "id" === s.attributeName && ht(d, b)) {
+                            k = D = !0, a = !0;
+                            continue;
+                        }
+                        if (!l) if (Q && ut(d)) (ht(d, h) || (E.has(d) || ratioCache.has(d)) || "class" === s.attributeName && s.oldValue && s.oldValue.split(/\s+/).some(function(e) {
+                            return w.has(e);
+                        })) && (U = !0, Be("deferred")); else if (D) a = !0; else {
+                            var p = gt(d);
+                            (Qe(d, h) || p.length || (E.has(d) || ratioCache.has(d)) || "class" === s.attributeName && s.oldValue && s.oldValue.split(/\s+/).some(function(e) {
+                                return w.has(e);
+                            })) && yt(d, !0, p) && (a = !0);
+                        }
+                        !l && wt(d) && (a = !0);
+                    } else {
+                        var f = [ s.addedNodes, s.removedNodes ], m = void 0, v = !1;
+                        if(deferCatalogue(d)&&s.addedNodes.length+s.removedNodes.length<=1500){
+                            var backgroundStyle=false;
+                            for(var side=0;side<2&&!backgroundStyle;side++)for(var idx=0;idx<f[side].length;idx++)if(ht(f[side][idx],'style,.velo,dialog,[aria-modal="true"],#peli-pantalla,#caja')){backgroundStyle=true;break;}
+                            if(!backgroundStyle){U=true;Be("backgroundCatalogue");continue;}
+                        }
+                        if ((o += s.addedNodes.length + s.removedNodes.length) > 1500) {
+                            M = k = D = !0, a = !0;
+                            break;
+                        }
+                        for (var y = 0; y < 2; y++) for (var S = 0; S < f[y].length; S++) {
+                            var C = f[y][S];
+                            1 === C.nodeType && (ht(C, "style") && (M = !0, a = !0), void 0 === m && (m = !!Ue(d, g), 
+                            v = !!Ue(d, ".tapa")), m || ht(C, b) || v && ht(C, "button") ? (k = D = !0, a = !0) : Q && ut(d) && ut(C) ? !l && (ht(C, h) || (E.has(C) || ratioCache.has(C)) || 1 === y && C.childElementCount) && pt(C, 1 === y) : yt(C, 1 === y) && (a = !0));
+                        }
+                    }
+                }
+                a && vt();
+            }
+        })), Et(), !l && t.addEventListener("scroll", onRatioScroll, {capture:true, passive:true}), t.addEventListener("DOMContentLoaded", function() {
+            M = k = D = !0, clearTimeout(L), mt();
+        }), t.addEventListener("visibilitychange", function() {
+            t.hidden ? xt() : (Et(), M = D = k = !0, vt());
+        }), vt()), t.addEventListener("DOMContentLoaded", function() {
+            Y = !0, dt();
+        }), "loading" !== t.readyState && (Y = !0, dt()), [ "fullscreenchange", "webkitfullscreenchange" ].forEach(function(e) {
+            t.addEventListener(e, function() {
+                dt();
+            });
+        }), [ "loadstart", "playing", "pause", "ended", "emptied", "loadedmetadata" ].forEach(function(e) {
+            t.addEventListener(e, function(e) {
+                if(!t.hidden && e.target && "VIDEO" === e.target.tagName){
+                    if(deferCatalogue(e.target)){Be("backgroundMedia");return;}
+                    dt(e.target);
+                    if(e.type==="playing"&&transitionCheck&&Q&&Q.contains(e.target)&&!e.target.paused&&!e.target.ended){
+                        transitionCheck=false;startIncident(e.target,"transición");
+                    }
+                }
+            }, !0);
+        });
+        var Z = 'input,textarea,select,form,[contenteditable="true"],[role="textbox"],[role="slider"],iframe', ee = 'button:not([disabled]),a[href],[role="button"],[tabindex]:not([tabindex="-1"]),.canal-ficha,.tarjeta,.peli,[onclick]', te = '.velo.centro.bloqueo,[data-epic-compat-report],dialog[open],[aria-modal="true"]:not(.pn-ficha)', ne = null, ae = null, ie = 0, re = null, oe = 0, le = 0, ce = null, se = 0, pendingConfirm=null, wheelJobs = [], frozen = false, fe = 0, arrowQueue = [], heldArrows = new Map(), gridIndices = new WeakMap(), focusRevision = 0, ownArrow = false, lastOwnFocus = null, orderedOK = null, orderedOKTimer=0, me = 0, ve = "", he = null, ge = null, ye = !1, be = "function" == typeof PointerEvent;
+        if (e.addEventListener("wheel", Pt, {
+            capture: !0,
+            passive: !0
+        }), e.addEventListener("mousewheel", Pt, {
+            capture: !0,
+            passive: !0
+        }), e.addEventListener(be ? "pointerdown" : "mousedown", function(e) {
+            kt(e), e.isTrusted && cancelArrows(), he = null, ye = !1, Mt(null), !e.isTrusted || e.defaultPrevented || 0 !== e.button || e.pointerType && "mouse" !== e.pointerType || Dt(e.target) || Ue(e.target, ee) || Ue(e.target, ".rueda,.pn-car,.pantalla,.rep-barra") || !jt(e.target, 0, 1) && !jt(e.target, 0, -1) || (ae = {
+                node: e.target,
+                x: e.clientX,
+                y: e.clientY,
+                last: e.clientY,
+                moved: !1
+            });
+        }, !0), e.addEventListener(be ? "pointermove" : "mousemove", function(e) {
+            if (kt(e), ae && e.isTrusted && !e.defaultPrevented) if (0 !== e.buttons) {
+                var t = e.clientX - ae.x, n = e.clientY - ae.y;
+                !ae.moved && (Math.abs(n) < 14 || Math.abs(t) > Math.abs(n)) || Ot(ae.node, 0, ae.last - e.clientY) && (ae.moved = !0, 
+                ae.last = e.clientY, e.cancelable && e.preventDefault(), Be("drag"));
+            } else ae = null;
+        }, {
+            capture: !0,
+            passive: !1
+        }), e.addEventListener(be ? "pointerup" : "mouseup", function() {
+            ae && ae.moved && (ie = Date.now(), re = ae.node, clearTimeout(oe), oe = setTimeout(function() {
+                ie = 0, re = null;
+            }, 250)), ae = null;
+        }, !0), be && e.addEventListener("pointercancel", function() {
+            ae = null;
+        }, !0), e.addEventListener("blur", _t), t.addEventListener("visibilitychange", function() {
+            if(t.hidden){clearTimeout(R);_t();watchPlayerScope(null);pruneRemembered();}else if(!i&&!r){if(ot()){D=k=true;vt();}dt();}
+        }), t.addEventListener("focusin", function(e) {
+            if (!ownArrow) focusRevision++;
+            if (ye) {
+                var t = At(e.target);
+                Mt(t), t && (he = t);
+            }
+        }), e.addEventListener("click", function(e) {
+            if(e.isTrusted && orderedOK && orderedOK.stale && orderedOK.stale !== orderedOK.node &&
+                (e.target===orderedOK.stale || orderedOK.stale.contains(e.target))){
+                e.preventDefault();e.stopImmediatePropagation();return;
+            }
+            le = (le + 1) % 1e6, e.isTrusted && (Be("nativeClicks"), ie && Date.now() - ie < 220 && re && (re === e.target || re.contains(e.target)) && (ie = 0, 
+            re = null, e.cancelable && e.preventDefault(), e.stopImmediatePropagation()));
+        }, !0), e.addEventListener("keydown", function(e) {
+            if (e.isTrusted) {
+                var n = Rt(e);
+                if(n===13||n>=37&&n<=40){if(orderedOK&&orderedOK.release)finishOrderedOK();if(pendingConfirm)finishPendingOK();}
+                if (!(13 !== n && (n < 37 || n > 40) || (Be("rawKeys"), 13 === n && Be("rawOK"), 
+                i || r || t.hidden || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || Ct(e.target) || Ct(t.activeElement)))) {
+                    var a = Vt(), pc=playerControls(); if(a&&pc&&!a.contains(pc))pc=null; var o = pc || a && (Qe(a, ".pn-ficha") ? a : a.querySelector(".pn-ficha"));
+                    if(!a&&cssPlayer&&Q&&!pc){if(t.activeElement!==t.body&&t.activeElement!==t.documentElement&&!Q.contains(t.activeElement)){e.preventDefault();e.stopImmediatePropagation();}return;}
+                    if (!a || o) {
+                        var l = !ne || Date.now() - ne.t > 3e4 ? null : t.elementFromPoint(ne.x, ne.y), c = t.activeElement;
+                        if (o && l && !o.contains(l) && (l = null), o && !o.contains(c) && 13 === n) return e.preventDefault(), 
+                        void e.stopImmediatePropagation();
+                        var s = At(l), d = o && !o.contains(c) ? null : At(c);
+                        if ((!l || !St(l) || he) && (!Qe(c, "video[controls],audio[controls]") || s || he)) {
+                            if (13 === n) {
+                                if (orderedOK || e.repeat || ce) return;
+                                if (arrowQueue.length && !a && d && Qe(d, "button,.pn-carta,.canal-ficha,.tarjeta,.peli,#barra-tele .bt") && (he === c || arrowQueue[0].focus === c)) {
+                                    // Previous keydown events have finished dispatching. Reconcile their native
+                                    // results before confirming, but leave the current trusted OK to the site.
+                                    var scope=arrowScope(), serial=le, stale=At(e.target);
+                                    clearTimeout(fe);fe=0;while(arrowQueue.length)runArrow(true);
+                                    var target=At(t.activeElement);
+                                    if(scope!==arrowScope()||serial!==le||Vt()||Ct(t.activeElement)||!target)return;
+                                    orderedOK={scope:scope,serial:le,revision:focusRevision,start:Date.now(),node:target,
+                                        stale:stale,down:e,release:null};
+                                    clearTimeout(orderedOKTimer);orderedOKTimer=setTimeout(function(){orderedOK=null;},550);
+                                    return;
+                                }
+                                var u = he === c && d ? d : s || d;
+                                if (!u || o && !o.contains(u)) return;
+                                return ce = {
+                                    node: u,
+                                    focus: c,
+                                    serial: le,
+                                    down: e,
+                                    t: Date.now(), limit:performance.now()-lastArrowAt<180?500:1700
+                                }, clearTimeout(se), void (se = setTimeout(function() {
+                                    ce = null;
+                                }, ce.limit));
+                            }
+                            queueArrow(e, n, c, d || s, (l && !St(l) ? l : null) || d || s || o || t.body, o);
+                        }
+                    } else a.contains(t.activeElement) || (e.preventDefault(), e.stopImmediatePropagation());
+                }
+            }
+        }, !0), e.addEventListener("keyup", function(e) {
+            if (e.isTrusted) {
+                var n = Rt(e);
+                if (n >= 37 && n <= 40) heldArrows.delete(n);
+                if (13 === n && orderedOK) {
+                    Be("rawRelease");
+                    orderedOK.release=e;
+                    clearTimeout(orderedOKTimer);
+                    orderedOKTimer=setTimeout(finishOrderedOK,35);
+                    return;
+                }
+                if ((13 === n || n >= 37 && n <= 40) && Be("rawRelease"), ce && 13 === n) {
+                    var a = ce;
+                    ce=null;clearTimeout(se);
+                    if(!e.defaultPrevented&&!a.down.defaultPrevented){
+                        pendingConfirm={job:a,release:e};se=setTimeout(finishPendingOK,35);
+                    }
+                }
+            }
+        }, !0), "function" == typeof e.fetch) try {
+            var we = e.fetch;
+            e.fetch = function() {
+                var e = we.apply(this, arguments);
+                return e && "function" == typeof e.then && e.then(Wt, Ht), e;
+            };
+        } catch (e) {}
+        if (e.XMLHttpRequest) try {
+            var xe = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.send = function() {
+                var e = this;
+                e.addEventListener("loadend", It);
+                try {
+                    return xe.apply(e, arguments);
+                } catch (t) {
+                    throw e.removeEventListener("loadend", It), t;
+                }
+            };
+        } catch (e) {}
+        e.addEventListener("error", function(e) {
+            var t = e.target;
+            t && "IMG" === t.tagName ? Be("imagesError") : t && "VIDEO" === t.tagName ? (Be("mediaErrors"), 
+            Xe("vídeo error " + (t.error ? t.error.code : "?"))) : e instanceof ErrorEvent && (Be("jsErrors"), 
+            Xe("JS " + Ge(e.error)));
+        }, !0), e.addEventListener("unhandledrejection", function(e) {
+            Be("jsErrors"), Xe("promesa " + Ge(e.reason));
+        }), t.addEventListener("load", function(e) {
+            e.target && "IMG" === e.target.tagName && Be("imagesOK");
+        }, !0);
+        var Ee = [], Se = null, Ce = null, Te = 0, Me = 0, ke = "sin muestra", De = new WeakMap, je = new WeakMap, Le = new WeakSet, Oe = new WeakSet;
+        if (e.HTMLMediaElement && "function" == typeof HTMLMediaElement.prototype.play) try {
+            var Pe = HTMLMediaElement.prototype.play, playAttempts=new WeakMap;
+            n.stalePlay=0;
+            HTMLMediaElement.prototype.play = function() {
+                var e, t = this, token="VIDEO"===t.tagName?{loading:t.readyState===0,pending:true,src:t.getAttribute("src"),stream:t.srcObject}:null;
+                if(token){playAttempts.set(t,token);je.set(t,"pendiente");}
+                try {e=Pe.apply(t,arguments);}catch(error){if(token){token.pending=false;token.src=token.stream=null;if(playAttempts.get(t)===token)je.set(t,Ge(error));}throw Xe("play "+Ge(error)),error;}
+                if(token&&e&&typeof e.then==="function")e.then(function(){
+                    token.pending=false;token.src=token.stream=null;if(playAttempts.get(t)===token)je.set(t,"ok");else Be("stalePlay");
+                },function(error){
+                    token.pending=false;token.src=token.stream=null;if(playAttempts.get(t)!==token){Be("stalePlay");return;}
+                    var name=Ge(error);je.set(t,name);if(name==="NotAllowedError")Be("autoplayDenied");Xe("play "+name);
+                });return e;
+            };
+        } catch (e) {}
+        function resetMediaLoad(video){
+            // A native emptied event may be queued before play() for the new load.
+            // Preserve only that pending attempt, not the preceding source result.
+            Le.delete(video);Oe.delete(video);
+            var attempt=playAttempts&&playAttempts.get(video);
+            if(attempt&&attempt.loading&&attempt.pending&&attempt.src===video.getAttribute("src")&&attempt.stream===video.srcObject){attempt.loading=false;return;}
+            if(playAttempts)playAttempts.delete(video);
+            je.delete(video);
+        }
+        [ "loadstart", "loadedmetadata", "canplay", "playing", "waiting", "stalled", "pause", "ended", "emptied", "resize", "error" ].forEach(function(e) {
+            t.addEventListener(e, function(t) {
+                var n = t.target;
+                n && "VIDEO" === n.tagName && (e==="emptied"&&resetMediaLoad(n),Be("mediaEvents"), function(e, t) {
+                    if(Q&&!Q.contains(e))return null;
+                    if ("waiting" !== t && "stalled" !== t) return De.delete(e), qt(e, t);
+                    var n = Date.now(), a = De.get(e), i = [ t, e.currentTime, e.readyState, e.networkState, e.paused, e.videoWidth, e.videoHeight, e.error && e.error.code ].join("/");
+                    if (!(a && a.state === i && n - a.at < 1e3)) return De.set(e, {
+                        state: i,
+                        at: n
+                    }), Xe("vídeo " + t), qt(e, t);
+                    Be("mediaMerged");
+                    return null;
+                }(n, e), ("waiting"===e||"stalled"===e||"error"===e)&&startIncident(n,e), "canplay" === e && Bt(n, !1));
+            }, !0);
+        }), e.addEventListener("click", Xt), e.addEventListener("keydown", function(e) {
+            13 === e.keyCode && Xt(e);
+        });
+        var Ae, ze = "__epic_own_r23_stability_v005", Ve = Date.now(), Ne = 0, Re = !1, _e = 0, Fe = 0, We = 0, He = null, Ie = null, qe = null, Ke = null;
+        var incidentHint="sin evidencia repetida",incident=null, incidentTimer=0, incidentLastStart=null, incidentCount=0, incidentSamples=0, incidentLast=null, incidentResult="sin incidencias observadas", codecMemo=null;
+        var webPhase=t.readyState==="loading"?"documento iniciado":"DOM disponible";
+        t.addEventListener("DOMContentLoaded",function(){webPhase="DOM disponible";if(!t.hidden)Yt("activo");},{once:true});
+        e.addEventListener("load",function(){webPhase="evento load recibido";},{once:true});
+        if(t.readyState==="complete")webPhase="documento completo";
+        Ae = function() {
+            try {
+                var e = localStorage.getItem(ze);
+                if (!e || e.length > 512) return null;
+                var t = JSON.parse(e);
+                return !t || !Number.isFinite(t.start) || !Number.isFinite(t.last) || t.last < t.start || t.last > Date.now() + 6e4 || [ "inicio", "activo", "oculto", "pagehide" ].indexOf(t.state) < 0 ? null : {
+                    start: t.start,
+                    last: t.last,
+                    state: t.state,
+                    errors: Jt(t.errors),
+                    work: Jt(t.work),
+                    samples: Jt(t.samples),
+                    stalls: Jt(t.stalls),
+                    heap: "number" == typeof t.heap ? Jt(t.heap) : null,
+                    version: typeof t.version==="string"&&/^0\.0\.\d{1,3}$/.test(t.version)?t.version:"anterior",
+                    phase: ["documento iniciado","DOM disponible","evento load recibido","documento completo"].indexOf(t.phase)>=0?t.phase:"N/D",
+                    incidents:Jt(t.incidents),shortSamples:Jt(t.shortSamples),
+                    lastIncident:["sin incidencias observadas","evento de error multimedia","espera de datos o decodificación","reloj avanza sin dimensiones de vídeo","avance de reloj y frames","reloj avanza sin avance de frames","avance sólo en descartes","reloj avanza; contador no concluyente","reloj lento y pocos datos","reloj lento con datos","medición no concluyente","datos no disponibles","transición del reproductor","oculto","salida"].indexOf(t.lastIncident)>=0?t.lastIncident:"N/D",
+                    videoEvidence: t.videoEvidence&&/^[0-9]{1,5}×[0-9]{1,5}$/.test(t.videoEvidence.dim)&&Number.isFinite(t.videoEvidence.ready)&&Number.isFinite(t.videoEvidence.err)?{dim:t.videoEvidence.dim,ready:Math.max(0,Math.min(4,Math.round(t.videoEvidence.ready))),err:Math.max(0,Math.min(4,Math.round(t.videoEvidence.err)))}:null
+                };
+            } catch (e) {
+                return null;
+            }
+        }(), [ "seeking", "seeked", "emptied", "loadstart", "ended", "pause" ].forEach(function(e) {
+            t.addEventListener(e, function(e) {
+                e.target === Ke && Qt();
+                if(incident&&e.target===incident.video)cancelIncident("transición del reproductor");
+            }, !0);
+        }), Yt("inicio"), $t(), t.addEventListener("visibilitychange", function() {
+            Qt(), t.hidden ? (cancelIncident("oculto"),clearTimeout(Ne), Yt("oculto")) : i || r || (Yt("activo"), $t());
+        }), Object.defineProperty(e, "__epicTV004", {
+            value: Object.freeze({
+                snapshot: function(kind, header) {
+                    var all=kind!=="media"&&kind!=="resources"&&kind!=="session", wantMedia=all||kind==="media", wantImages=all||kind==="resources";
+                    if(wantMedia&&!j)dt();
+                    if(kind==="resources"){try{var heap=performance.memory&&performance.memory.usedJSHeapSize;if(Number.isFinite(heap)&&heap>=0){He=Math.round(heap/1048576);Ie=Math.max(Ie||0,He);}}catch(_) {}}
+                    for (var i = wantImages?t.getElementsByTagName("img"):[], r = 0, f = 0, m = 0, v = wantMedia?t.getElementsByTagName("video"):[], h = null, g = 0; g < i.length && g < o; g++) i[g].complete && i[g].naturalWidth > 0 ? r++ : i[g].complete && i[g].getAttribute("src") ? f++ : m++;
+                    h = wantMedia?diagnosticVideo(false,v):null;
+                    var hiddenVideo=!h&&v.length>0, videoHeading="Sin vídeo activo detectado.";
+                    var w = v.length ? "vídeos " + v.length + " · ninguno visible en el área comprobada" : "sin elemento de vídeo", x = v.length ? "sin visible (no confirma imagen)" : "sin elemento";
+                    // Keep the hidden player's scalar evidence explicitly labelled, without
+                    // selecting it for the visible-player header or passive visible sample.
+                    if(hiddenVideo){for(var ix=0;ix<v.length&&ix<30;ix++){if(v[ix].isConnected){if(!h)h=v[ix];if(ct(v[ix])){h=v[ix];break;}}}}
+                    if (h) {
+                        try {
+                            var E = h.getBoundingClientRect(), S = getComputedStyle(h);
+                            if(!hiddenVideo&&!h.paused&&!h.ended&&h.videoWidth&&E.width&&E.height&&!Ue(h,".velo.centro.bloqueo"))videoHeading="Vídeo en marcha: "+h.videoWidth+" × "+h.videoHeight+" · readyState: "+h.readyState+" · Y: "+Math.round(E.top);
+                            x = (hiddenVideo?"no visible · ":"") + Math.round(E.width) + "×" + Math.round(E.height) + " @ " + Math.round(E.left) + "," + Math.round(E.top) + " · " + S.display + "/" + S.visibility + " · opacidad " + S.opacity + " · audioTracks " + (h.audioTracks ? h.audioTracks.length : "N/D");
+                        } catch (e) {}
+                        var C = null, T = 0;
+                        try {
+                            C = h.getVideoPlaybackQuality ? h.getVideoPlaybackQuality() : null;
+                        } catch (e) {}
+                        try {
+                            for (var M = h.buffered, k = h.currentTime, D = 0; D < M.length && D<20; D++) if (M.start(D) <= k && M.end(D) >= k) {
+                                T = M.end(D) - k;
+                                break;
+                            }
+                        } catch (e) {}
+                        var L = C ? String(C.totalVideoFrames) + "/" + String(C.droppedVideoFrames) : "number" == typeof h.webkitDecodedFrameCount ? h.webkitDecodedFrameCount + "/" + (h.webkitDroppedFrameCount || 0) : "N/D";
+                        w = "vídeos " + v.length + (hiddenVideo?" · ninguno visible en el área comprobada · datos de vídeo oculto: ":" · ") + h.videoWidth + "×" + h.videoHeight + " · " + (h.paused ? "pausa" : "activo") + " · ready/network " + h.readyState + "/" + h.networkState + " · error " + (h.error ? h.error.code : "—") + " · búfer " + T.toFixed(1) + "s · frames/desc " + L + " · play " + (je.get(h) || "no observado");
+                    }
+                    var P = "N/D", A = "N/D";
+                    if(wantMedia)try {
+                        if(!codecMemo){var N = t.createElement("video");
+                        codecMemo = "H264 " + (N.canPlayType('video/mp4; codecs="avc1.42E01E"') || "no") + " · AAC " + (N.canPlayType('audio/mp4; codecs="mp4a.40.2"') || "no") + " · MSE AVC " + (e.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E"') ? "sí" : "no") + " · MSE AAC " + (e.MediaSource && MediaSource.isTypeSupported('audio/mp4; codecs="mp4a.40.2"') ? "sí" : "no");}
+                        P=codecMemo;
+                        e.Hls && "function" == typeof Hls.isSupported && (A = Hls.isSupported() ? "sí" : "no");
+                    } catch (e) {}
+                    var lines=[ "TV 0.0.23 · CSS reparadas " + n.styles + " · proporciones " + n.ratios + " · selectores JS " + n.selectorFallback, "Perfil TV: " + rt(I) + " / " + rt(it()) + (q ? " · estimación modelo" : " · resolución/preferencia"), "CSS nativo: ratio " + l + " · :is " + d + " · :has " + u + " · inset " + c + " · dvh " + s, "Mando: clic " + n.nativeClicks + " · OK " + n.ok + " · flechas " + n.arrows + " · rueda " + n.wheel + " · arrastre " + n.drag, "Entrada real: teclas " + n.rawKeys + " · al soltar " + n.rawRelease + " · OK " + n.rawOK + " · ruedas " + n.rawWheels + " · rueda nativa " + n.nativeWheel + " · teclas nativas " + n.nativeKeys, "Carga de adaptación: lotes " + n.layoutRuns + " · ratios completos " + n.fullRatios + " · lecturas " + n.ratioReads + " · relaciones " + n.relationRuns, "Modo: " + J + " · ámbito de pantalla completa " + (Q ? "sí" : "no") + " · tipo " + (cssPlayer ? "CSS" : Q ? "nativo" : "—") + " · cambios " + n.modeSwitches + " · tareas diferidas " + n.deferred + " · referencias liberadas " + n.pruned, "Interfaz TV 0.0.23: " + (t.getElementById("epic-tv-lite-ui-009") ? "CSS local instalado" : "CSS local ausente") + " · viewport " + z + "×" + V + " · virtual " + (_ ? "escala local" : "original") + " · foco " + (ge ? "sí" : "no") + " · rueda agrupada " + n.wheelMerged + " · lotes rueda " + n.wheelBatches + " · foco local " + n.focusLocal + " · lecturas foco " + n.focusReads, "Sesión actual " + Math.max(0, Math.round((Date.now() - Ve) / 1e3)) + "s · registro " + (Re ? "local" : "no disponible") + " · anterior " + (Ae ? Ae.state + " tras " + Math.round((Ae.last - Ae.start) / 1e3) + "s, errores vídeo " + Ae.errors + ", lotes ratio " + Ae.work + ", muestras " + Ae.samples + ", sin avance " + Ae.stalls + ", pico JS " + (null === Ae.heap ? "N/D" : Ae.heap + " MiB") : "sin datos") + " (no identifica causa de reinicio)", "Observación pasiva: muestras " + _e + " · sin avance " + Fe + " · montón JS actual/pico " + (null === He ? "N/D" : He + "/" + Ie + " MiB") + " (no es RAM total ni memoria del decodificador)", "Recursos: " + F + " (orientativo) · observador geometría " + (O ? "activo" : "inactivo") + " · pausas/reanudaciones " + n.geometrySuspends + "/" + n.geometryResumes + " · mutaciones lotes/registros " + n.mutationBatches + "/" + n.mutationRecords + " · foco oculto omitido " + n.focusHidden + " · pintura diferida " + (p && u && l ? "CSS disponible" : "no aplicada"), "Presupuesto geométrico: " + n.ratios + "/600 · lotes acotados " + n.ratioSlices + " · ocultos omitidos " + n.ratioHidden + " · referencias desplazadas " + n.ratioEvicted + " · scroll " + n.ratioScroll + " · foco por muestreo " + n.focusSamples, "Refinamiento: búsquedas relaciones " + n.relationQueries + " · subárboles ratio " + n.ratioTreeQueries + " · eventos vídeo agrupados " + n.mediaMerged + " · resize sin cambio " + n.noopResize + " · freeze/resume " + n.freezes + "/" + n.resumes, "Muestra vídeo: " + ke + " · intervalos sólo descartes " + Me + " (estimación, no prueba de imagen visible)", "Imágenes (máx 600): OK " + r + " · error " + f + " · pendientes " + m + " · eventos error " + n.imagesError, "HTTP observado XHR/fetch: " + (Object.keys(n.http).map(function(e) {
+                        return e + ":" + n.http[e];
+                    }).join(" ") || "sin errores observados") + " · red " + n.netErrors + " · JS " + n.jsErrors, "Multimedia: " + w, "Vídeo en DOM: " + x + " · audio elementos " + (wantMedia?t.getElementsByTagName("audio").length:"N/D") + " · reloj sin frames " + Te, "Último vídeo: " + Kt(Se), "Último vídeo con datos: " + Kt(Ce), "Cronología vídeo: " + (Ee.map(Kt).join(" | ") || "sin datos"), "Códecs: " + P + " · HLS.js " + A, "Autoplay bloqueos " + n.autoplayDenied + " · reintentos por acción " + n.autoplayRetry + " · errores multimedia " + n.mediaErrors + " · respuestas obsoletas " + (n.stalePlay||0), "Últimos eventos (sin URLs): " + (a.join(" | ") || "—"), "Cola mando: recibidas " + n.arrowQueued + " · repetición filtrada " + n.arrowRepeated + " · caducadas " + n.arrowExpired + " · cancelaciones " + n.arrowCancelled + " · límite " + n.arrowOverflow + " · OK ordenado " + n.orderedConfirm + " · límite rueda " + n.wheelOverflow,
+                        "Inicio web: "+webPhase+" (no acredita acceso al catálogo ni autorización)",
+                        "Incidencias vídeo: "+incidentCount+" · muestras breves "+incidentSamples+" · "+incidentResult+(incidentLast?" · "+Kt(incidentLast):""),
+                        "Trabajo propio: medios de fondo omitidos "+n.backgroundMedia+" · mutaciones catálogo diferidas "+n.backgroundCatalogue+" · cesiones presupuesto "+n.budgetYields+" · referencias de lote liberadas "+n.releasedSlots,
+                        "HTTP multimedia por extensión (orientativo, sin URL): listas m3u8 "+n.hlsList+" · segmentos "+n.hlsSegment+" · manifiestos mpd "+n.hlsOther,
+                        "Interpretación de vídeo: "+incidentHint+" · sin recuperación automática",
+                        "Sesión anterior detalle: "+(Ae?Ae.version+" · "+Ae.phase+" · incidencias "+Ae.incidents+" · muestras breves "+Ae.shortSamples+" · "+Ae.lastIncident+(Ae.videoEvidence?" · último vídeo "+Ae.videoEvidence.dim+" ready "+Ae.videoEvidence.ready+" error "+Ae.videoEvidence.err:""):"sin datos") ];
+                    if(header&&wantMedia)lines.push(videoHeading);return lines;
+                },
+                frontLayer: Vt,
+                diagnosticVideo: function(){return diagnosticVideo();},
+                centerVideo: function(){return diagnosticVideo(true);},
+                visualSettings:function(){return {profile:I,effective:it(),text:visualText,fit:visualFit};},
+                setVisual:function(patch){
+                    if(!patch||typeof patch!=="object")return;
+                    var oldProfile=I, oldText=visualText, oldFit=visualFit;
+                    if(W.indexOf(patch.profile)>=0)I=patch.profile;
+                    if([85,90,95,100,105,110,115,120,125].indexOf(patch.text)>=0)visualText=patch.text;
+                    if(["contain","cover","original"].indexOf(patch.fit)>=0)visualFit=patch.fit;
+                    if(oldProfile===I&&oldText===visualText&&oldFit===visualFit)return;
+                    try{if(oldProfile!==I)localStorage.setItem(H,I);if(oldText!==visualText||oldFit!==visualFit)localStorage.setItem(visualKey,JSON.stringify({text:visualText,fit:visualFit}));}catch(e){}
+                    N="";ot();D=k=true;vt();
+                },
+                resetProfile: function(){I="auto";visualText=100;visualFit="contain";try{localStorage.removeItem(H);localStorage.removeItem(visualKey);}catch(e){}N="";ot();D=k=true;vt();return rt(it());},
+                cycleProfile: function() {
+                    I = W[(W.indexOf(I) + 1) % W.length];
+                    try {
+                        localStorage.setItem(H, I);
+                    } catch (e) {}
+                    ot() && (D = k = !0, vt());
+                },
+                refreshProfile: function() {
+                    at();
+                    var t = e.__epicTVProfile008;
+                    W.indexOf(t) > 0 && (q = !0, K = t), ot() && (D = k = !0, vt());
+                }
+            })
+        }), t.addEventListener("freeze", function(){
+            if(i||r)return;frozen=true;r=true;Be("freezes");clearTimeout(R);xt();_t();watchPlayerScope(null);cancelIncident("oculto");clearTimeout(Ne);Qt();Yt("oculto");
+        }), t.addEventListener("resume", function(){
+            if(!frozen||i)return;frozen=false;r=false;Be("resumes");
+            if(!t.hidden){Et();ot();dt();M=D=k=true;vt();Yt("activo");$t();}
+        }), e.addEventListener("pagehide", function(e) {
+            frozen=false;r = !0, clearTimeout(R), xt(), _t(), watchPlayerScope(null), cancelIncident("salida"), clearTimeout(Ne), Qt(), Yt("pagehide"), e.persisted || (i = !0, 
+            Q = null, $ = null, j && j.disconnect(), C && C.disconnect(), E.clear(), rememberedFocus=Object.create(null));
+        }), e.addEventListener("pageshow", function(e) {
+            e.persisted && !i && (r = !1, Et(), ot(), dt(), M = D = k = !0, vt(), Yt("activo"), 
+            $t());
+        });
+    }

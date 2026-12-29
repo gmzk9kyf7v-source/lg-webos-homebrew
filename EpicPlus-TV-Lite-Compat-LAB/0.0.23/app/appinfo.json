@@ -1,0 +1,18 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice.refine",
+  "version": "0.0.23",
+  "vendor": "Epic TV (proyecto personal)",
+  "type": "web",
+  "main": "index.html",
+  "title": "Epic+LG 0.0.23",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#161616",
+  "resolution": "1920x1080",
+  "trustLevel": "default",
+  "inspectable": true,
+  "requiredACG": [],
+  "appDescription": "Interfaz adaptativa para LG, con diagnóstico y controles de TV.",
+  "v8ExtraFlags": "--harmony-nullish --harmony-optional-chaining",
+  "disableBackHistoryAPI": true
+}

@@ -1,24 +1,17 @@
 {
   "paging": {
     "page": 1,
-    "count": 2,
+    "count": 1,
     "maxPage": 1,
-    "itemsTotal": 2
+    "itemsTotal": 1
   },
   "packages": [
     {
-      "id": "com.local.epicplus.tv.lite.compatservice",
-      "title": "Epic+LG",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.22/app/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice_0.0.22.manifest.json",
-      "shortDescription": "Refinamiento interno: geometría visible prioritaria, foco espacial acotado y cola del mando optimizada."
-    },
-    {
-      "id": "com.local.epicplus.tv.lite.compatservice.refine",
-      "title": "Epic+LG 0.0.25",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/EpicPlus-TV-Lite-Compat-LAB/0.0.25/app/icon.png",
-      "shortDescription": "Edición independiente: menor trabajo de observación y geometría en reproducción. Conserva Epic+LG 0.0.22.",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/com.local.epicplus.tv.lite.compatservice.refine_0.0.25.manifest.json"
+      "id": "com.local.epicplus.tv.lite.compatservice.longplay",
+      "title": "Epic+LG 0.0.26",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.26-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.26/app/icon.png",
+      "shortDescription": "Validación independiente: vigilancia conservadora del directo y observación del búfer. Pendiente de confirmación prolongada en LG.",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.26-validacion/com.local.epicplus.tv.lite.compatservice.longplay_0.0.26.manifest.json"
     }
   ]
 }

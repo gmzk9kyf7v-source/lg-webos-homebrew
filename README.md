@@ -1,16 +1,9 @@
-# LG webOS Homebrew
+# Epic+LG 0.0.26 — validación independiente
 
-Repositorio personal de aplicaciones independientes para televisores LG webOS. No está afiliado oficialmente con servicios de streaming.
+Esta rama publica la edición independiente 0.0.26 para probarla en un LG sin sustituir 0.0.25 ni 0.0.22. El catálogo principal continúa intacto; las dos LAB permanecen retiradas.
 
-## Catálogo de Homebrew Channel
+- [IPK de 0.0.26](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.26-validacion/Epic%2BLG_0.0.26_all.ipk)
+- [Auditoría y límites de validación](EpicPlus-TV-Lite-Compat-LAB/0.0.26/AUDITORIA-0.0.26.md)
+- Catálogo separado opcional para Homebrew Channel: `https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.26-validacion/repo.json`. Contiene únicamente Epic+LG 0.0.26.
 
-Settings → Add repository, o actualiza el repositorio ya configurado:
-
-https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
-
-- **[Epic+LG 0.0.22](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.22_all.ipk)** — edición estable de referencia, identificador `com.local.epicplus.tv.lite.compatservice`.
-- **[Epic+LG 0.0.25](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.25_all.ipk)** — edición independiente de refinamiento interno, con optimización de observadores y latencia. [Auditoría y resultados](EpicPlus-TV-Lite-Compat-LAB/0.0.25/AUDITORIA-0.0.25.md). La 0.0.24 queda disponible como respaldo histórico.
-
-Epic Live LAB y Epic+ TV LAB se retiran del catálogo activo. Sus archivos, versiones y código históricos permanecen como respaldo. Epic+ TV Lite 0.1.1, Compat Service Lab 0.0.1 y las ediciones azules también permanecen retiradas. La retirada del catálogo no desinstala las aplicaciones de los televisores.
-
-Las pruebas de código y empaquetado no sustituyen una prueba de reproducción en un televisor real.
+El objetivo de esta edición es investigar el directo prolongado sin modificar el motor de reproducción. Las pruebas de emulación no garantizan la estabilidad ni las latencias del televisor físico. Se observaron variaciones de cola de latencia, por lo que esta publicación no asciende al catálogo principal.

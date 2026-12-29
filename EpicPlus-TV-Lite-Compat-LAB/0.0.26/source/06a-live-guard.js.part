@@ -1,0 +1,102 @@
+    // Watch only the explicitly identified live player, never VOD or preview.
+    // No SourceBuffer/cache/manifest hooks and no forced reloads.
+    function makeLiveGuard(api) {
+        var job=null,timer=0,attempts=0,lastAttempt=-Infinity,inputAt=-Infinity,total=0,
+            behindMax=0,aheadMax=0,lastBehind=0,lastAhead=0,lastRanges=0,stalls=0,terminal=0,
+            status="sin directo confirmado",outcome="sin intervención",history=[],head=0;
+        function stop(reason) {
+            if(timer)api.clear(timer);timer=0;
+            if(job){api.listen(false);terminal=reason==="fin de directo"?1:reason==="pausa del directo"?2:reason==="error del directo"?3:terminal;if(job.recovering)outcome="no confirmado";job=null;status=reason||"transición";}
+        }
+        function observeInput() {if(job)inputAt=api.now();}
+        function ranges(v,time) {
+            var b=v.buffered,s=v.seekable,behind=0,ahead=0,room=false;
+            if(!b||!s||b.length>20||s.length<1||s.length>20)return null;
+            var start=s.start(s.length-1),end=s.end(s.length-1);
+            if(!isFinite(start)||!isFinite(end)||end<=start)return null;
+            for(var k=0;k<b.length;k++){
+                var a=b.start(k),z=b.end(k);
+                if(!isFinite(a)||!isFinite(z)||z<a)return null;
+                behind+=Math.max(0,Math.min(z,time)-a);
+                if(a<=time&&z>=time){ahead=z-time;room=room||z>time+.5;}
+            }
+            return {behind:behind,ahead:ahead,count:b.length,start:start,end:end,
+                near:time>=start&&time+.5<end&&end-time<=90&&room};
+        }
+        function schedule(){if(job&&!timer)timer=api.set(tick,10000);}
+        function arm(v) {
+            if(!v||job&&job.v===v||!api.valid(v)||v.paused||v.ended||v.seeking||v.error||!api.verify(v))return;
+            stop("cambio de vídeo");
+            job={v:v,src:v.currentSrc,attr:v.getAttribute("src"),time:v.currentTime,
+                now:api.now(),advanced:0,moving:false,start:null,still:0,buffered:0,confirmed:false,lastRecord:-Infinity};
+            status="verificando directo";api.listen(true);schedule();
+        }
+        function tick(){
+            timer=0;if(!job)return;
+            var j=job,v=j.v,now=api.now();
+            try{
+                if(!api.valid(v)||v.paused||v.ended||v.error||v.seeking||
+                    v.playbackRate!==1||v.currentSrc!==j.src||v.getAttribute("src")!==j.attr){
+                    stop(v.ended?"fin de directo":v.paused?"pausa del directo":v.error?"error del directo":"transición");return;
+                }
+                var time=v.currentTime,b=ranges(v,time),delta=now-j.now;
+                if(!isFinite(time)||!b||delta<0||delta>20000){
+                    j.time=time;j.now=now;j.still=0;j.buffered=0;j.advanced=0;j.moving=false;j.start=null;j.confirmed=false;schedule();return;
+                }
+                if(j.start!==null&&b.start>j.start+.5)j.moving=true;
+                j.start=b.start;
+                if(time<j.time-.25||time-j.time>delta/1000+5){j.advanced=0;j.still=0;j.buffered=0;}
+                else if(time-j.time>=.5){j.advanced++;j.still=0;j.buffered=0;
+                    if(j.recovering&&j.advanced>=2){outcome="reloj vuelve a avanzar";j.recovering=false;}
+                }else{j.still+=delta;j.buffered=b.ahead>=1.5&&v.readyState>=2?j.buffered+1:0;}
+                j.time=time;j.now=now;
+                j.confirmed=j.advanced>=2&&(v.duration===Infinity||j.moving);
+                lastBehind=b.behind;lastAhead=b.ahead;lastRanges=b.count;
+                if(j.confirmed){
+                    behindMax=Math.max(behindMax,b.behind);aheadMax=Math.max(aheadMax,b.ahead);
+                    if(now-j.lastRecord>=60000){
+                        j.lastRecord=now;total++;
+                        history[head]=Math.round(now/1000);
+                        head=(head+1)%240;
+                    }
+                    status=j.still>=35000?(b.ahead>=1.5?"reloj detenido con datos":"reloj detenido sin datos"):"directo en observación";
+                    if(j.still>=35000&&!j.reported){stalls++;j.reported=true;}
+                    if(j.still===0)j.reported=false;
+                    // Proven stalled live, no user gesture, no seek outside existing playable ranges.
+                    if(j.still>=35000&&j.buffered>=2&&b.near&&now-inputAt>=20000&&
+                        attempts<2&&now-lastAttempt>=120000&&api.online()&&api.verify(v)){
+                        // Re-read after the visibility check; never act on stale media or ended/paused handles.
+                        var latest=ranges(v,v.currentTime);
+                        if(job===j&&api.valid(v)&&!v.paused&&!v.ended&&!v.seeking&&!v.error&&
+                            v.playbackRate===1&&v.currentSrc===j.src&&v.getAttribute("src")===j.attr&&
+                            Math.abs(v.currentTime-time)<.1&&latest&&latest.near&&latest.ahead>=1.5&&v.readyState>=2){
+                            attempts++;lastAttempt=now;outcome="salto solicitado";
+                            j.advanced=0;j.still=0;j.buffered=0;j.confirmed=false;j.recovering=true;j.seekTo=time+.25;
+                            try{v.currentTime=j.seekTo;}catch(_){outcome="salto rechazado";j.recovering=false;}
+                            // A seek is sufficient to request a fresh presentation. No forced play of a paused video.
+                            if(j.recovering&&job===j&&!v.paused&&!v.ended&&!v.error&&v.currentSrc===j.src&&v.getAttribute("src")===j.attr){
+                                try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(_){}
+                            }
+                        }
+                    }
+                }
+            }catch(_){stop("medición no disponible");return;}
+            schedule();
+        }
+        function event(v,name){
+            if(job&&job.v===v&&name==="seeking"&&job.recovering&&api.now()-lastAttempt<3000&&Math.abs(v.currentTime-job.seekTo)<.5&&api.now()-inputAt>=20000)return;
+            if(job&&job.v===v&&/^(pause|ended|error|emptied|loadstart|seeking)$/.test(name)){
+                stop(name==="ended"?"fin de directo":name==="pause"?"pausa del directo":name==="error"?"error del directo":"transición");
+                return;
+            }
+            if(/^(playing|canplay|seeked)$/.test(name))arm(v);
+        }
+        function report(){
+            return status+" · muestras "+total+" · ventana "+(history.length?history[(head+239)%240]-history[history.length<240?0:head]:0)+"s · anterior "+lastBehind.toFixed(1)+"/"+behindMax.toFixed(1)+"s · futuro "+lastAhead.toFixed(1)+"/"+aheadMax.toFixed(1)+"s · rangos "+lastRanges+" · paradas "+stalls+" · intentos "+attempts+"/2 · "+outcome;
+        }
+        return {arm:arm,stop:stop,event:event,input:observeInput,report:report,summary:function(){return [total,Math.round(behindMax),Math.round(aheadMax),stalls,attempts,terminal];}};
+    }
+    function liveGuardValid(v){
+        return !i&&!r&&!t.hidden&&Q&&Q.isConnected&&Q.contains(v)&&v.isConnected&&
+            v.videoWidth>0&&!Ue(v,"#peli-pantalla,.rep")&&!!Ue(v,".canal-pant,#caja");
+    }

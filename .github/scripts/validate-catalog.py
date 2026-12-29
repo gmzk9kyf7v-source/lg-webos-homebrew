@@ -9,12 +9,13 @@ import tempfile
 from urllib.parse import unquote
 
 OWNER_REPO = "gmzk9kyf7v-source/lg-webos-homebrew"
-RAW = "https://raw.githubusercontent.com/" + OWNER_REPO + "/main/"
+RAW = "https://raw.githubusercontent.com/" + OWNER_REPO + "/epic-lg-0.0.26-validacion/"
 BROWSER = "com.local.khronlive.lab"
 LAUNCHER = "com.local.epicplus.tv.lab"
 EPIC_LG = "com.local.epicplus.tv.lite.compatservice"
 EPIC_LG_REFINE = EPIC_LG + ".refine"
-ACTIVE = {EPIC_LG, EPIC_LG_REFINE}
+EPIC_LG_LONGPLAY = EPIC_LG + ".longplay"
+ACTIVE = {EPIC_LG_LONGPLAY}
 RETIRED = {BROWSER, LAUNCHER, "com.local.khronlive", "com.local.epicplus.tv", "com.local.epicplus.tv.lite"}
 
 
@@ -81,18 +82,24 @@ def verify_ipk(file, manifest, icon, kind):
             require(archive.extractfile(prefix + "icon.png").read() == icon.read_bytes(), f"{app}: packaged icon mismatch")
             require(all("/com.local.khronlive/" not in n and "/com.local.epicplus.tv/" not in n
                         for n in archive.getnames()), f"{app}: retired app included in package")
-            if app in (EPIC_LG, EPIC_LG_REFINE):
+            if app in (EPIC_LG, EPIC_LG_REFINE, EPIC_LG_LONGPLAY):
                 service = app + ".bridge"
                 require(pkg["services"] == [service], f"{app}: package service mismatch")
                 sp = "usr/palm/services/" + service + "/"
                 sm = json.load(archive.extractfile(sp + "package.json"))
                 require(sm["name"] == service and sm["version"] == version, f"{app}: service metadata mismatch")
+                if app == EPIC_LG_LONGPLAY:
+                    early = archive.extractfile(sp + "early-script.js").read()
+                    embedded = archive.extractfile(prefix + "webOSUserScripts/userScript.js").read()
+                    require(early == embedded, f"{app}: compatibility copies differ")
+                    require(len(early.decode("utf-8").encode("utf-16-le")) // 2 + 512 <= 98304,
+                            f"{app}: compatibility source exceeds bounded transport budget")
     print("Verified", app, version, size, digest.hexdigest(), flush=True)
 
 
 def validate_active(root, manifests):
     folder = "EpicPlus-TV-Lite-Compat-LAB"
-    for app in (EPIC_LG, EPIC_LG_REFINE):
+    for app in sorted(ACTIVE):
         m = manifests[app]
         version = m["version"]
         require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) is not None, f"{app}: invalid version")
@@ -107,4 +114,4 @@ def validate_active(root, manifests):
 if __name__ == "__main__":
     root = pathlib.Path(".")
     validate_active(root, read_catalog(root))
-    print("Active Homebrew catalog verified; retired LAB and Lite apps not listed.")
+    print("Independent validation Homebrew catalog verified; retired LAB and Lite apps not listed.")

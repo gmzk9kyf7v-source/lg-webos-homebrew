@@ -1,0 +1,1 @@
+"use strict";function createCancellable(e,a,c,r){return new Promise((t,l)=>{let n=!1,i=!1,o=()=>{};if(c&&(o=c.onCancel(()=>{n||(n=!0,l(new Error("Activity preparation cancelled")))})),!n)try{e.create(a,e=>{i||(i=!0,n?e&&r(e):(n=!0,o(),t(e)))})}catch(e){n||(n=!0,o(),l(e))}})}module.exports={createCancellable:createCancellable};

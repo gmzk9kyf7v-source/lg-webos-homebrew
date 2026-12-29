@@ -1,0 +1,113 @@
+    function reportLines(page) {
+        var r = !1;
+        try {
+            r = window.matchMedia("(display-mode: standalone)").matches;
+        } catch (e) {}
+        var c = (page===0||page===1?[ "Epic+LG · Diagnóstico", "UA al iniciar documento (puede estar ya sustituido): " + t, "Identidad JS actual: " + navigator.userAgent, "Coincide con perfil iPhone antes de inyección: " + (t === e ? "sí" : "no"), "HTTP: verificar en Web Inspector; el valor JavaScript no lo demuestra.", "Standalone inicial: " + String(n) + " · actual: " + String(navigator.standalone) + " · media: " + r, "Compatibilidad: " + JSON.stringify(window.__epicCompatLab || {}), "Ventana: " + innerWidth + " × " + innerHeight + " · avisos ocultados: " + a, "Azul/Volver: regresar. Amarillo: centrar vídeo. Verde: configuración visual.", "Atrás: " + b + " · salidas confirmadas " + w + " · " + x ]:[]).concat(page!==0?[]:function() {
+            var e = !1, t = !1, n = "desconocido", a = !1;
+            try {
+                e = "object" == typeof window.indexedDB;
+            } catch (e) {}
+            try {
+                t = "object" == typeof navigator.serviceWorker;
+            } catch (e) {}
+            try {
+                n = "boolean" == typeof navigator.cookieEnabled ? navigator.cookieEnabled ? "habilitadas" : "deshabilitadas" : "desconocido";
+            } catch (e) {}
+            try {
+                a = !0 === window.isSecureContext;
+            } catch (e) {}
+            return [ "Contexto HTTPS seguro: " + (a ? "sí" : "no"), "Cookies según el navegador: " + n + " (no prueba una sesión ni su persistencia)", "Almacenamiento local: " + j("localStorage"), "Almacenamiento de pestaña: " + j("sessionStorage"), "IndexedDB: " + (e ? "API presente" : "no disponible") + " · Service Worker: " + (t ? "API presente" : "no disponible"), "La autorización corresponde al sitio. Inicia sesión normalmente si se solicita; no se copian cookies ni credenciales." ];
+        }());
+        try {
+            if(window.__epicTV004){var pieces=window.__epicTV004.snapshot(page===1?"media":page===2?"resources":page===5?"session":undefined,page===0||page===1);if(page===0||page===1)c.splice(8,0,pieces.pop());c=c.concat([""],pieces);}
+        } catch (e) {
+            c.push("Diagnóstico TV no disponible");
+        }
+        return c;
+    }
+    var diagPage=-1,diagIndex=0,diagFocus=null,diagBody=null,diagStatus=null;
+    var heldControl=Object.create(null);
+    var diagNames=["Iniciar diagnóstico","Diagnóstico de reproducción","Rendimiento y recursos","Configuración visual","Centrar y ajustar vídeo","Última sesión","Restablecer ajustes visuales"];
+    var diagSub=["Comprobar el funcionamiento de la aplicación","Vídeo, audio, búfer y fotogramas","Memoria, estabilidad y carga de trabajo","Carátulas, tamaños y proporciones","Centrar la posición del reproductor sin cambiar la imagen","Consultar incidencias anteriores","Recuperar los valores originales"];
+    function makeDiag(tag,text,css){var el=document.createElement(tag);if(text)el.textContent=text;if(css)el.style.cssText=css;return el;}
+    function closeDiag(){if(l){l.remove();l=null;}diagPage=-1;diagBody=diagStatus=null;var before=diagFocus;diagFocus=null;if(before&&W(before)){try{before.focus({preventScroll:true});}catch(e){}}}
+    function centerAction(){var video=R(true);if(!video)return "No se detecta vídeo activo que pueda centrarse.";var rect=video.getBoundingClientRect();if(rect.top>=0&&rect.bottom<=innerHeight&&rect.left>=0&&rect.right<=innerWidth)return "El vídeo ya está dentro de la pantalla. No se ha modificado nada.";try{video.scrollIntoView({block:"center",inline:"center"});return "Vídeo centrado. Se conserva su resolución y proporción.";}catch(e){return "No se pudo centrar el vídeo.";}}
+    function diagButton(text,sub,action){var btn=makeDiag("button",null,"display:block;flex:0 0 auto;width:100%;text-align:left;color:#f4faf6;background:#1a3028;border:1px solid #547063;border-radius:10px;padding:.45em .7em;font:600 1em/1.2 Arial,sans-serif;cursor:pointer;box-sizing:border-box;min-width:0;");btn.type="button";btn.appendChild(makeDiag("span",text,"display:block;overflow-wrap:break-word"));if(sub)btn.appendChild(makeDiag("span",sub,"display:block;font:400 .78em/1.25 Arial,sans-serif;color:#acbfb4;margin-top:.2em"));btn.addEventListener("focus",function(){btn.style.borderColor="#d6ff4c";btn.style.outline="3px solid #d6ff4c";btn.style.color="#d6ff4c";});btn.addEventListener("blur",function(){btn.style.borderColor="#547063";btn.style.outline="none";btn.style.color="#f4faf6";});btn.addEventListener("click",action);return btn;}
+    function openDiag(){
+        diagFocus=document.activeElement;diagIndex=0;
+        l=makeDiag("section",null,"position:fixed;top:4%;right:9%;bottom:4%;left:9%;z-index:2147483647;overflow:hidden;display:flex;flex-direction:column;margin:0;padding:2.1vh 2.4vw;background:#10231d;color:#f4faf6;font:600 2.1vh/1.3 Arial,sans-serif;box-sizing:border-box;border:1px solid #4d6458;border-radius:14px;");l.setAttribute("role","dialog");l.setAttribute("aria-label","Diagnóstico y configuración");l.setAttribute("aria-modal","true");l.setAttribute("data-epic-compat-report","true");(document.body||document.documentElement).appendChild(l);renderDiag(-1);
+    }
+    function renderDiag(page,message){
+        if(!l||!l.isConnected)return;
+        diagPage=page;l.textContent="";l.setAttribute("data-diag-page",String(page));
+        var head=makeDiag("div",null,"display:flex;justify-content:space-between;align-items:center;margin-bottom:1vh;color:#d6ff4c;font:700 1.15em Arial,sans-serif");head.appendChild(makeDiag("span","Epic+LG"));head.appendChild(makeDiag("span","0.0.24","font:400 .78em Arial,sans-serif;color:#afc3b6"));l.appendChild(head);
+        l.appendChild(makeDiag("h2",page<0?"Diagnóstico y configuración":diagNames[page],"font:700 1.32em/1.15 Arial,sans-serif;margin:0 0 1.2vh;color:#f4faf6"));
+        diagBody=makeDiag("div",null,"flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.8vh;padding:4px;box-sizing:border-box;");l.appendChild(diagBody);
+        var api=window.__epicTV004;
+        if(page<0){diagNames.forEach(function(name,idx){var btn=diagButton(name,diagSub[idx],function(){diagIndex=idx;renderDiag(idx);});btn.setAttribute("data-diag-index",String(idx));diagBody.appendChild(btn);});}
+        else if(page===3){
+            var v=api.visualSettings();
+            function choose(label,sub,patch){diagBody.appendChild(diagButton(label,sub,function(){var at=Array.prototype.indexOf.call(diagBody.querySelectorAll("button"),document.activeElement);api.setVisual(patch);renderDiag(3);var arr=diagBody.querySelectorAll("button");if(arr[at])arr[at].focus();}));}
+            var prof={auto:"Automático",compact:"Pequeño",balanced:"Normal",large:"Grande"};
+            choose("Tamaño de carátulas: "+prof[v.profile],"OK: siguiente tamaño · Automático / Pequeño / Normal / Grande",{profile:["auto","compact","balanced","large"][( ["auto","compact","balanced","large"].indexOf(v.profile)+1)%4]});
+            choose("Escala de textos y controles: "+v.text+"%","Izquierda / derecha: ajustar en pasos del 5% · OK: aumentar",{text:v.text>=125?85:v.text+5});
+            var fits={contain:"Imagen completa sin recortes",cover:"Rellenar espacio disponible",original:"Proporción original de la web"};
+            choose("Proporción: "+fits[v.fit],"OK: cambiar la proporción de las carátulas. No afecta al vídeo.",{fit:["contain","cover","original"][( ["contain","cover","original"].indexOf(v.fit)+1)%3]});
+            diagBody.appendChild(diagButton("Restablecer valores","Volver a los valores predeterminados",function(){diagIndex=3;renderDiag(6);}));
+        }else if(page===4){
+            diagBody.appendChild(makeDiag("p",message||"Esta función es opcional: solo centra un vídeo desplazado, sin cambiar su resolución, tamaño ni proporción.","flex:none;font:400 1em/1.4 Arial,sans-serif;margin:.5em 0;"));diagBody.appendChild(diagButton("Centrar vídeo ahora",null,function(){renderDiag(4,centerAction());}));
+        }else if(page===6){
+            diagBody.appendChild(makeDiag("p",message||"Solo se restablecerán los ajustes de aspecto de Epic+LG. No se borrarán credenciales, cookies ni preferencias del sitio.","flex:none;font:400 1em/1.4 Arial,sans-serif;margin:.5em 0;"));diagBody.appendChild(diagButton("Confirmar restablecimiento",null,function(){api.resetProfile();renderDiag(3);}));
+        }else{
+            var lines=reportLines(page);if(page===1)lines=lines.filter(function(x){return /^(Vídeo|Sin vídeo|Multimedia|Último vídeo|Cronología vídeo|Códecs|Autoplay|Últimos eventos|Muestra vídeo|Incidencias vídeo|HTTP multimedia|Interpretación de vídeo)/.test(x);});if(page===2)lines=lines.filter(function(x){return /^(TV |Perfil TV|CSS nativo|Mando|Entrada real|Carga de adaptación|Modo:|Interfaz TV|Sesión actual|Observación pasiva|Recursos|Presupuesto geométrico|Refinamiento|Imágenes|HTTP observado|Cola mando|Inicio web|Trabajo propio)/.test(x);});if(page===5)lines=lines.filter(function(x){return /^(Sesión actual|Sesión anterior detalle|Observación pasiva|Último vídeo|Cronología vídeo|Últimos eventos|HTTP observado|Inicio web|Incidencias vídeo|HTTP multimedia|Interpretación de vídeo)/.test(x);});
+            var report=makeDiag("pre",lines.join("\n\n"),"flex:none;margin:0;white-space:pre-wrap;overflow-wrap:break-word;font:400 .92em/1.42 Arial,sans-serif;color:#e6f4eb;");report.setAttribute("data-epic-diagnostic-details","true");diagBody.appendChild(report);
+            diagBody.appendChild(diagButton("Actualizar datos",null,function(){renderDiag(page);}));
+        }
+        if(page>=0)diagBody.appendChild(diagButton("Volver al menú",null,function(){renderDiag(-1);}));
+        var footer=makeDiag("div",null,"display:flex;flex-wrap:wrap;justify-content:center;gap:.45em 1.1em;border-top:1px solid #53675b;padding-top:1.2vh;margin-top:1vh;color:#d4e5da;font:400 .78em/1.35 Arial,sans-serif;flex:none;");
+        ["▲ ▼ Navegar","OK Seleccionar","Verde Ajustes visuales","Amarillo Centrar vídeo","Azul / Atrás Volver"].forEach(function(label){footer.appendChild(makeDiag("span",label,"white-space:nowrap;"));});l.appendChild(footer);
+        var btns=diagBody.querySelectorAll("button");if(page<0&&btns[diagIndex])btns[diagIndex].focus();else if(page===0||page===1||page===2||page===5){diagBody.tabIndex=-1;diagBody.focus({preventScroll:true});}else if(btns[0])btns[0].focus();
+    }
+    function diagKey(ev){
+        if(!l||!l.isConnected)return false;var key=ev.keyCode||ev.which;
+        if([13,27,37,38,39,40,404,405,406,461].indexOf(key)<0)return false;
+        ev.preventDefault();ev.stopImmediatePropagation();
+        if(ev.repeat&&(key===13||key===27||key===461||key===404||key===405||key===406))return true;
+        if(key===461||key===27||key===406){if(diagPage>=0)renderDiag(-1);else closeDiag();return true;}
+        if(key===404){diagIndex=3;renderDiag(3);return true;}
+        if(key===405){diagIndex=4;renderDiag(4,centerAction());return true;}
+        var buttons=Array.from(diagBody.querySelectorAll("button")),idx=buttons.indexOf(document.activeElement);
+        if(key===13){if(idx>=0)buttons[idx].click();return true;}
+        if(diagPage===3&&idx===1&&(key===37||key===39)){var api=window.__epicTV004,v=api.visualSettings();api.setVisual({text:Math.max(85,Math.min(125,v.text+(key===37?-5:5)))});renderDiag(3);diagBody.querySelectorAll("button")[1].focus();return true;}
+        if(diagPage===0||diagPage===1||diagPage===2||diagPage===5){if(idx<0){if(key===38||key===40){diagBody.scrollTop+=(key===38?-1:1)*Math.round(innerHeight*.18);if(key===40&&diagBody.scrollTop+diagBody.clientHeight>=diagBody.scrollHeight-4&&buttons[0])buttons[0].focus();}return true;}if(idx===0&&key===38){diagBody.focus();diagBody.scrollTop=Math.max(0,diagBody.scrollTop-innerHeight*.18);return true;}}
+        var next=idx<0?0:Math.max(0,Math.min(buttons.length-1,idx+(key===38||key===37?-1:1)));if(buttons[next]){buttons[next].focus();buttons[next].scrollIntoView({block:"nearest",inline:"nearest"});}return true;
+    }
+    function _(){if(l&&l.isConnected){closeDiag();return;}openDiag();}
+    function F() {
+        clearTimeout(h), g = 0, v && (v.remove(), v = null);
+    }
+    function W(e) {
+        if (!e || !e.isConnected || e.disabled || e.closest("[hidden]")) return !1;
+        var t = e.getBoundingClientRect(), n = getComputedStyle(e);
+        return t.width > 1 && t.height > 1 && "none" !== n.display && "hidden" !== n.visibility && "none" !== n.pointerEvents;
+    }
+    function topLayer(){
+        var api=window.__epicTV004;
+        return api&&api.frontLayer?api.frontLayer():null;
+    }
+    function closeSheets(sheet){
+        for(var count=0;sheet&&sheet.isConnected&&count<32;count++){
+            if(!W(sheet)||k(sheet)||!sheet.querySelector(".peli-ficha"))return;
+            var button=H(sheet,'.peli-ficha .pn-atras,.peli-ficha button.cerrar,.peli-ficha button[aria-label="Volver"]');
+            if(!button)return;button.click();
+            if(sheet.isConnected)return;
+            sheet=topLayer();
+        }
+    }
+    function H(e, t) {
+        for (var n = e.querySelectorAll(t), a = n.length - 1; a >= 0; a--) if (W(n[a])) return n[a];
+        return null;
+    }
+
+}();

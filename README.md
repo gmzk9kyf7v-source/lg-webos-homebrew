@@ -1,9 +1,11 @@
-# Epic+LG 0.0.27 — revisión 4 de validación independiente
+# Epic+LG 0.0.27 R5 — validación independiente
 
-[IPK R4](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.27_all.ipk) · [Auditoría R4](EpicPlus-TV-Lite-Compat-LAB/0.0.27/AUDITORIA-0.0.27-R4.md) · [Respaldo inmutable R3](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/2a03721b52b229dd2751cf361c754c662583c1e6/Epic%2BLG_0.0.27_all.ipk) · [Respaldo R2](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/95974af39497149bb35032b6431e8146db267ac2/Epic%2BLG_0.0.27_all.ipk)
+Catálogo Homebrew: https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/repo.json
 
-Catálogo Homebrew: `https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/repo.json`. Mismo ID y versión 0.0.27. Homebrew puede no presentar actualización automática del mismo número; instalar encima mediante la herramienta LG de desarrollo, sin desinstalar. Persistencia en hardware pendiente de comprobar.
+IPK: 157.530 bytes; SHA-256 `b7b24265e12264edadf6238a1faf1c6d1018964cbd77b439da1606c1a9ea9f52`. Mismo ID y versión técnica para preservar instalación y calibración. La etiqueta R5 aparece en arranque y diagnóstico. Homebrew puede requerir instalación encima si no ofrece actualizar una versión igual.
 
-R4: estimación conservadora de segmentos tras transiciones, restauración independiente de parámetros, protección de reserva y fuente, tratamiento de muestras tardías, calibración sin escrituras redundantes, observación geométrica acotada y prioridad al mando. Sin motor adicional ni cambio deliberado de resolución/ABR ni órdenes de borrado de SourceBuffer.
+R5 distingue HLS nativo probable, MSE sin gestor, fuente blob no vinculada, HLS.js sin verificación y HLS.js compatible con métodos auditados. Solo el último caso con propiedad, pistas y nivel verificados permite ajustar el búfer. No cambia motor, fuente, códec, ABR ni resolución. El volumen es aproximado y no equivale a RAM.
 
-Paquete exacto auditado: 151310 bytes. SHA-256 `11c82125e79ae27061b3ee0d0e126244c4912b828eb10191669c11b13a3e7525`. 20 grupos de regresión aprobados; 168 horas de simulación acumulada, no reproducción física; 2120 acciones comparativas en Chromium 79 y pruebas cortas de medios sintéticos. Validación prolongada en LG pendiente, no promocionada como estable. Las otras ramas y catálogo principal permanecen intactos.
+Auditoría y resultados: `EpicPlus-TV-Lite-Compat-LAB/0.0.27/AUDITORIA-0.0.27-R5.md` y `RESULTADOS-0.0.27-R5.json`. La validación física prolongada en LG y del proveedor Epic está pendiente.
+
+R4 permanece disponible en el commit `2486fc472f519dc542db166852d1069a03bff63e`. No se añade ni se restaura ninguna aplicación LAB en el catálogo.

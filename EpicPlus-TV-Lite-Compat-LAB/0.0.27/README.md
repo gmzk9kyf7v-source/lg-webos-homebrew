@@ -1,4 +1,4 @@
-# Epic+LG 0.0.27 revisión 4 — Epic Buffer Control
+# Epic+LG 0.0.27 revisión 5 — Epic Buffer Control
 
 Se mantiene el identificador de la edición 0.0.26. Esta publicación es una candidata independiente, no la edición estable principal.
 
@@ -27,3 +27,5 @@ Historial: consultar `AUDITORIA-0.0.27-R2.md` y `RESULTADOS-0.0.27-R2.json`. Par
 Revisión 3: consultar `AUDITORIA-0.0.27-R3.md` y `RESULTADOS-0.0.27-R3.json`; pruebas adicionales `test-audit-r3.js`, `test-audit-browser-r3.js` y `test-sample-cost-r3.js`.
 
 Revisión 4: consultar `AUDITORIA-0.0.27-R4.md` y `RESULTADOS-0.0.27-R4.json`. Se añaden las pruebas específicas `test-audit-r4.js`, `test-geometry-r4-work.js`, `test-hls-real-r4-zero.js` y `stress-audit-r4.js`. La política conserva los límites nativos y protege las transiciones de fuente y calidad; no se fuerza la limpieza de memoria del sistema.
+
+Revisión 5: identificar `HLS nativo probable`, `MSE identificado; gestor no vinculado`, `blob sin asociación MSE`, HLS.js sin verificación y HLS.js 1.5.20 compatible con métodos auditados. Identificación inicial y tardía, datos fuente/pistas sin URLs, rampas estimadas por segundos y volumen, dos gráficas independientes y límites originales protegidos. Consultar `AUDITORIA-0.0.27-R5.md` y `RESULTADOS-0.0.27-R5.json`. La prueba real A/V usa contenido sintético H.264 + AAC silencioso generado localmente. Las simulaciones de larga duración no implican horas físicas en LG.

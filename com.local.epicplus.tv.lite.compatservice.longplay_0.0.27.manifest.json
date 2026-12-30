@@ -2,14 +2,14 @@
   "id": "com.local.epicplus.tv.lite.compatservice.longplay",
   "version": "0.0.27",
   "type": "web",
-  "title": "Epic+LG 0.0.27 R4",
-  "shortDescription": "Revisión 4: protecciones del búfer, calibración y menor carga geométrica. Validación independiente; pendiente de prueba prolongada en LG.",
+  "title": "Epic+LG 0.0.27 R5",
+  "shortDescription": "Revisión 5: identificación del motor, HLS.js verificado y calibración progresiva del búfer. Candidata independiente; validación física LG pendiente.",
   "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.27/app/icon.png",
   "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.27",
   "rootRequired": false,
   "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.27_all.ipk",
   "ipkHash": {
-    "sha256": "11c82125e79ae27061b3ee0d0e126244c4912b828eb10191669c11b13a3e7525"
+    "sha256": "b7b24265e12264edadf6238a1faf1c6d1018964cbd77b439da1606c1a9ea9f52"
   },
-  "ipkSize": 151310
+  "ipkSize": 157530
 }

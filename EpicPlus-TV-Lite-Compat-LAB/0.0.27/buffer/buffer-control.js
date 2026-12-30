@@ -1,11 +1,11 @@
-/* Epic Buffer Control — versioned policy, no network/decoder or SourceBuffer commands.
-   The only actuator is the existing HLS.js 1.5.20 buffer-controller configuration. */
+/* Epic Buffer Control R5 — bounded engine evidence, reference-compatible HLS policy.
+   No SourceBuffer commands, network, player resets, or ABR changes. */
 (function(root,factory){
   if(typeof module==="object"&&module.exports)module.exports=factory;
   else if(root.top===root&&root.location.origin==="https://epictvparaiphone.top"&&!root.__epicBufferControl){
     try{factory(root,true);}catch(_){}
   }
-})(typeof window==="object"?window:this,function(w,install){
+})(typeof window==="object"?window:this,function(w,install,testProof){
   "use strict";
   var d=w.document,KEY="__epic_own_buffer_v001",KINDS=["live","film","series"],
       MODES=["off","observe","auto","manual"],FLOORS={live:90,film:240,series:180},
@@ -13,7 +13,7 @@
       mapping=new WeakMap(),rateMemory=new WeakMap(),unrestored=new WeakMap(),restoreFailures=0,restoreWarning=false,patched=null,early=null,active=null,sharedOwner=null,timer=0,uiTimer=0,stopped=false,ui=null,
       saved=true,settings=load(),history=[],head=0,last=null,lastPolicy="sin vídeo",lastEvent="sin limpieza constatada",
       count=0,rollbacks=0,interruptionCount=0,briefWaits=0,retired=0,lastWrite=0,blocked=new WeakSet(),historyVersion=0,sharedTicks=0,localTicks=0,
-      selectedProfile="live",clock=function(){return w.performance.now();};
+      selectedProfile="live",msRecords=new WeakMap(),urlRecords=new Map(),mediaHooks=[],mseSerial=0,lateProbe=null,clock=function(){return w.performance.now();};
   function clone(x){return JSON.parse(JSON.stringify(x));}
   function whole(x,lo,hi){return typeof x==="number"&&isFinite(x)&&Math.floor(x)===x&&x>=lo&&x<=hi;}
   function validProfile(x,k){return x&&whole(x.behind,FLOORS[k],1800)&&whole(x.future,30,90)&&whole(x.period,20,120)&&whole(x.mib,128,768);}
@@ -52,10 +52,63 @@
     var a=w.__epicTV004;if(!a||typeof a.bufferTarget!=="function")return null;
     var x=a.bufferTarget();return x&&x.video&&KINDS.indexOf(x.kind)>=0?x:null;
   }
+  // Compatibility fingerprints of the relevant methods of the locally audited
+  // upstream 1.5.20 build. Not a cryptographic attestation of the whole library.
+  // Another build is observation-only unless these methods AND ownership match.
+  var REF_H={attachMedia:"89:2138319420:2584743824",detachMedia:"88:1197326616:2118269650",loadSource:"339:94222594:194420760",trigger:"428:1614326990:1187781736"},
+      REF_B={trimBuffers:"524:1617525929:4291604835",flushBackBuffer:"510:663458270:1193824878",onBufferFlushing:"393:599777205:1017245125",removeExecutor:"474:3860013572:1350279274",getSourceBufferTypes:"49:802503177:652308897",createSourceBuffers:"1135:3107462217:2602300253",onMediaAttaching:"892:3492945391:160451039"},
+      REF_Q={append:"84:3938278412:873840860",shiftAndExecuteNext:"55:3198789835:2495703707",executeNext:"259:940734821:392477995"};
+  function signature(fn){if(typeof fn!=="function")return "";var t=Function.prototype.toString.call(fn),a=2166136261,b=5381;for(var i=0;i<t.length;i++){a=Math.imul(a^t.charCodeAt(i),16777619);b=Math.imul(b,33)^t.charCodeAt(i);}return t.length+":"+(a>>>0)+":"+(b>>>0);}
+  function originalMethod(obj,key){var f=obj&&obj[key];if(patched&&key==="attachMedia"&&f===patched.fn)return patched.desc.value;if(lateProbe&&key==="trigger"&&f===lateProbe.fn)return lateProbe.desc.value;return f;}
+  function checkMethods(obj,ref,checks){if(!obj)return false;var ks=Object.keys(ref);for(var i=0;i<ks.length;i++){var k=ks[i],f=originalMethod(obj,k);if(signature(f)!==ref[k])return false;checks.push({o:obj,k:k,f:f});}return true;}
+  function proof(h){try{
+    // Test injection is only available to CommonJS callers, never the page bootstrap.
+    if(typeof testProof==="function"&&testProof(h))return {mock:true,checks:[]};
+    if(!h||!h.constructor||h.constructor.version!=="1.5.20")return null;
+    var b=h.bufferController,q=b&&b.operationQueue,checks=[];
+    if(!b||b.hls!==h||!checkMethods(h,REF_H,checks)||!checkMethods(b,REF_B,checks)||!checkMethods(q,REF_Q,checks))return null;
+    return {b:b,q:q,checks:checks};
+  }catch(_){return null;}}
+  function authentic(entry,v){try{
+    var p=entry&&entry.proof,h=entry&&entry.h;if(!p||h.media!==v)return false;if(p.mock)return true;
+    var b=p.b;if(h.bufferController!==b||b.operationQueue!==p.q||b.hls!==h||b.media!==v||!b.mediaSource||b.mediaSource.readyState!=="open"||!b._objectUrl||v.currentSrc!==b._objectUrl)return false;
+    for(var i=0;i<p.checks.length;i++){var c=p.checks[i];if(originalMethod(c.o,c.k)!==c.f)return false;}
+    // All SourceBuffers must be the same ones owned by the verified HLS controller.
+    var sb=b.mediaSource.sourceBuffers,tracks=b.sourceBuffer,keys=tracks&&Object.keys(tracks);if(!sb||!keys||!keys.length||keys.length!==sb.length)return false;
+    for(var j=0;j<sb.length;j++){var found=false;for(var k=0;k<keys.length;k++)if(tracks[keys[k]]===sb[j])found=true;if(!found)return false;}
+    return true;
+  }catch(_){return false;}}
+  function remember(h,v){if(!v||v.tagName!=="VIDEO"||h.media!==v)return;var old=mapping.get(v);if(old&&old.h===h&&old.src===v.currentSrc)return;mapping.set(v,{h:h,proof:proof(h),src:v.currentSrc});}
   function binding(v){var entry=mapping.get(v);return entry&&entry.h.media===v?entry:null;}
+  function sourceKind(v){try{if(v.srcObject)return "objeto multimedia";var src=v.currentSrc||"";if(/^blob:/i.test(src))return "blob";if(/^https?:/i.test(src))return /\.m3u8(?:[?#]|$)/i.test(src)?"HLS directo":"HTTP directo";return src?"otra fuente":"sin fuente";}catch(_){return "desconocida";}}
+  function engineEvidence(v,entry,info){
+    var src=sourceKind(v),rec=urlRecords.get(v.currentSrc),native="",version=null;
+    try{native=v.canPlayType&&v.canPlayType("application/vnd.apple.mpegurl")||"";version=w.Hls&&typeof w.Hls.version==="string"?w.Hls.version.slice(0,32):null;}catch(_){}
+    var name=info?"HLS.js 1.5.20 verificado":entry?entry.proof?"HLS identificado; propiedad/nivel pendiente":"HLS identificado; compilación no verificada":rec?"MSE identificado; gestor no vinculado":src==="HLS directo"&&native?"HLS nativo probable":src==="HTTP directo"&&native?"reproducción directa; HLS nativo posible":src==="blob"?"blob sin asociación MSE":version?"HLS disponible; instancia no identificada":"motor no identificado";
+    if(info&&info.entry.proof.mock)name="HLS.js 1.5.20 verificado (modelo)";
+    return {name:name,source:src,native:!!native,hls:version,mse:!!rec||!!(info&&!info.entry.proof.mock),tracks:info&&!info.entry.proof.mock?info.entry.proof.b.mediaSource.sourceBuffers.length:rec?rec.tracks:null,mseState:info&&!info.entry.proof.mock?"open":rec?rec.state:null,verified:!!info,attached:!!entry,build:entry?(entry.proof?"métodos de referencia":"no verificada"):"N/D"};
+  }
+  // Metadata only: bounded URL association, no strong reference to MediaSource,
+  // no segment/append hooks, no source URL emitted or persisted. Calls stay native.
+  function wrapMedia(obj,key,after){try{var desc=obj&&Object.getOwnPropertyDescriptor(obj,key);if(!desc||!desc.writable||typeof desc.value!=="function")return;var original=desc.value,fn=function(){var r=original.apply(this,arguments);try{after(this,arguments,r);}catch(_){}return r;};Object.defineProperty(obj,key,Object.assign({},desc,{value:fn}));mediaHooks.push({obj:obj,key:key,desc:desc,fn:fn});}catch(_){}}
+  function record(ms){var r=msRecords.get(ms);if(!r){r={id:++mseSerial,tracks:0,state:ms.readyState};msRecords.set(ms,r);if(ms.addEventListener){ms.addEventListener("sourceopen",function(){r.state="open";});ms.addEventListener("sourceended",function(){r.state="ended";});ms.addEventListener("sourceclose",function(){r.state="closed";r.tracks=0;});}}return r;}
+  function watchMedia(){if(mediaHooks.length||!w.MediaSource||!w.URL)return;var proto=w.MediaSource.prototype;
+    wrapMedia(w.URL,"createObjectURL",function(_,args,url){if(!proto.isPrototypeOf(args[0])||typeof url!=="string")return;var r=record(args[0]);urlRecords.set(url,r);while(urlRecords.size>24)urlRecords.delete(urlRecords.keys().next().value);});
+    // Revocation does not detach an already attached MSE. Keep its bounded metadata.
+    wrapMedia(proto,"addSourceBuffer",function(ms){record(ms).tracks=ms.sourceBuffers.length;});
+    wrapMedia(proto,"removeSourceBuffer",function(ms){record(ms).tracks=ms.sourceBuffers.length;});
+  }
+  function unwatchMedia(){mediaHooks.forEach(function(e){try{if(e.obj[e.key]===e.fn)Object.defineProperty(e.obj,e.key,e.desc);}catch(_){}});mediaHooks=[];urlRecords.clear();msRecords=new WeakMap();}
+  // Late local Hls instance: temporarily observe the reference trigger only,
+  // at most 20 seconds per source, and retire on first verified association.
+  function releaseProbe(){if(!lateProbe)return;var e=lateProbe;lateProbe=null;try{if(e.proto.trigger===e.fn)Object.defineProperty(e.proto,"trigger",e.desc);}catch(_){}}
+  function tryLate(a){if(a.entry||a.probed||sourceKind(a.v)!=="blob"||!patched)return;a.probed=true;var proto=patched.proto,desc=Object.getOwnPropertyDescriptor(proto,"trigger");if(!desc||!desc.writable||signature(desc.value)!==REF_H.trigger)return;var original=desc.value,until=clock()+20000,v=a.v;
+    function wrapped(event){var r=original.apply(this,arguments);try{if(clock()>until||active!==a){releaseProbe();return r;}if(this.media===v&&/^(hlsFragChanged|hlsLevelLoaded|hlsMediaAttached|hlsFragBuffered)$/.test(event)){remember(this,v);var e=binding(v);if(e&&authentic(e,v))releaseProbe();}}catch(_){}return r;}
+    try{Object.defineProperty(proto,"trigger",Object.assign({},desc,{value:wrapped}));lateProbe={proto:proto,desc:desc,fn:wrapped,until:until};}catch(_){}
+  }
   function hlsInfo(v,k){
     var entry=binding(v),h=entry&&entry.h;
-    if(!h||!h.config)return null;
+    if(!h||!h.config||!authentic(entry,v))return null;
     var levels=h.levels,level=levels&&levels[h.currentLevel],detail=level&&level.details;
     if(!detail||typeof detail.live!=="boolean"||detail.live!==(k==="live"))return null;
     var dur=detail.levelTargetDuration||detail.targetduration;
@@ -128,17 +181,17 @@
     if(!ok){restoreFailures++;restoreWarning=true;if(a.entry)blocked.add(a.entry);}
     a.applied=null;if(last){last.applied=null;last.verified=false;last.projection=null;last.effective=null;last.budget=null;last.margin=null;}lastPolicy=reason;return ok;
   }
-  function clearActive(reason){restore(reason);if(active)retired++;active=null;last=null;lastPolicy=reason;}
+  function clearActive(reason){releaseProbe();restore(reason);if(active)retired++;active=null;last=null;lastPolicy=reason;}
   function stopTimer(){if(timer)w.clearTimeout(timer);timer=0;}
   function schedule(){if(!timer&&!stopped&&!d.hidden&&settings.mode!=="off"&&active&&sharedOwner!==active.v){
     var a=active;timer=w.setTimeout(function(){timer=0;if(active===a)tick();else schedule();},10000);
   }}
   function attach(v,k){
     var entry=binding(v);
-    if(entry){if(entry.src!==undefined&&entry.src!==v.currentSrc){entry={h:entry.h};mapping.set(v,entry);}entry.src=v.currentSrc;}
+    if(entry){if(entry.src!==undefined&&entry.src!==v.currentSrc){entry={h:entry.h,proof:entry.proof};mapping.set(v,entry);}entry.src=v.currentSrc;}
     if(active&&active.v===v&&active.kind===k&&active.src===v.currentSrc&&active.entry===entry)return;
     stopTimer();clearActive("cambio de reproducción");history=[];head=0;historyVersion++;last=null;lastEvent="sin limpieza constatada en esta fuente";
-    active={v:v,kind:k,previous:null,at:clock(),healthy:0,sinceStable:0,lastTune:-Infinity,config:null,applied:null,original:null,info:null,stall:false,src:v.currentSrc,entry:entry,lateStill:0,eviction:false,verifyAt:clock()};
+    active={v:v,kind:k,previous:null,at:clock(),healthy:0,sinceStable:0,lastTune:-Infinity,config:null,applied:null,original:null,info:null,stall:false,src:v.currentSrc,entry:entry,lateStill:0,eviction:false,verifyAt:clock(),probed:false,ramp:false,rampCount:0,rampAt:0,rampFirst:null,frameBad:0};
     schedule();
   }
   function suspend(reason){stopTimer();clearActive(reason);}
@@ -157,17 +210,18 @@
   function tick(shared){
     var a=active;if(!a)return;
     try{
-      var v=a.v,now=clock(),target;
+      var v=a.v,now=clock(),target;if(lateProbe&&now>=lateProbe.until)releaseProbe();
       if(!shared||now-a.verifyAt>=60000){target=getTarget();a.verifyAt=now;if(!target||target.video!==v||target.kind!==a.kind){suspend("reproducción no elegible");return;}}
       if(stopped||d.hidden||settings.mode==="off"||!v.isConnected||v.ended||v.paused||v.seeking){suspend("reproducción no elegible");return;}
       // Check generation before attributing an error to an old calibration.
       if(a.src!==v.currentSrc||a.entry!==binding(v)){if(v.error)suspend("error de nueva fuente; sin atribución a calibración anterior");else attach(v,a.kind);return;}
       if(v.error){fail("error");suspend("error de vídeo");return;}
+      if(!a.entry)tryLate(a);
       var s=shared||ranges(v),info=hlsInfo(v,a.kind),dt=now-a.at;
       if(!s||!finite(s.time)||!finite(s.behind)||!finite(s.ahead)||!finite(s.otherFuture)||s.behind<0||s.ahead<0||s.otherFuture<0){fail("rangos no disponibles");schedule();return;}
       if(shared)sharedTicks++;else localTicks++;
       var currentH=a.entry&&a.entry.h,currentLevel=currentH&&currentH.levels&&currentH.levels[currentH.currentLevel];
-      var temporarilyUnknown=!info&&a.info&&currentH===a.info.h&&currentH.config===a.config&&(!currentLevel||!currentLevel.details);
+      var temporarilyUnknown=!info&&a.info&&currentH===a.info.h&&currentH.config===a.config&&authentic(a.entry,v)&&(!currentLevel||!currentLevel.details);
       if(!info){a.sinceStable=0;a.eviction=false;}
       // Validate the owned configuration even while the ABR level is missing.
       if(a.applied){
@@ -185,7 +239,8 @@
         else if(prev.behind-s.behind>=2){count++;evicted=true;lastEvent="reducción observada de "+Math.round(prev.behind-s.behind)+" s (evicción del motor)";}
       }
       var peak=account(a,s,info),estimate=bytesEstimate(s,peak);
-      last={kind:a.kind,sampledAt:now,engine:info?"HLS.js 1.5.20":a.entry?"HLS identificado; nivel pendiente":patched?"HLS disponible; instancia no identificada":"nativo / MSE no controlado",behind:s.behind,ahead:s.ahead,otherFuture:s.otherFuture,ranges:s.ranges,frames:s.frames,drops:s.drops,mib:estimate,ready:v.readyState,protected:0,projection:null,budget:null,margin:null,limited:false,applied:a.applied?clone(a.applied):null,verified:false,effective:null,frontSensitive:false};
+      var evidence=engineEvidence(v,a.entry,info);
+      last={kind:a.kind,sampledAt:now,engine:evidence.name,evidence:evidence,first:s.first,end:s.end,proposed:null,ramp:false,behind:s.behind,ahead:s.ahead,otherFuture:s.otherFuture,ranges:s.ranges,frames:s.frames,drops:s.drops,mib:estimate,ready:v.readyState,protected:0,projection:null,budget:null,margin:null,limited:false,applied:a.applied?clone(a.applied):null,verified:false,effective:null,frontSensitive:false};
       history[head]=[Math.round(s.behind),Math.round(s.ahead)];head=(head+1)%60;historyVersion++;
       a.previous=s;a.at=now;
       var duration=v.duration,normal=v.playbackRate===1&&v.readyState>=3&&w.navigator.onLine!==false,
@@ -210,9 +265,10 @@
       // Frame evidence is optional on old LG, never treated as proof of display.
       var badFrames=prev.frames!==null&&s.frames!==null&&(s.frames<=prev.frames||prev.drops!==null&&s.drops!==null&&s.drops-prev.drops>=s.frames-prev.frames);
       if(badFrames||!info){a.sinceStable=0;a.eviction=false;}else a.sinceStable+=dt;
+      if(badFrames&&a.applied){a.frameBad++;if(a.frameBad>=2){fail("avance o reserva insuficiente");schedule();return;}}else a.frameBad=0;
       if(evicted&&a.applied&&!badFrames)a.eviction=true;
       var sessionBlocked=a.entry&&blocked.has(a.entry)||info&&unrestored.has(info.c);
-      if(!info||settings.mode==="observe"||sessionBlocked||!saved){lastPolicy=sessionBlocked?"protección activa hasta nueva calibración":!info?temporarilyUnknown?"nivel temporalmente no disponible":"solo observación: instancia no identificada":!saved?"almacenamiento no disponible":"solo observación";schedule();return;}
+      if(!info||settings.mode==="observe"||sessionBlocked||!saved){lastPolicy=sessionBlocked?"protección activa hasta nueva calibración":!info?temporarilyUnknown?"nivel temporalmente no disponible":"solo observación: "+evidence.name:!saved?"almacenamiento no disponible":"solo observación";schedule();return;}
       var p=settings.mode==="auto"?settings.learned[a.kind]:settings.fallback[a.kind]?stableProfile(a.kind):settings.profiles[a.kind];
       if(!a.original){a.config=info.c;a.key=info.key;a.original={rear:info.c[info.key],future:info.c.maxBufferLength};}
       if(a.applied&&(a.config[a.key]!==a.applied.rear||a.config.maxBufferLength!==a.applied.future)){
@@ -225,23 +281,50 @@
       }
       var proposed=plan(p,s,info,a.original,peak);last.protected=proposed.reserve;last.projection=proposed.projection;last.budget=proposed.budget;last.margin=proposed.margin;last.limited=proposed.limited||estimate!==null&&estimate>p.mib;last.effective=proposed.effective;last.frontSensitive=proposed.frontSensitive;
       if(rearLimit(a.original.rear)<proposed.reserve){restore("reserva original del sitio inferior al mínimo propio; solo observación");schedule();return;}
-      if(a.healthy>=60000&&now-a.lastTune>=p.period*1000){
+      last.proposed={rear:proposed.rear,future:proposed.future};
+      // Large pre-existing backlogs are not flushed all at once. Stage only on
+      // observed range advancement; cap work by segment duration and estimated bytes.
+      // If the budget cannot outrun playback, leave this source to its own engine.
+      var excess=Math.max(0,s.behind-proposed.rear),chunk=Math.min(180,p.period*2+Math.ceil(info.target*2),peak?Math.floor(96*1048576*8/peak)-Math.ceil(info.target*2):0);
+      if((!a.applied||proposed.rear<a.applied.rear)&&(excess>300||peak&&excess*peak/8/1048576>96))a.ramp=true;
+      last.ramp=a.ramp;
+      if(a.ramp&&a.rampCount>0&&a.applied&&a.applied.rear>proposed.rear){
+        if(a.rampFirst!==null&&finite(s.first)&&s.first>a.rampFirst+1){a.rampFirst=s.first;a.rampAt=now;}
+        if(now-a.rampAt>Math.max(90000,p.period*3000)){restore("rampa sin evicción comprobada; solo observación");blocked.add(info.entry);schedule();return;}
+      }
+      if(a.healthy>=60000&&now-a.lastTune>=p.period*1000&&!badFrames){
         a.lastTune=now;
+        if(a.ramp){
+          if(chunk<=p.period+info.target||!finite(s.first)){
+            // Do not discard an already safe cap on ABR pressure. A fresh late
+            // association without budget stays passive; an existing policy is kept.
+            if(a.applied){a.ramp=false;a.rampCount=0;last.ramp=false;proposed.rear=a.applied.rear;proposed.future=Math.min(a.applied.future,proposed.future);}
+            else {lastPolicy="acumulación extensa: aplicar en próxima fuente";blocked.add(info.entry);schedule();return;}
+          }else{
+          if(a.rampCount>0&&a.applied&&a.applied.rear>proposed.rear&&!a.eviction){lastPolicy="rampa: esperar evicción observada";schedule();return;}
+          var stage=Math.max(proposed.rear,Math.ceil(s.behind-chunk));
+          if(a.applied)stage=Math.min(a.applied.rear,stage);
+          proposed.rear=Math.min(rearLimit(a.original.rear),stage);
+          // During the ramp keep the original future policy; never increase load.
+          proposed.future=a.original.future;
+          if(proposed.rear<=last.proposed.rear){a.ramp=false;a.rampCount=0;}
+          }
+        }
         if(!a.applied||a.applied.rear!==proposed.rear||a.applied.future!==proposed.future){
           if(!a.applied&&proposed.rear===a.original.rear&&proposed.future===a.original.future){lastPolicy="política original suficiente";schedule();return;}
           if(info.h.media!==v||v.seeking||v.paused||d.hidden){schedule();return;}
           if(!a.applied&&(info.c[info.key]!==a.original.rear||info.c.maxBufferLength!==a.original.future)){blocked.add(info.entry);schedule();return;}
           a.applied={rear:proposed.rear,future:proposed.future};
           try{info.c[info.key]=proposed.rear;info.c.maxBufferLength=proposed.future;if(info.c[info.key]!==proposed.rear||info.c.maxBufferLength!==proposed.future)throw Error("readback");}catch(_){fail("configuración no disponible");schedule();return;}
-          a.sinceStable=0;a.eviction=false;lastPolicy="política HLS aplicada";
+          a.sinceStable=0;a.eviction=false;if(a.ramp){a.rampCount++;a.rampAt=now;a.rampFirst=s.first;}lastPolicy=a.ramp?"rampa HLS aplicada":"política HLS aplicada";
         }
       }
       if(a.applied){
         last.applied=clone(a.applied);
-        var within=s.behind<=a.applied.rear+proposed.margin&&estimate!==null&&estimate<=p.mib&&!proposed.limited&&!badFrames;
+        var within=!a.ramp&&s.behind<=a.applied.rear+proposed.margin&&estimate!==null&&estimate<=p.mib&&!proposed.limited&&!badFrames;
         if(!within)a.sinceStable=0;
-        last.verified=within&&a.eviction;
-        if(!within)lastPolicy=badFrames?"contador de frames sin avance; aprendizaje suspendido":s.behind>a.applied.rear+proposed.margin?"limpieza aún no verificada":"presión estimada; reserva prioritaria";
+        last.verified=within&&a.eviction;last.ramp=a.ramp;
+        if(!within)lastPolicy=a.ramp?"rampa progresiva; objetivo aún no alcanzado":badFrames?"contador de frames sin avance; aprendizaje suspendido":s.behind>a.applied.rear+proposed.margin?"limpieza aún no verificada":"presión estimada; reserva prioritaria";
         else lastPolicy=last.verified?"limpieza observada; política HLS aplicada":"política HLS aplicada; pendiente de verificar limpieza";
       }
       if(a.applied&&last.verified&&a.sinceStable>=600000&&now-lastWrite>=600000){
@@ -302,13 +385,13 @@
     function wrapped(v){
       // Original method is called exactly once with the original this/arguments and its original exception semantics.
       var result=original.apply(this,arguments);
-      try{if(v&&v.tagName==="VIDEO"&&this.media===v)mapping.set(v,{h:this});}catch(_){}
+      try{remember(this,v);}catch(_){}
       return result;
     }
     try{Object.defineProperty(proto,"attachMedia",Object.assign({},desc,{value:wrapped}));patched={proto:proto,desc:desc,fn:wrapped};}catch(_){}
   }
   function unhook(){
-    if(!patched)return;
+    releaseProbe();if(!patched)return;
     try{if(patched.proto.attachMedia===patched.fn)Object.defineProperty(patched.proto,"attachMedia",patched.desc);}catch(_){}
     patched=null;
   }
@@ -323,12 +406,12 @@
   }
   function scriptLoaded(ev){if(ev.target&&ev.target.tagName==="SCRIPT")hook();}
   function visibility(){if(d.hidden){suspend("documento oculto");unmount();}else if(!stopped){hook();activity();}}
-  function hide(){stopped=true;suspend("documento suspendido");unmount();releaseEarly();unhook();}
-  function show(){stopped=false;hook();activity();}
+  function hide(){stopped=true;suspend("documento suspendido");unmount();releaseEarly();unhook();unwatchMedia();}
+  function show(){stopped=false;if(settings.mode!=="off")watchMedia();hook();activity();}
   function mode(m){
     if(MODES.indexOf(m)<0)return;
     suspend("modo cambiado");settings.mode=m;persist();blocked=new WeakSet();
-    if(m==="off"){releaseEarly();unhook();}else {hook();watchEarly();activity();}
+    if(m==="off"){releaseEarly();unhook();unwatchMedia();}else {watchMedia();hook();watchEarly();activity();}
   }
   function update(k,field,value){
     if(KINDS.indexOf(k)<0||["behind","future","period","mib"].indexOf(field)<0)return false;
@@ -357,9 +440,11 @@
     var track=make("div",null,"display:flex;height:1.2em;overflow:hidden;border-radius:.3em;background:#304137;");
     var spans=["#b77925","#6a9cdb","#a4d836","#72806d"].map(function(color){var el=make("div",null,"background:"+color+";width:0%;height:100%");track.appendChild(el);return el;});
     var legend=make("div","", "font:400 .76em/1.2 Arial,sans-serif;");
-    var graph=make("div",null,"display:flex;align-items:flex-end;gap:1px;height:2.5em;background:#18241f;overflow:hidden;");
-    var columns=[];for(var j=0;j<60;j++){var col=make("div",null,"flex:1;background:#a4d836;height:0%;");graph.appendChild(col);columns.push(col);}
-    dashboard.append(status,track,legend,graph);body.appendChild(dashboard);
+    var graph=make("div",null,"display:flex;align-items:flex-end;gap:1px;height:2em;background:#18241f;overflow:hidden;");
+    var rearGraph=make("div",null,"display:flex;align-items:flex-end;gap:1px;height:2em;background:#18241f;overflow:hidden;");
+    var columns=[],rearColumns=[];for(var j=0;j<60;j++){var col=make("div",null,"flex:1;background:#a4d836;height:0%;");graph.appendChild(col);columns.push(col);var rc=make("div",null,"flex:1;background:#6a9cdb;height:0%;");rearGraph.appendChild(rc);rearColumns.push(rc);}
+    var rearLabel=make("div","Anterior", "font:400 .76em/1.2 Arial,sans-serif;"),futureLabel=make("div","Futuro", "font:400 .76em/1.2 Arial,sans-serif;");
+    dashboard.append(status,track,legend,rearLabel,rearGraph,futureLabel,graph);body.appendChild(dashboard);
     body.appendChild(button("Modo: "+modeNames[settings.mode],"OK: cambiar · desactivar libera nuestra intervención",redraw(function(){mode(MODES[(MODES.indexOf(settings.mode)+1)%MODES.length]);})));
     body.appendChild(button("Perfil: "+profileNames[selectedProfile],settings.mode==="manual"&&settings.fallback[selectedProfile]?"Protección: se usará la calibración estable; modificar para reactivar la manual":"OK: cambiar perfil de calibración",redraw(function(){selectedProfile=KINDS[(KINDS.indexOf(selectedProfile)+1)%3];})));
     fields.forEach(function(field,i){
@@ -373,12 +458,13 @@
     ui={body:body};var paintedVersion=-1,previousWidths=[],previousStatus="",previousLegend="";
     function paint(){
       if(!ui||ui.body!==body||!body.isConnected||d.hidden)return;
-      var x=snapshot(paintedVersion===historyVersion),s=x.current, b=s?s.behind:0,a=s?s.ahead:0,protectedRear=s?Math.min(b,s.applied?s.applied.rear:s.protected||FACTORY[s.kind].behind):0,allowed=s&&s.applied?Math.max(0,b-protectedRear):0,other=s?s.otherFuture:0,total=Math.max(1,b+a+other);
+      var x=snapshot(paintedVersion===historyVersion),s=x.current, b=s?s.behind:0,a=s?s.ahead:0,protectedRear=s&&s.applied?Math.min(b,s.applied.rear):0,allowed=s&&s.applied?Math.max(0,b-protectedRear):0,other=s?s.otherFuture:0,total=Math.max(1,b+a+other);
       var text=(s?profileNames[s.kind]+" · "+s.engine+" · ready "+s.ready+" · muestra hace "+Math.max(0,Math.floor((clock()-s.sampledAt)/1000))+" s":"Sin vídeo activo")+"\n"+x.status+" · "+(x.saved?"ajustes locales guardados":"sin persistencia")+"\n"+
-        (s?"Búfer anterior "+b.toFixed(1)+" s · futuro "+a.toFixed(1)+" s"+(s.otherFuture>0?" · otros rangos futuros "+s.otherFuture.toFixed(1)+" s":"")+" · memoria estimada "+(s.mib===null?"N/D":s.mib+" MiB")+"\nPrevisión de ventana "+(s.projection===null?"N/D":s.projection+" / "+s.budget+" MiB · margen "+s.margin+" s"+(s.limited?" · límite orientativo superado: reserva prioritaria":""))+"\nFrames "+(s.frames===null?"N/D":s.frames)+" · descartes "+(s.drops===null?"N/D":s.drops):"")+"\nIntervalos con evicción observada (sesión) "+x.evictions+" · incidencias "+x.interruptions+" · esperas con reserva "+x.briefWaits+" · retrocesos "+x.rollbacks+"\n"+x.lastEvent+(s&&s.applied?" · "+(s.verified?"limpieza comprobada":"limpieza pendiente"):"")+(s&&s.effective!==null?" · futuro efectivo estimado "+Math.round(s.effective)+" s":"")+(s&&s.frontSensitive?" · ajuste futuro protegido":"")+(x.restoreWarning?"\nAviso: una restauración no se pudo completar en esta sesión.":"")+(x.settings.incident?"\nÚltima protección guardada: "+profileNames[x.settings.incident.kind]+" · "+x.settings.incident.reason:"");if(text!==previousStatus){status.textContent=text;previousStatus=text;}
+        (s?"Búfer anterior "+b.toFixed(1)+" s · futuro "+a.toFixed(1)+" s"+(s.otherFuture>0?" · otros rangos futuros "+s.otherFuture.toFixed(1)+" s":"")+" · memoria estimada "+(s.mib===null?"N/D":s.mib+" MiB")+"\nFuente: "+s.evidence.source+" · HLS nativo compatible: "+(s.evidence.native?"sí":"no/ N/D")+" · MSE: "+(s.evidence.mse?"asociado ("+s.evidence.tracks+" pistas)":"no asociado")+" · HLS: "+(s.evidence.hls||"N/D")+" · compilación: "+s.evidence.build+"\nInicio/fin de rangos: "+(finite(s.first)?s.first.toFixed(1):"N/D")+" / "+(finite(s.end)?s.end.toFixed(1):"N/D")+" s · objetivo posterior: "+(s.proposed?s.proposed.rear+" s":"N/D")+" · aplicado: "+(s.applied?s.applied.rear+" s":"ninguno")+(s.ramp?" · rampa progresiva":"")+"\nPrevisión de ventana "+(s.projection===null?"N/D":s.projection+" / "+s.budget+" MiB · margen "+s.margin+" s"+(s.limited?" · límite orientativo superado: reserva prioritaria":""))+"\nFrames "+(s.frames===null?"N/D":s.frames)+" · descartes "+(s.drops===null?"N/D":s.drops):"")+"\nIntervalos con evicción observada (sesión) "+x.evictions+" · incidencias "+x.interruptions+" · esperas con reserva "+x.briefWaits+" · retrocesos "+x.rollbacks+"\n"+x.lastEvent+(s&&s.applied?" · "+(s.verified?"limpieza comprobada":"limpieza pendiente"):"")+(s&&s.effective!==null?" · futuro efectivo estimado "+Math.round(s.effective)+" s":"")+(s&&s.frontSensitive?" · ajuste futuro protegido":"")+(x.restoreWarning?"\nAviso: una restauración no se pudo completar en esta sesión.":"")+(x.settings.incident?"\nÚltima protección guardada: "+profileNames[x.settings.incident.kind]+" · "+x.settings.incident.reason:"");if(text!==previousStatus){status.textContent=text;previousStatus=text;}
+      var rearColor=s&&s.applied?"#6a9cdb":"#72806d";if(spans[1].getAttribute("data-color")!==rearColor){spans[1].style.background=rearColor;spans[1].setAttribute("data-color",rearColor);}
       [100*allowed/total,100*(b-allowed)/total,100*a/total,100*other/total].forEach(function(value,i){if(previousWidths[i]!==value){spans[i].style.width=value+"%";previousWidths[i]=value;}});
-      var label="Potencialmente eliminable "+allowed.toFixed(1)+" s · protegido "+(b-allowed).toFixed(1)+" s · futuro "+a.toFixed(1)+" s"+(other>0?" · futuro discontinuo "+other.toFixed(1)+" s":"")+" · curva: reserva futura";if(label!==previousLegend){legend.textContent=label;previousLegend=label;}
-      if(paintedVersion!==x.historyVersion){paintedVersion=x.historyVersion;var max=Math.max(30,x.samples.reduce(function(m,v){return Math.max(m,v[1]);},0));columns.forEach(function(c,i){var h=(x.samples[i]?100*x.samples[i][1]/max:0)+"%";if(c.style.height!==h)c.style.height=h;});}
+      var label=(s&&s.applied?"Exceso sobre límite aplicado "+allowed.toFixed(1)+" s · reserva posterior "+(b-allowed).toFixed(1)+" s":"Anterior sin control "+b.toFixed(1)+" s · eliminable N/D")+" · futuro "+a.toFixed(1)+" s"+(other>0?" · futuro discontinuo "+other.toFixed(1)+" s":"");if(label!==previousLegend){legend.textContent=label;previousLegend=label;}
+      if(paintedVersion!==x.historyVersion){paintedVersion=x.historyVersion;var max=Math.max(30,x.samples.reduce(function(m,v){return Math.max(m,v[1]);},0));var rearMax=Math.max(30,x.samples.reduce(function(m,v){return Math.max(m,v[0]);},0));columns.forEach(function(c,i){var h=(x.samples[i]?100*x.samples[i][1]/max:0)+"%";if(c.style.height!==h)c.style.height=h;var rh=(x.samples[i]?100*x.samples[i][0]/rearMax:0)+"%";if(rearColumns[i].style.height!==rh)rearColumns[i].style.height=rh;});var rl="Anterior · escala 0–"+rearMax+" s",fl="Futuro · escala 0–"+max+" s";if(rearLabel.textContent!==rl)rearLabel.textContent=rl;if(futureLabel.textContent!==fl)futureLabel.textContent=fl;}
       uiTimer=w.setTimeout(paint,5000);
     }
     paint();
@@ -389,7 +475,7 @@
     d.addEventListener("load",scriptLoaded,true);d.addEventListener("DOMContentLoaded",function(){releaseEarly();hook();activity();},{once:true});
     ["playing","seeked","canplay","pause","seeking","ended","error","waiting","stalled","emptied","loadstart"].forEach(function(ev){d.addEventListener(ev,activity,true);});
     d.addEventListener("visibilitychange",visibility);d.addEventListener("freeze",hide);d.addEventListener("resume",show);
-    w.addEventListener("pagehide",hide);w.addEventListener("pageshow",show);hook();watchEarly();
+    w.addEventListener("pagehide",hide);w.addEventListener("pageshow",show);if(settings.mode!=="off")watchMedia();hook();watchEarly();
   }
   return api;
 });

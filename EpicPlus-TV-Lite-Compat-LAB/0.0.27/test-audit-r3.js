@@ -5,7 +5,7 @@ function fixture(storage={},version='1.5.20'){
  const d={hidden:false,addEventListener(n,f){(events[n]||(events[n]=[])).push(f);}};
  const w={document:d,navigator:{onLine:true},performance:{now:()=>now},localStorage:{getItem:k=>storage[k]||null,setItem(k,v){storage[k]=v;writes++;}},setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id;},clearTimeout(i){timers.delete(i);},addEventListener:d.addEventListener,__epicTV004:{bufferTarget:()=>target}};
  class Hls {constructor(k,config={}){this.config=Object.assign({backBufferLength:Infinity,liveBackBufferLength:null,maxBufferLength:30,maxMaxBufferLength:600},config);this.currentLevel=0;this.levels=[{bitrate:3000000,details:{live:k==='live',targetduration:6}}];}attachMedia(v){this.media=v;return 7;}}
- Hls.version=version;w.Hls=Hls;const original=Hls.prototype.attachMedia,api=factory(w,true);
+ Hls.version=version;w.Hls=Hls;const original=Hls.prototype.attachMedia,api=factory(w,true,h=>h.constructor.version==="1.5.20");
  function emit(n,v){(events[n]||[]).forEach(f=>f({type:n,target:v||d}));}
  function start(k,config={},reuse){let v=reuse||{tagName:'VIDEO',paused:false,ended:false,seeking:false,error:null,isConnected:true,currentSrc:'blob:test',currentTime:300,playbackRate:1,readyState:4,duration:k==='live'?Infinity:200000,behind:250,ahead:30,frames:500,get buffered(){return {length:1,start:()=>Math.max(0,this.currentTime-this.behind),end:()=>this.currentTime+this.ahead}},getVideoPlaybackQuality(){return {totalVideoFrames:this.frames,droppedVideoFrames:0}}};let h=new Hls(k,config);assert.equal(h.attachMedia(v),7);target={video:v,kind:k};emit('playing',v);return {v,h};}
  function advance(seconds,v,evict){for(let i=0;i<seconds;i+=10){if(v&&!v.paused&&!v.seeking){v.currentTime+=10;v.frames+=250;v.behind+=10;if(evict&&Number.isFinite(evict.config.backBufferLength))v.behind=Math.min(v.behind,evict.config.backBufferLength+6);}now+=10000;for(const [key,t] of Array.from(timers)){if(t.at<=now){timers.delete(key);t.fn();}}assert(timers.size<=1,'one bounded timer with diagnostics closed');}}
@@ -35,7 +35,7 @@ function ok(n){console.log('PASS',n)}
  let f=fixture(),{v,h}=f.start('live');v.behind=0;v.currentTime=0;h.levels[0].bitrate=1500000;v.ahead=320;f.advance(70,v,h);assert.equal(h.config.backBufferLength,180);ok('large front reserve does not enlarge rear hold');
 }
 {
- let f=fixture(),{v,h}=f.start('live');v.behind=600;v.currentTime=1000;h.levels[0].bitrate=20000000;f.advance(70,v);const before=f.api.snapshot().current.mib;h.levels[0].bitrate=2000000;f.advance(10,v);const after=f.api.snapshot().current.mib;assert(after>=before);f.advance(200,v,h);assert(f.api.snapshot().current.mib<after/5);ok('old high-rate segments keep estimate conservative until evicted');
+ let f=fixture(),{v,h}=f.start('live');v.behind=600;v.currentTime=1000;h.levels[0].bitrate=20000000;f.advance(70,v);const before=f.api.snapshot().current.mib;h.levels[0].bitrate=2000000;f.advance(10,v);const after=f.api.snapshot().current.mib;assert(after>=before);assert.equal(h.config.backBufferLength,Infinity);f.advance(200,v);v.behind=90;f.advance(10,v);assert(f.api.snapshot().current.mib<after/5);ok('old high-rate segments keep estimate conservative until evicted');
 }
 {
  let f=fixture(),{v,h}=f.start('live');f.advance(70,v,h);h.currentLevel=-1;f.advance(10,v);assert.equal(h.config.backBufferLength,180);h.currentLevel=0;f.advance(70,v);assert.equal(h.config.backBufferLength,180);ok('transient missing ABR level does not remove current safe cap');

@@ -36,7 +36,7 @@
         n.backgroundMedia=n.backgroundCatalogue=n.budgetYields=n.releasedSlots=n.hlsList=n.hlsSegment=n.hlsOther=n.scopeMerged=n.textSkipped=0;
         var styleWatcher=null;
         var mutationPeak=0,mutationTotal=0;
-        var ratioCache = new WeakMap(), ratioJob = null, ratioTimer = 0, ratioOverflow = false, ratioScrollTimer = 0, inputWorkAt=-1000,lastArrowAt=-1000;
+        var ratioCache = new WeakMap(), ratioJob = null, ratioTimer = 0, ratioOverflow = false, ratioScrollTimer = 0, layoutWaiting=0, inputWorkAt=-1000,lastArrowAt=-1000;
         var sectionSelector = "#vista-inicio,#vista-vivo,#vista-canales,#vista-pelis,#vista-buscar,#vista-perfil";
         n.ratioSlices = n.ratioHidden = n.ratioEvicted = n.ratioScroll = n.focusSamples = 0;
         n.focusReads = n.focusLocal = n.wheelMerged = n.wheelBatches = n.geometrySuspends = n.geometryResumes = n.mutationBatches = n.mutationRecords = n.focusHidden = n.httpKinds = n.relationQueries = n.ratioTreeQueries = n.mediaMerged = n.noopResize = 0;
@@ -105,8 +105,11 @@
             if (O && !i && !r && !t.hidden) {
                 Be("mutationBatches"), n.mutationRecords = Math.min(1e6, n.mutationRecords + e.length);
                 var start=Q?performance.now():-1;
-                if(Q){
-                    var kept=0;for(var idx=0;idx<e.length;idx++){var rec=e[idx];if(rec.type!=="childList"||Qe(rec.target,"style")||hasElementMutation(rec))e[kept++]=rec;}
+                if(Q||C){
+                    // Text-only changes in known catalogue labels do not change selector
+                    // membership; ResizeObserver still catches actual width changes.
+                    // Leave all unknown text, style and structural mutations authoritative.
+                    var kept=0;for(var idx=0;idx<e.length;idx++){var rec=e[idx];if(rec.type!=="childList"||Qe(rec.target,"style")||!Q&&!Qe(rec.target,".pn-n,.pn-a,.pn-num,.peli .n,.peli .a")||hasElementMutation(rec))e[kept++]=rec;}
                     if(kept!==e.length){n.textSkipped=Math.min(1e6,n.textSkipped+e.length-kept);e.length=kept;}
                     if(!kept){recordMutation(start);return;}
                 }
@@ -122,7 +125,7 @@
                 for (var c = 0; c < e.length; c++) {
                     // Do not retain MutationRecords across asynchronous turns. The existing
                     // full reconciliation path preserves final state after a costly burst.
-                    if(c>0&&c%16===0&&!Q&&(arrowQueue.length||wheelJobs.length)&&performance.now()-mutationStart>8){
+                    if(c>0&&c%16===0&&!Q&&inputPending()&&performance.now()-mutationStart>8){
                         M=k=D=true;dt();if(ratioJob&&ratioJob.context!==ratioContext())cancelRatioWork();a=true;break;
                     }
                     var s = e[c], d = s.target;
@@ -181,9 +184,9 @@
                             break;
                         }
                         for (var y = 0; y < 2; y++) for (var S = 0; S < f[y].length; S++) {
-                            var C = f[y][S];
-                            1 === C.nodeType && (ht(C, "style") && (M = !0, a = !0), void 0 === m && (m = !!Ue(d, g), 
-                            v = !!Ue(d, ".tapa")), m || ht(C, b) || v && ht(C, "button") ? (k = D = !0, a = !0) : Q && ut(d) && ut(C) ? !l && (ht(C, h) || (E.has(C) || ratioCache.has(C)) || 1 === y && C.childElementCount) && pt(C, 1 === y) : yt(C, 1 === y) && (a = !0));
+                            var childNode = f[y][S];
+                            1 === childNode.nodeType && (ht(childNode, "style") && (M = !0, a = !0), void 0 === m && (m = !!Ue(d, g), 
+                            v = !!Ue(d, ".tapa")), m || ht(childNode, b) || v && ht(childNode, "button") ? (k = D = !0, a = !0) : Q && ut(d) && ut(childNode) ? !l && (ht(childNode, h) || (E.has(childNode) || ratioCache.has(childNode)) || 1 === y && childNode.childElementCount) && pt(childNode, 1 === y) : yt(childNode, 1 === y) && (a = !0));
                         }
                     }
                 }
@@ -253,12 +256,12 @@
                 (e.target===orderedOK.stale || orderedOK.stale.contains(e.target))){
                 e.preventDefault();e.stopImmediatePropagation();return;
             }
-            le = (le + 1) % 1e6, e.isTrusted && (Be("nativeClicks"), ie && Date.now() - ie < 220 && re && (re === e.target || re.contains(e.target)) && (ie = 0, 
+            le = (le + 1) % 1e6, e.isTrusted && (inputWorkAt=performance.now(),Be("nativeClicks"), ie && Date.now() - ie < 220 && re && (re === e.target || re.contains(e.target)) && (ie = 0, 
             re = null, e.cancelable && e.preventDefault(), e.stopImmediatePropagation()));
         }, !0), e.addEventListener("keydown", function(e) {
             if (e.isTrusted) {
                 var n = Rt(e);
-                if(n===13||n>=37&&n<=40){if(orderedOK&&orderedOK.release)finishOrderedOK();if(pendingConfirm)finishPendingOK();}
+                if(n===13||n>=37&&n<=40){inputWorkAt=performance.now();if(orderedOK&&orderedOK.release)finishOrderedOK();if(pendingConfirm)finishPendingOK();}
                 if (!(13 !== n && (n < 37 || n > 40) || (Be("rawKeys"), 13 === n && Be("rawOK"), 
                 i || r || t.hidden || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || Ct(e.target) || Ct(t.activeElement)))) {
                     var a = Vt(), rawPC=playerControls(),pc=rawPC; if(a&&pc&&!a.contains(pc))pc=null; var o = pc || a && (Qe(a, ".pn-ficha") ? a : a.querySelector(".pn-ficha"));
@@ -303,6 +306,7 @@
         }, !0), e.addEventListener("keyup", function(e) {
             if (e.isTrusted) {
                 var n = Rt(e);
+                if(n===13||n>=37&&n<=40)inputWorkAt=performance.now();
                 if (n >= 37 && n <= 40) heldArrows.delete(n);
                 if (13 === n && orderedOK) {
                     Be("rawRelease");

@@ -136,13 +136,13 @@
         }
         return null;
     }
-    function rowAt(row,x,code,rect){
-        if(!rect){rect=row.getBoundingClientRect();Be("focusReads");}
+    function rowAt(row,x,code,rect,measure){
+        if(!rect)rect=measure(row);
         var y=Math.max(2,Math.min(innerHeight-2,(Math.max(rect.top,0)+Math.min(rect.bottom,innerHeight))/2));
         var best=null,score=Infinity,seen=new Set(),raw=new Set();
         function offer(node,requireVisible){
             if(!node||raw.has(node))return;raw.add(node);node=Ue(node,ee);if(!node||seen.has(node)||!row.contains(node))return;
-            seen.add(node);var r=node.getBoundingClientRect();Be("focusReads");if(!At(node,r))return;
+            seen.add(node);var r=measure(node);if(!At(node,r))return;
             if(requireVisible&&(r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth))return;
             var d=Math.abs((r.left+r.right)/2-x);if(d<score){score=d;best=node;}
         }
@@ -158,25 +158,25 @@
         var cards=row.querySelectorAll(ee);for(var j=0;j<cards.length&&j<24;j++)offer(cards[j],rect.bottom>0&&rect.top<innerHeight);
         return best;
     }
-    function zoneFocus(base,code,modal,scope){
+    function zoneFocus(base,code,modal,scope,measure){
         if(modal||!base||code!==38&&code!==40||!t.documentElement.classList.contains("tele"))return false;
         var fromNav=!!Ue(base,"#barra-tele"),row=Ue(base,navRows);
         if(!scope||!fromNav&&!row||fromNav&&code!==38||row&&!scope.contains(row))return false;
-        var origin=base.getBoundingClientRect();Be("focusReads");var x=(origin.left+origin.right)/2;
+        var origin=measure(base);var x=(origin.left+origin.right)/2;
         if(fromNav){var saved=rememberedFocus[scope.id];if(saved&&saved.isConnected&&scope.contains(saved)&&visibleArea(saved)>0&&zt(saved)){Be("focusLocal");return true;}}
         var rows=scope.querySelectorAll(navRows),best=null,bestRect=null,rank=Infinity;
         if(rows.length>80)return false;
-        var bound=row&&row!==base?row.getBoundingClientRect():origin; if(row&&row!==base)Be("focusReads");
+        var bound=row&&row!==base?measure(row):origin;
         for(var i=0;i<rows.length;i++){
             var cand=rows[i];if(cand===row||Ue(cand,"[hidden],[inert]")||row&&(row.contains(cand)||cand.contains(row)))continue;
-            var r=cand.getBoundingClientRect();Be("focusReads");if(r.width<2||r.height<2)continue;
+            var r=measure(cand);if(r.width<2||r.height<2)continue;
             var delta=code===38?bound.top-r.bottom:r.top-bound.bottom;
             if(fromNav){if(r.top>=origin.top)continue;delta=Math.max(0,origin.top-r.bottom);}
             else if(delta < -Math.min(16,bound.height/4))continue;
             var d=Math.max(0,delta)+(r.bottom<=0||r.top>=innerHeight?innerHeight:0);
             if(d<rank){rank=d;best=cand;bestRect=r;}
         }
-        if(best){var target=rowAt(best,x,code,bestRect);if(target&&zt(target)){Be("focusLocal");return true;}}
+        if(best){var target=rowAt(best,x,code,bestRect,measure);if(target&&zt(target)){Be("focusLocal");return true;}}
         return false;
     }
     function Nt(e, n, a, scope, player) {
@@ -204,7 +204,10 @@
                 }
             }
         }
-        if(zoneFocus(e,n,a,scope))return true;
+        // Only cache rectangles during a single synchronous focus resolution. No
+        // persistent geometry can go stale after scroll, mutation, resize or focus.
+        var rects=new Map();function measure(node){var rect=rects.get(node);if(!rect){rect=node.getBoundingClientRect();rects.set(node,rect);Be("focusReads");}return rect;}
+        if(zoneFocus(e,n,a,scope,measure))return true;
         var g = a || player || e && Ue(e, ".pn-ficha"), y = g || e && Ue(e, "#vista-inicio,#vista-vivo,#vista-canales,#vista-pelis,#vista-buscar,#vista-perfil") || (!e || Ue(e, "#barra-tele,#cabecera,#pastillas") ? t.querySelector("#vista-inicio:not([hidden]),#vista-vivo:not([hidden]),#vista-canales:not([hidden]),#vista-pelis:not([hidden]),#vista-buscar:not([hidden]),#vista-perfil:not([hidden])") : null), b = $e(ee,y||t), extra=y&&!g?$e("#barra-tele .bt,#cabecera button,#pastillas button"):[], w = new Map, x = new Map;
         var length=b.length+extra.length;
         function candidate(ix){return ix<b.length?b[ix]:extra[ix-b.length];}
@@ -224,8 +227,7 @@
         }
         function S(e) {
             if (x.has(e)) return x.get(e);
-            var t = e.getBoundingClientRect();
-            Be("focusReads");
+            var t = measure(e);
             var n = Ue(e, ".pn-sinfin"), a = 1;
             n && (w.has(n) || w.set(n, parseFloat(getComputedStyle(n).zoom) || 1), a = w.get(n));
             var i = 1 === a ? t : {
@@ -245,7 +247,7 @@
         var j=Math.max(0,m-200),L=Math.min(length,Math.max(j+400,m+200));
         // A Range enclosing whole sibling cards includes their border boxes.
         // Cull only groups proven outside the viewport or wrong direction; preserve score and order.
-        var range=C&&d&&!g&&length>400&&Qe(d,".rejilla-canales,.pn-rejilla,.peli-rejilla")&&!Ue(d,".pn-sinfin")&&t.createRange?t.createRange():null;
+        var range=C&&d&&!g&&length>96&&Qe(d,".rejilla-canales,.pn-rejilla,.peli-rejilla")&&!Ue(d,".pn-sinfin")&&t.createRange?t.createRange():null;
         for (l = j; l < L; l++) {
             if(range&&(l-j)%16===0&&l+15<L&&l+15<b.length&&b[l].parentElement===d){
                 var end=l+15,ix=l+1;
@@ -266,7 +268,7 @@
             }
         }
         if (y && !g) {
-            var N = $e("#barra-tele .bt");
+            var N = Array.prototype.filter.call(extra,function(node){return Qe(node,"#barra-tele .bt");});
             for (l = 0; l < N.length; l++) {
                 var R;
                 if ((o = N[l]) !== e && !E(o)) if (Tt(o, R = S(o), !0)) {

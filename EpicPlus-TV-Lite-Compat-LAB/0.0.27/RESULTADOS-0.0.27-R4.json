@@ -1,0 +1,372 @@
+{
+  "revision": "R4",
+  "packageBytes": 151310,
+  "sha256": "11c82125e79ae27061b3ee0d0e126244c4912b828eb10191669c11b13a3e7525",
+  "simulatedHours": 168,
+  "regression": [
+    "END budget 0",
+    "END buffer-browser 0",
+    "END guard-unit 0",
+    "END guard-browser 0",
+    "END control 0",
+    "END lifecycle 0",
+    "END ui 0",
+    "END coexist 0",
+    "END replay 0",
+    "END focus 0",
+    "END remote 0",
+    "END modern-focus 0",
+    "END modern-remote 0",
+    "END sections 0",
+    "END diagnostics 0",
+    "END transition 0",
+    "END race 0",
+    "END memory 0",
+    "END observer 0",
+    "END css 0"
+  ],
+  "stress": {
+    "stress-027-79-R4A": {
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 42.4,
+          "p95": 61.8,
+          "p99": 83.7,
+          "max": 119.9
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 50.9,
+          "p95": 73.5,
+          "p99": 123.1,
+          "max": 136.4
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 45,
+          "p95": 76.3,
+          "p99": 116.1,
+          "max": 174.2
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 52.9,
+          "p95": 90.8,
+          "p99": 125.7,
+          "max": 176.1
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "frames": {
+        "gaps": {
+          "n": 2737,
+          "p50": 16.7,
+          "p95": 33.3,
+          "p99": 66.7,
+          "max": 266.7
+        },
+        "over50": 35,
+        "over100": 6,
+        "longTasks": {
+          "n": 20,
+          "p50": 81.8,
+          "p95": 199.1,
+          "p99": 256.7,
+          "max": 256.7
+        }
+      },
+      "begin": {
+        "heap": 2313872,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 0.556274,
+        "script": 1.530898,
+        "task": 8.787671,
+        "layouts": 65,
+        "recalc": 301
+      },
+      "end": {
+        "heap": 2448160,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 1.804349,
+        "script": 9.279588,
+        "task": 39.301588,
+        "layouts": 218,
+        "recalc": 1295
+      },
+      "mutationCycles": 421,
+      "diag": [
+        "Entrada real: teclas 530 · al soltar 530 · OK 180 · ruedas 0 · rueda nativa 0 · teclas nativas 0",
+        "Carga de adaptación: lotes 333 · ratios completos 97 · lecturas 4425 · relaciones 7",
+        "Interfaz TV 0.0.27: CSS local instalado · viewport 1920×1080 · virtual escala local · foco sí · rueda agrupada 0 · lotes rueda 0 · foco local 350 · lecturas foco 0",
+        "Refinamiento: búsquedas relaciones 0 · subárboles ratio 3264 · eventos vídeo agrupados 0 · resize sin cambio 0 · freeze/resume 0/0"
+      ],
+      "jsErrorCount": 0,
+      "geometryInvalid": 0
+    },
+    "stress-027-79-R4B": {
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 44.9,
+          "p95": 74.9,
+          "p99": 89.7,
+          "max": 90.4
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 53.8,
+          "p95": 77.9,
+          "p99": 93.1,
+          "max": 97.2
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 45.6,
+          "p95": 76.9,
+          "p99": 113.3,
+          "max": 136.1
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 53.7,
+          "p95": 92.2,
+          "p99": 130.7,
+          "max": 167
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "frames": {
+        "gaps": {
+          "n": 2772,
+          "p50": 16.7,
+          "p95": 33.3,
+          "p99": 66.7,
+          "max": 183.3
+        },
+        "over50": 32,
+        "over100": 7,
+        "longTasks": {
+          "n": 29,
+          "p50": 74.3,
+          "p95": 136.2,
+          "p99": 155.7,
+          "max": 155.7
+        }
+      },
+      "begin": {
+        "heap": 2313912,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 0.582499,
+        "script": 1.730873,
+        "task": 10.282083,
+        "layouts": 65,
+        "recalc": 301
+      },
+      "end": {
+        "heap": 2450976,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 2.093355,
+        "script": 9.5073,
+        "task": 41.55561,
+        "layouts": 223,
+        "recalc": 1300
+      },
+      "mutationCycles": 424,
+      "diag": [
+        "Entrada real: teclas 530 · al soltar 530 · OK 180 · ruedas 0 · rueda nativa 0 · teclas nativas 0",
+        "Carga de adaptación: lotes 331 · ratios completos 97 · lecturas 4424 · relaciones 7",
+        "Interfaz TV 0.0.27: CSS local instalado · viewport 1920×1080 · virtual escala local · foco sí · rueda agrupada 0 · lotes rueda 0 · foco local 350 · lecturas foco 0",
+        "Refinamiento: búsquedas relaciones 0 · subárboles ratio 3224 · eventos vídeo agrupados 0 · resize sin cambio 0 · freeze/resume 0/0"
+      ],
+      "jsErrorCount": 0,
+      "geometryInvalid": 0
+    },
+    "stress-027r3-79-R3A": {
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 43.9,
+          "p95": 80.4,
+          "p99": 110.2,
+          "max": 115.6
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 53.4,
+          "p95": 110.2,
+          "p99": 130.2,
+          "max": 173.9
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 47.5,
+          "p95": 77,
+          "p99": 107.8,
+          "max": 139.5
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 54.8,
+          "p95": 90.3,
+          "p99": 132.1,
+          "max": 214.7
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "frames": {
+        "gaps": {
+          "n": 2823,
+          "p50": 16.7,
+          "p95": 33.3,
+          "p99": 66.7,
+          "max": 183.3
+        },
+        "over50": 40,
+        "over100": 9,
+        "longTasks": {
+          "n": 38,
+          "p50": 68.1,
+          "p95": 167,
+          "p99": 192.5,
+          "max": 192.5
+        }
+      },
+      "begin": {
+        "heap": 2303552,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 0.544269,
+        "script": 1.71248,
+        "task": 9.561414,
+        "layouts": 65,
+        "recalc": 305
+      },
+      "end": {
+        "heap": 2393808,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 2.820283,
+        "script": 10.116114,
+        "task": 44.850077,
+        "layouts": 238,
+        "recalc": 1319
+      },
+      "mutationCycles": 442,
+      "diag": [
+        "Entrada real: teclas 530 · al soltar 530 · OK 180 · ruedas 0 · rueda nativa 0 · teclas nativas 0",
+        "Carga de adaptación: lotes 411 · ratios completos 97 · lecturas 4599 · relaciones 7",
+        "Interfaz TV 0.0.27: CSS local instalado · viewport 1920×1080 · virtual escala local · foco sí · rueda agrupada 0 · lotes rueda 0 · foco local 350 · lecturas foco 0",
+        "Refinamiento: búsquedas relaciones 0 · subárboles ratio 3376 · eventos vídeo agrupados 0 · resize sin cambio 0 · freeze/resume 0/0"
+      ],
+      "jsErrorCount": 0,
+      "geometryInvalid": 0
+    },
+    "stress-027r3-79-R3B": {
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 44.5,
+          "p95": 70.5,
+          "p99": 107.6,
+          "max": 138.5
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 52.9,
+          "p95": 85.6,
+          "p99": 140.8,
+          "max": 171.8
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 48.3,
+          "p95": 88.6,
+          "p99": 139,
+          "max": 231.5
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 55.8,
+          "p95": 101.1,
+          "p99": 152.5,
+          "max": 235.7
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "frames": {
+        "gaps": {
+          "n": 2888,
+          "p50": 16.7,
+          "p95": 33.3,
+          "p99": 83.3,
+          "max": 233.3
+        },
+        "over50": 63,
+        "over100": 19,
+        "longTasks": {
+          "n": 55,
+          "p50": 72.1,
+          "p95": 150.4,
+          "p99": 238.8,
+          "max": 238.8
+        }
+      },
+      "begin": {
+        "heap": 2303888,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 0.708618,
+        "script": 1.861442,
+        "task": 9.544555,
+        "layouts": 66,
+        "recalc": 305
+      },
+      "end": {
+        "heap": 2395016,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 2.892157,
+        "script": 11.63283,
+        "task": 49.447149,
+        "layouts": 239,
+        "recalc": 1320
+      },
+      "mutationCycles": 468,
+      "diag": [
+        "Entrada real: teclas 530 · al soltar 530 · OK 180 · ruedas 0 · rueda nativa 0 · teclas nativas 0",
+        "Carga de adaptación: lotes 411 · ratios completos 97 · lecturas 4615 · relaciones 7",
+        "Interfaz TV 0.0.27: CSS local instalado · viewport 1920×1080 · virtual escala local · foco sí · rueda agrupada 0 · lotes rueda 0 · foco local 350 · lecturas foco 0",
+        "Refinamiento: búsquedas relaciones 0 · subárboles ratio 3608 · eventos vídeo agrupados 0 · resize sin cambio 0 · freeze/resume 0/0"
+      ],
+      "jsErrorCount": 0,
+      "geometryInvalid": 0
+    }
+  },
+  "verifiedLocalHls": true,
+  "physicalLgValidation": false
+}

@@ -1,4 +1,4 @@
-# Epic+LG 0.0.27 revisión 3 — Epic Buffer Control
+# Epic+LG 0.0.27 revisión 4 — Epic Buffer Control
 
 Se mantiene el identificador de la edición 0.0.26. Esta publicación es una candidata independiente, no la edición estable principal.
 
@@ -25,3 +25,5 @@ Consultar AUDITORIA-0.0.27.md para resultados y límites.
 Historial: consultar `AUDITORIA-0.0.27-R2.md` y `RESULTADOS-0.0.27-R2.json`. Para las pruebas adicionales del paquete en este repositorio se necesita replicar el layout local del laboratorio (`packed/service` = `service`, `packed/app` = `app`). Los medios sintéticos se generan localmente; no se incluyen emisiones remotas.
 
 Revisión 3: consultar `AUDITORIA-0.0.27-R3.md` y `RESULTADOS-0.0.27-R3.json`; pruebas adicionales `test-audit-r3.js`, `test-audit-browser-r3.js` y `test-sample-cost-r3.js`.
+
+Revisión 4: consultar `AUDITORIA-0.0.27-R4.md` y `RESULTADOS-0.0.27-R4.json`. Se añaden las pruebas específicas `test-audit-r4.js`, `test-geometry-r4-work.js`, `test-hls-real-r4-zero.js` y `stress-audit-r4.js`. La política conserva los límites nativos y protege las transiciones de fuente y calidad; no se fuerza la limpieza de memoria del sistema.

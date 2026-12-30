@@ -84,11 +84,11 @@
         }
     }
     function releaseRatioJob(){
-        if(ratioJob){var pending=ratioJob.items.length-(Array.isArray(ratioJob.items)?ratioJob.pos:0);n.releasedSlots=Math.min(1e6,n.releasedSlots+pending);ratioJob=null;}
+        if(ratioJob){var pending=ratioJob.items.length-(Array.isArray(ratioJob.items)?ratioJob.pos:0)+ratioJob.prune.length-ratioJob.prunePos;n.releasedSlots=Math.min(1e6,n.releasedSlots+pending);ratioJob=null;}
     }
     function cancelRatioWork() {
         clearTimeout(ratioTimer); ratioTimer = 0; releaseRatioJob();
-        clearTimeout(ratioScrollTimer); ratioScrollTimer = 0;
+        clearTimeout(ratioScrollTimer); ratioScrollTimer = 0;layoutWaiting=0;
     }
     function pt(node, removed) {
         U = !0; Be("deferred");
@@ -121,18 +121,30 @@
         }
         E.set(node, value);
     }
+    function inputPending(){return arrowQueue.length||wheelJobs.length||pendingConfirm||orderedOK||ce;}
     function applyRatioSlice(job) {
         if (job !== ratioJob || i || r || t.hidden) return;
         ratioTimer = 0;
         Be("ratioSlices");
         var writes=[], count=0, urgentCount=0, limit=job.large?240:120;
-        var started=performance.now(), pressure=arrowQueue.length||wheelJobs.length,
+        var started=performance.now(), pressure=inputPending(),
             recent=started-inputWorkAt<80, budget=pressure?5:recent?8:Q||F==="lean"?9:15;
         // Reserve some slice time for the writes, and check cost more frequently
         // when actual input is pending. Urgent visible geometry remains first.
         var mediaPressure=liveGuard&&liveGuard.pressure()&&!pressure&&!recent;
         if(mediaPressure)budget=Math.min(budget,4);
         var stride=pressure||mediaPressure?4:recent?8:12;
+        // Bound formerly synchronous observer pruning; each slice rechecks the
+        // current DOM and never keeps a stale rectangle between event turns.
+        while(job.prunePos<job.prune.length&&count<(pressure?24:limit)){
+            if(count&&count%4===0&&performance.now()-started>budget-1)break;
+            var oldNode=job.prune[job.prunePos];job.prune[job.prunePos++]=null;count++;
+            if(!E.has(oldNode))continue;
+            if(!oldNode.isConnected||!Qe(oldNode,h))dropRatio(oldNode,true);
+            else if(Ue(oldNode,"[hidden],[inert]")||Q&&ut(oldNode)||job.large&&!ratioNear(oldNode))dropRatio(oldNode,false);
+            else if(job.large)job.urgent.add(oldNode);
+        }
+        if(job.prunePos<job.prune.length){Be("budgetYields");ratioTimer=setTimeout(function(){applyRatioSlice(job);},pressure?8:0);return;}
         while(count<limit&&(job.pos<job.items.length||job.urgent.size)){
             if(count>0&&count%stride===0&&performance.now()-started>budget-(pressure||recent?Math.min(2,writes.length/24):0)){Be("budgetYields");break;}
             var node;
@@ -177,7 +189,10 @@
             // The mounted list is a snapshot: finish it, then repeat against the current tree.
             // Mark dirty even if the invalidation happens after an individual card was measured.
             ratioJob.follow=true;
-            var near=new Set();visibleRatios(near,context);ratioJob.urgent.forEach(function(node){if(near.size<o)near.add(node);});ratioJob.urgent=near;
+            // Current job already includes its visible seeds; new nearby nodes
+            // from scroll or mutation join its bounded urgent set. The follow-up
+            // reconciles all changes without repeating hit tests for every burst.
+            S.forEach(function(node){if(ratioJob.urgent.size<64)ratioJob.urgent.add(node);});
             return;
         }
         if (full) {
@@ -186,20 +201,15 @@
             Be("fullRatios");
         }
         var items=full ? $e(h,Q||t) : Array.from(S);
-        var urgent=new Set(),large=full?items.length>o:ratioOverflow||items.length>o;
+        var urgent=new Set(),large=full?items.length>o:ratioOverflow||items.length>o,prune=full?Array.from(E.keys()):[];
         if(full&&Q&&Qe(Q,h))urgent.add(Q);
         if(full){
             ratioOverflow=large;
             if(large&&!Q)visibleRatios(urgent,context,true);
-            E.forEach(function(value,node){
-                if(!node.isConnected||!Qe(node,h))dropRatio(node,true);
-                else if(Ue(node,"[hidden],[inert]")||Q&&ut(node)||large&&!ratioNear(node))dropRatio(node,false);
-                else if(large)urgent.add(node);
-            });
             if(large)S.forEach(function(node){if(urgent.size<o)urgent.add(node);});
         }
         S.clear();
-        ratioJob={items:items,pos:0,large:large,urgent:urgent,done:full?new WeakSet():null,context:context,w:innerWidth,h:innerHeight,profile:N,text:visualText,fit:visualFit,follow:false};
+        ratioJob={items:items,pos:0,prune:prune,prunePos:0,large:large,urgent:urgent,done:full?new WeakSet():null,context:context,w:innerWidth,h:innerHeight,profile:N,text:visualText,fit:visualFit,follow:false};
         applyRatioSlice(ratioJob);
     }
     function ratioContext(){
@@ -228,19 +238,17 @@
     }
     function onRatioScroll() {
         if (l || !ratioOverflow || Q || i || r || t.hidden || ratioScrollTimer) return;
-        ratioScrollTimer=setTimeout(function() {
+        var pending=null,pos=0,ctx=ratioContext();
+        function work(){
             ratioScrollTimer=0;
-            if (!i && !r && !t.hidden && !Q) {
-                Be("ratioScroll");
-                E.forEach(function(value,node) {
-                    if (!node.isConnected) dropRatio(node,true);
-                    else if (!ratioNear(node)) dropRatio(node,false);
-                });
-                var hits=new Set();visibleRatios(hits,null);
-                hits.forEach(function(el){if(ratioJob&&ratioJob.urgent.size<64)ratioJob.urgent.add(el);else if(S.size<o)S.add(el);});
-                if(S.size)vt();
-            }
-        },180);
+            if(i||r||t.hidden||Q||ctx!==ratioContext())return;
+            if(!pending){Be("ratioScroll");pending=Array.from(E.keys());var hits=new Set();visibleRatios(hits,ctx);hits.forEach(function(el){if(ratioJob&&ratioJob.urgent.size<64)ratioJob.urgent.add(el);else if(S.size<o)S.add(el);});}
+            var start=performance.now(),pressure=inputPending(),limit=pressure?24:64,end=Math.min(pending.length,pos+limit);
+            while(pos<end){var node=pending[pos];pending[pos++]=null;if(E.has(node)){if(!node.isConnected)dropRatio(node,true);else if(!ratioNear(node))dropRatio(node,false);}if(pos%4===0&&performance.now()-start>(pressure?4:8))break;}
+            if(pos<pending.length){ratioScrollTimer=setTimeout(work,pressure?16:0);return;}
+            if(S.size)vt();
+        }
+        ratioScrollTimer=setTimeout(work,180);
     }
     function ft(e, t) {
         if (0 === t.indexOf("> ")) {
@@ -295,7 +303,15 @@
     }
     function mt() {
         T=false;
-        if(i||r||t.hidden)return;
+        if(i||r||t.hidden){layoutWaiting=0;return;}
+        // Preserve the critical style/relationship path. Defer ordinary geometry
+        // briefly while trusted input settles, but cap the wait to prevent starvation.
+        var now=performance.now();
+        if(!M&&!k&&!D&&S.size&&(inputPending()||now-inputWorkAt<45)){
+            if(!layoutWaiting)layoutWaiting=now;
+            if(now-layoutWaiting<120){T=true;P=24;L=setTimeout(mt,24);return;}
+        }
+        layoutWaiting=0;
         Be("layoutRuns");
         if(M){M=false;repairOwnStyles();}
         if(k){k=false;if(!u)refreshOwnRelations();}

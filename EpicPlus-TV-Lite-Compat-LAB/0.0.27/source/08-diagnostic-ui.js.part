@@ -41,7 +41,7 @@
     function renderDiag(page,message){
         if(!l||!l.isConnected)return;
         if(window.__epicBufferControl)window.__epicBufferControl.unmount();diagPage=page;l.textContent="";l.setAttribute("data-diag-page",String(page));
-        var head=makeDiag("div",null,"display:flex;justify-content:space-between;align-items:center;margin-bottom:1vh;color:#d6ff4c;font:700 1.15em Arial,sans-serif");head.appendChild(makeDiag("span","Epic+LG"));head.appendChild(makeDiag("span","0.0.27 R3","font:400 .78em Arial,sans-serif;color:#afc3b6"));l.appendChild(head);
+        var head=makeDiag("div",null,"display:flex;justify-content:space-between;align-items:center;margin-bottom:1vh;color:#d6ff4c;font:700 1.15em Arial,sans-serif");head.appendChild(makeDiag("span","Epic+LG"));head.appendChild(makeDiag("span","0.0.27 R4","font:400 .78em Arial,sans-serif;color:#afc3b6"));l.appendChild(head);
         l.appendChild(makeDiag("h2",page<0?"Diagnóstico y configuración":diagNames[page],"font:700 1.32em/1.15 Arial,sans-serif;margin:0 0 1.2vh;color:#f4faf6"));
         diagBody=makeDiag("div",null,"flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.8vh;padding:4px;box-sizing:border-box;");l.appendChild(diagBody);
         var api=window.__epicTV004;

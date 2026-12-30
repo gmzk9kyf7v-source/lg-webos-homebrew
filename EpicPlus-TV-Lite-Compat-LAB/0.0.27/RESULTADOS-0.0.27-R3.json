@@ -1,0 +1,1173 @@
+{
+  "version": "0.0.27",
+  "revision": 3,
+  "previousCommit": "95974af39497149bb35032b6431e8146db267ac2",
+  "ipkSize": 149376,
+  "sha256": "696bc92aee73111ff8064a929578c07ff0289c1fbd42c2b35b280b4562b8af2b",
+  "regressionExitCodes": {
+    "budget": 0,
+    "buffer-browser": 0,
+    "guard-unit": 0,
+    "guard-browser": 0,
+    "control": 0,
+    "lifecycle": 0,
+    "ui": 0,
+    "coexist": 0,
+    "replay": 0,
+    "focus": 0,
+    "remote": 0,
+    "modern-focus": 0,
+    "modern-remote": 0,
+    "sections": 0,
+    "diagnostics": 0,
+    "transition": 0,
+    "race": 0,
+    "memory": 0,
+    "observer": 0,
+    "css": 0
+  },
+  "sampleCost": {
+    "baseline": {
+      "r": {
+        "auto": {
+          "rect": 240,
+          "css": 1080,
+          "timers": 2
+        },
+        "observe": {
+          "rect": 240,
+          "css": 1080,
+          "timers": 2
+        },
+        "off": {
+          "rect": 0,
+          "css": 0,
+          "timers": 1
+        }
+      },
+      "errors": []
+    },
+    "candidate": {
+      "r": {
+        "auto": {
+          "rect": 40,
+          "css": 180,
+          "timers": 1,
+          "shared": 144
+        },
+        "observe": {
+          "rect": 40,
+          "css": 180,
+          "timers": 1,
+          "shared": 276
+        },
+        "off": {
+          "rect": 0,
+          "css": 0,
+          "timers": 1,
+          "shared": 276
+        }
+      },
+      "errors": []
+    }
+  },
+  "matrix6hVirtual": [
+    {
+      "kind": "live",
+      "mbps": 2,
+      "first": 180,
+      "final": 180,
+      "behind": 186,
+      "ahead": 30,
+      "estimatedMiB": 52,
+      "projectedMiB": 53,
+      "unavoidable": false,
+      "targetMiB": 192,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "live",
+      "mbps": 4,
+      "first": 180,
+      "final": 180,
+      "behind": 186,
+      "ahead": 30,
+      "estimatedMiB": 103,
+      "projectedMiB": 106,
+      "unavoidable": false,
+      "targetMiB": 192,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "live",
+      "mbps": 6,
+      "first": 180,
+      "final": 180,
+      "behind": 186,
+      "ahead": 30,
+      "estimatedMiB": 155,
+      "projectedMiB": 159,
+      "unavoidable": false,
+      "targetMiB": 192,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "live",
+      "mbps": 8,
+      "first": 159,
+      "final": 159,
+      "behind": 165,
+      "ahead": 30,
+      "estimatedMiB": 186,
+      "projectedMiB": 192,
+      "unavoidable": false,
+      "targetMiB": 192,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "live",
+      "mbps": 12,
+      "first": 92,
+      "final": 92,
+      "behind": 98,
+      "ahead": 30,
+      "estimatedMiB": 184,
+      "projectedMiB": 192,
+      "unavoidable": false,
+      "targetMiB": 192,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "live",
+      "mbps": 20,
+      "first": 90,
+      "final": 90,
+      "behind": 96,
+      "ahead": 30,
+      "estimatedMiB": 301,
+      "projectedMiB": 315,
+      "unavoidable": true,
+      "targetMiB": 192,
+      "overBudget": true,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "live",
+      "mbps": 35,
+      "first": 90,
+      "final": 90,
+      "behind": 96,
+      "ahead": 30,
+      "estimatedMiB": 526,
+      "projectedMiB": 551,
+      "unavoidable": true,
+      "targetMiB": 192,
+      "overBudget": true,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "film",
+      "mbps": 2,
+      "first": 600,
+      "final": 600,
+      "behind": 606,
+      "ahead": 30,
+      "estimatedMiB": 152,
+      "projectedMiB": 154,
+      "unavoidable": false,
+      "targetMiB": 384,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "film",
+      "mbps": 4,
+      "first": 600,
+      "final": 600,
+      "behind": 606,
+      "ahead": 30,
+      "estimatedMiB": 304,
+      "projectedMiB": 307,
+      "unavoidable": false,
+      "targetMiB": 384,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "film",
+      "mbps": 6,
+      "first": 494,
+      "final": 494,
+      "behind": 500,
+      "ahead": 30,
+      "estimatedMiB": 380,
+      "projectedMiB": 384,
+      "unavoidable": false,
+      "targetMiB": 384,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "film",
+      "mbps": 8,
+      "first": 360,
+      "final": 360,
+      "behind": 366,
+      "ahead": 30,
+      "estimatedMiB": 378,
+      "projectedMiB": 384,
+      "unavoidable": false,
+      "targetMiB": 384,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "film",
+      "mbps": 12,
+      "first": 240,
+      "final": 240,
+      "behind": 246,
+      "ahead": 30,
+      "estimatedMiB": 395,
+      "projectedMiB": 404,
+      "unavoidable": true,
+      "targetMiB": 384,
+      "overBudget": true,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "film",
+      "mbps": 20,
+      "first": 240,
+      "final": 240,
+      "behind": 246,
+      "ahead": 30,
+      "estimatedMiB": 659,
+      "projectedMiB": 673,
+      "unavoidable": true,
+      "targetMiB": 384,
+      "overBudget": true,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "film",
+      "mbps": 35,
+      "first": 240,
+      "final": 240,
+      "behind": 246,
+      "ahead": 30,
+      "estimatedMiB": 1152,
+      "projectedMiB": 1177,
+      "unavoidable": true,
+      "targetMiB": 384,
+      "overBudget": true,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "series",
+      "mbps": 2,
+      "first": 480,
+      "final": 480,
+      "behind": 486,
+      "ahead": 30,
+      "estimatedMiB": 124,
+      "projectedMiB": 125,
+      "unavoidable": false,
+      "targetMiB": 320,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "series",
+      "mbps": 4,
+      "first": 480,
+      "final": 480,
+      "behind": 486,
+      "ahead": 30,
+      "estimatedMiB": 247,
+      "projectedMiB": 249,
+      "unavoidable": false,
+      "targetMiB": 320,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "series",
+      "mbps": 6,
+      "first": 405,
+      "final": 405,
+      "behind": 411,
+      "ahead": 30,
+      "estimatedMiB": 316,
+      "projectedMiB": 320,
+      "unavoidable": false,
+      "targetMiB": 320,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "series",
+      "mbps": 8,
+      "first": 293,
+      "final": 293,
+      "behind": 299,
+      "ahead": 30,
+      "estimatedMiB": 314,
+      "projectedMiB": 320,
+      "unavoidable": false,
+      "targetMiB": 320,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "series",
+      "mbps": 12,
+      "first": 181,
+      "final": 181,
+      "behind": 187,
+      "ahead": 30,
+      "estimatedMiB": 311,
+      "projectedMiB": 320,
+      "unavoidable": false,
+      "targetMiB": 320,
+      "overBudget": false,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "series",
+      "mbps": 20,
+      "first": 180,
+      "final": 180,
+      "behind": 186,
+      "ahead": 30,
+      "estimatedMiB": 515,
+      "projectedMiB": 530,
+      "unavoidable": true,
+      "targetMiB": 320,
+      "overBudget": true,
+      "retainedSamples": 60
+    },
+    {
+      "kind": "series",
+      "mbps": 35,
+      "first": 180,
+      "final": 180,
+      "behind": 186,
+      "ahead": 30,
+      "estimatedMiB": 902,
+      "projectedMiB": 927,
+      "unavoidable": true,
+      "targetMiB": 320,
+      "overBudget": true,
+      "retainedSamples": 60
+    }
+  ],
+  "stressSequentialChromium79": {
+    "027r2": {
+      "engine": "79",
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 45,
+          "p95": 67.4,
+          "p99": 177.2,
+          "max": 228.5
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 54.2,
+          "p95": 79.7,
+          "p99": 188.7,
+          "max": 236.9
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 44.4,
+          "p95": 74.7,
+          "p99": 98.2,
+          "max": 198.5
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 52.6,
+          "p95": 91.4,
+          "p99": 129.7,
+          "max": 210.3
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "bySection": {
+        "inicio": {
+          "actions": {
+            "n": 80,
+            "p50": 42.8,
+            "p95": 69.9,
+            "p99": 177.5,
+            "max": 177.5
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 53,
+            "p95": 77.1,
+            "p99": 181.8,
+            "max": 181.8
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "vivo": {
+          "actions": {
+            "n": 80,
+            "p50": 44.8,
+            "p95": 66.9,
+            "p99": 95.5,
+            "max": 95.5
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 52,
+            "p95": 76.6,
+            "p99": 97.1,
+            "max": 97.1
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "canales": {
+          "actions": {
+            "n": 80,
+            "p50": 43.7,
+            "p95": 74.4,
+            "p99": 93.6,
+            "max": 93.6
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 51.8,
+            "p95": 85.8,
+            "p99": 104.9,
+            "max": 104.9
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "pelis": {
+          "actions": {
+            "n": 80,
+            "p50": 46.1,
+            "p95": 83.8,
+            "p99": 198.5,
+            "max": 198.5
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 55.7,
+            "p95": 106,
+            "p99": 210.3,
+            "max": 210.3
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "buscar": {
+          "actions": {
+            "n": 80,
+            "p50": 43.6,
+            "p95": 60.6,
+            "p99": 98.2,
+            "max": 98.2
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 51.9,
+            "p95": 86.7,
+            "p99": 101.5,
+            "max": 101.5
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "perfil": {
+          "actions": {
+            "n": 20,
+            "p50": 44.1,
+            "p95": 63.3,
+            "p99": 64.4,
+            "max": 64.4
+          },
+          "nextFrame": {
+            "n": 20,
+            "p50": 54.2,
+            "p95": 71.5,
+            "p99": 79.4,
+            "max": 79.4
+          },
+          "failed": 0,
+          "total": 20
+        }
+      },
+      "byType": {
+        "section": {
+          "actions": {
+            "n": 60,
+            "p50": 43.1,
+            "p95": 60.6,
+            "p99": 95.4,
+            "max": 95.4
+          },
+          "nextFrame": {
+            "n": 60,
+            "p50": 52.6,
+            "p95": 93.9,
+            "p99": 129.7,
+            "max": 129.7
+          },
+          "failed": 0,
+          "total": 60
+        },
+        "arrow": {
+          "actions": {
+            "n": 300,
+            "p50": 44.5,
+            "p95": 75.4,
+            "p99": 116.5,
+            "max": 198.5
+          },
+          "nextFrame": {
+            "n": 300,
+            "p50": 52.7,
+            "p95": 91,
+            "p99": 140.5,
+            "max": 210.3
+          },
+          "failed": 0,
+          "total": 300
+        },
+        "OK": {
+          "actions": {
+            "n": 60,
+            "p50": 44.1,
+            "p95": 62.7,
+            "p99": 95.5,
+            "max": 95.5
+          },
+          "nextFrame": {
+            "n": 60,
+            "p50": 52.3,
+            "p95": 79.4,
+            "p99": 102.7,
+            "max": 102.7
+          },
+          "failed": 0,
+          "total": 60
+        }
+      },
+      "frames": {
+        "gaps": {
+          "n": 2668,
+          "p50": 16.7,
+          "p95": 33.3,
+          "p99": 50,
+          "max": 450
+        },
+        "over50": 26,
+        "over100": 8,
+        "longTasks": {
+          "n": 22,
+          "p50": 73.3,
+          "p95": 169.2,
+          "p99": 411.7,
+          "max": 411.7
+        }
+      },
+      "begin": {
+        "heap": 2279856,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 0.532412,
+        "script": 1.890209,
+        "task": 10.15019,
+        "layouts": 66,
+        "recalc": 306
+      },
+      "end": {
+        "heap": 2373392,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 2.200972,
+        "script": 9.146948,
+        "task": 38.9439,
+        "layouts": 219,
+        "recalc": 1300
+      },
+      "failedActions": [],
+      "jsErrors": [],
+      "mutationCycles": 410
+    },
+    "027": {
+      "engine": "79",
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 43.8,
+          "p95": 57.4,
+          "p99": 73,
+          "max": 76.3
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 52.2,
+          "p95": 82.1,
+          "p99": 89.2,
+          "max": 216.1
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 44,
+          "p95": 65.4,
+          "p99": 109.8,
+          "max": 162
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 51.5,
+          "p95": 76.6,
+          "p99": 124.2,
+          "max": 181
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "bySection": {
+        "inicio": {
+          "actions": {
+            "n": 80,
+            "p50": 43.9,
+            "p95": 70.4,
+            "p99": 162,
+            "max": 162
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 52.4,
+            "p95": 88.4,
+            "p99": 181,
+            "max": 181
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "vivo": {
+          "actions": {
+            "n": 80,
+            "p50": 43.1,
+            "p95": 57.6,
+            "p99": 143,
+            "max": 143
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 50.2,
+            "p95": 67.7,
+            "p99": 153.9,
+            "max": 153.9
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "canales": {
+          "actions": {
+            "n": 80,
+            "p50": 42.4,
+            "p95": 58.8,
+            "p99": 109.7,
+            "max": 109.7
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 49,
+            "p95": 69.9,
+            "p99": 111.4,
+            "max": 111.4
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "pelis": {
+          "actions": {
+            "n": 80,
+            "p50": 47.8,
+            "p95": 68.5,
+            "p99": 109.8,
+            "max": 109.8
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 53.4,
+            "p95": 82.9,
+            "p99": 147.5,
+            "max": 147.5
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "buscar": {
+          "actions": {
+            "n": 80,
+            "p50": 45.1,
+            "p95": 65.4,
+            "p99": 116.6,
+            "max": 116.6
+          },
+          "nextFrame": {
+            "n": 80,
+            "p50": 52.6,
+            "p95": 76.6,
+            "p99": 124.2,
+            "max": 124.2
+          },
+          "failed": 0,
+          "total": 80
+        },
+        "perfil": {
+          "actions": {
+            "n": 20,
+            "p50": 45.5,
+            "p95": 55.7,
+            "p99": 74.5,
+            "max": 74.5
+          },
+          "nextFrame": {
+            "n": 20,
+            "p50": 54.8,
+            "p95": 68.8,
+            "p99": 88,
+            "max": 88
+          },
+          "failed": 0,
+          "total": 20
+        }
+      },
+      "byType": {
+        "section": {
+          "actions": {
+            "n": 60,
+            "p50": 45.3,
+            "p95": 63.6,
+            "p99": 76.3,
+            "max": 76.3
+          },
+          "nextFrame": {
+            "n": 60,
+            "p50": 52.2,
+            "p95": 85.3,
+            "p99": 147.5,
+            "max": 147.5
+          },
+          "failed": 0,
+          "total": 60
+        },
+        "arrow": {
+          "actions": {
+            "n": 300,
+            "p50": 43.1,
+            "p95": 65.6,
+            "p99": 109.7,
+            "max": 143
+          },
+          "nextFrame": {
+            "n": 300,
+            "p50": 50.8,
+            "p95": 74.9,
+            "p99": 111.4,
+            "max": 153.9
+          },
+          "failed": 0,
+          "total": 300
+        },
+        "OK": {
+          "actions": {
+            "n": 60,
+            "p50": 47.8,
+            "p95": 64.3,
+            "p99": 162,
+            "max": 162
+          },
+          "nextFrame": {
+            "n": 60,
+            "p50": 54.6,
+            "p95": 70.2,
+            "p99": 181,
+            "max": 181
+          },
+          "failed": 0,
+          "total": 60
+        }
+      },
+      "frames": {
+        "gaps": {
+          "n": 2702,
+          "p50": 16.7,
+          "p95": 33.3,
+          "p99": 50,
+          "max": 283.3
+        },
+        "over50": 27,
+        "over100": 13,
+        "longTasks": {
+          "n": 26,
+          "p50": 84.9,
+          "p95": 171.3,
+          "p99": 282.4,
+          "max": 282.4
+        }
+      },
+      "begin": {
+        "heap": 2279064,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 0.541559,
+        "script": 1.592477,
+        "task": 9.231713,
+        "layouts": 65,
+        "recalc": 305
+      },
+      "end": {
+        "heap": 2377512,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 2.035306,
+        "script": 8.233275,
+        "task": 37.118758,
+        "layouts": 217,
+        "recalc": 1298
+      },
+      "failedActions": [],
+      "jsErrors": [],
+      "mutationCycles": 410
+    }
+  },
+  "selectedTestAssertions": {
+    "test-buffer-control": [
+      "PASS 24h virtual HLS live: bounded history, no future downgrade, native-engine eviction, no write storm",
+      "PASS confirmed interruption rolls back and remains blocked after pause/resume",
+      "PASS manual explicit rearm; error restores before teardown",
+      "PASS 12h film and 6h series virtual; independent policy and source switch restores prior",
+      "PASS manual bounds; true disable without player restart",
+      "PASS storage reload and factory profile",
+      "PASS unknown HLS version remains observation",
+      "PASS site stricter existing cap untouched",
+      "PASS external config change never overwritten",
+      "PASS hidden cleanup; no stale current measurement",
+      "PASS 250 source switching stress cycles",
+      "PASS high bitrate pressure tightens rear with hysteresis; safe floor maintained",
+      "PASS connection loss restores native settings; no auto oscillation after reconnection",
+      "PASS manual future min target and mandatory rollback",
+      "PASS 4K high bitrate modeled pressure — no ABR or resolution change; memory is advisory",
+      "PASS storage unavailable: observation only, no automatic actuator",
+      "PASS failed manual calibration preserved for review; stable profile used after restart",
+      "PASS manual future reduction on pressure cannot oscillate within one calibration"
+    ],
+    "test-calibration-refinement": [
+      "PASS predictive pressure reduces rear before measured buffer crosses budget",
+      "PASS six hours steady predicted budget and stable learning",
+      "PASS manual future increase refused if the predicted complete window cannot fit",
+      "PASS site future floor preserved and impossible budget explicitly reported, no learning of unsafe estimate",
+      "PASS disconnected future ranges included in pressure; contiguous ahead unchanged",
+      "PASS unknown bitrate falls back to duration policy, no misleading memory estimate or learning",
+      "PASS storage failure during automatic learning restores previous player policy",
+      "PASS same schema and storage key both directions; revision preserves existing settings",
+      "PASS rolling eviction intervals detected; no false positives on initial growth, seek or source switch",
+      "PASS duplicate/transient waiting with reserve ignored; actual lack of progress restores policy at next existing sample"
+    ],
+    "test-audit-r3": [
+      "PASS off and auto on same HLS instance without attachment",
+      "PASS freeze and resume preserve weak binding",
+      "PASS healthy 25 second scheduler gap does not roll back",
+      "PASS new generation of same engine releases previous rollback latch",
+      "PASS never learns when eviction is not observed and budget is exceeded",
+      "PASS large front reserve does not enlarge rear hold",
+      "PASS old high-rate segments keep estimate conservative until evicted",
+      "PASS transient missing ABR level does not remove current safe cap",
+      "PASS available nonadvancing frames prevent stable certification",
+      "PASS forecast includes native effective future target instead of minimum alone",
+      "PASS all four incompatible stored configurations fail closed without overwrite",
+      "PASS finite HLS front-flush threshold leaves original future policy untouched",
+      "PASS poll-only terminal error classified and retained across storage reload",
+      "PASS change inactive profile during manual mode leaves live policy untouched",
+      "PASS single shared clock, fallback takeover and disabled cleanup",
+      "PASS a real live/VOD mismatch restores policy, unlike a missing level",
+      "PASS unrelated profile edits preserve the active protection latch"
+    ],
+    "test-audit-browser-r3": [],
+    "test-buffer-layout": [
+      "PASS 79 all 9 controls navigable and footer separate at 720p, 1080p and 2160p",
+      "PASS modern all 9 controls navigable and footer separate at 720p, 1080p and 2160p"
+    ],
+    "buffer-browser": [
+      "PASS 79 actual HLS.js configuration on real browser; six hours virtual media timeline, no player calls",
+      "PASS 79 diagnostic entry, manual remote arrows, focus, back, no overlapping UI",
+      "PASS 79 transient waiting with reserve retains policy",
+      "PASS 79 rollback, pause/resume lockout and disabling restores site settings; no uncaught errors",
+      "PASS 79 actual page reload retains last manual and stable fallback; off mode persists",
+      "PASS modern actual HLS.js configuration on real browser; six hours virtual media timeline, no player calls",
+      "PASS modern diagnostic entry, manual remote arrows, focus, back, no overlapping UI",
+      "PASS modern transient waiting with reserve retains policy",
+      "PASS modern rollback, pause/resume lockout and disabling restores site settings; no uncaught errors",
+      "PASS modern actual page reload retains last manual and stable fallback; off mode persists"
+    ],
+    "test-sample-cost-r3": [],
+    "calibration-live-real": [
+      "PASS actual live back buffer trimmed without source change; last time, start, future, count 113.361892 22 40.638108 11",
+      "PASS starvation safety restored HLS original config; no module source reset",
+      "PASS HLS resumes, rollback stays latched; same source 5.005166000000003 s advance",
+      "PASS real page reload preserves manual request and stable fallback in off mode",
+      "PASS browser process restart with persisted profile, playback starts and buffer remains off"
+    ],
+    "mse1080-release": [
+      "PASS geometry restored after simulated fullscreen",
+      "SUMMARY {\"wallSeconds\":60.434,\"playbackSeconds\":59.996947,\"frames\":1500,\"drops\":55,\"appends\":15,\"removes\":10,\"rotations\":60,\"adapt\":[\"Carga de adaptación: lotes 3 · ratios completos 3 · lecturas 122 · relaciones 2\",\"Modo: reproducción · ámbito de pantalla completa sí · tipo CSS · cambios 1 · tareas diferidas 122 · referencias liberadas 119\",\"Observación pasiva: muestras 1 · sin avance 0 · montón JS actual/pico N/D (no es RAM total ni memoria del decodificador)\"]}",
+      "PASS 60s 1080p VP8 MSE append/remove, unchanged source, mute, rate and dimensions under 2x CPU throttle"
+    ],
+    "css": [
+      "PASS 79 CSS byte identical 13968 ecd3f862555caaa4033ed56b22c687b6ee6713e30e8808912be231eddba1ee23",
+      "PASS modern CSS byte identical 13968 ecd3f862555caaa4033ed56b22c687b6ee6713e30e8808912be231eddba1ee23"
+    ],
+    "focus": [
+      "RESULT {\"tests\":72,\"matches\":72,\"differences\":[]}"
+    ],
+    "modern-focus": [
+      "RESULT {\"tests\":72,\"matches\":72,\"differences\":[]}"
+    ],
+    "remote": [
+      "TOTAL 40 PASS 0 FAIL JS ERRORS 0"
+    ],
+    "modern-remote": [
+      "TOTAL 40 PASS 0 FAIL JS ERRORS 0"
+    ],
+    "guard-unit": [
+      "PASS 6h virtual stable live, rolling 240 timestamps, one timer directo en observación · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 0 · intentos 0/2 · sin intervención · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia N/D",
+      "PASS 2h freeze, controlled 0.25s seek, confirmation after clock progress and session cap reloj detenido con datos · muestras 134 · ventana 7980s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 3 · intentos 2/2 · reloj vuelve a avanzar · reloj discordante 0 · reintento web 0/1 · prioridad vídeo · evidencia 7450/7361/12/20/1/4/0/10/0/-1",
+      "PASS finite duration moving seekable range in explicitly validated live context",
+      "PASS finite nonmoving seekable range: no recovery",
+      "PASS network offline",
+      "PASS no buffered content",
+      "PASS insufficient ready state",
+      "PASS time-shifted away from edge",
+      "PASS not the visible video",
+      "PASS source replaced",
+      "PASS src attribute replaced",
+      "PASS removed / hidden / VOD scope",
+      "PASS ended",
+      "PASS paused",
+      "PASS error",
+      "PASS seeking",
+      "PASS non-normal playback speed",
+      "PASS fragmented data outside playhead",
+      "PASS oversized range list",
+      "PASS malformed range",
+      "PASS recent input prevents recovery",
+      "PASS sleep/timer gap invalidates stall measurement",
+      "PASS revalidation after visibility check",
+      "PASS rejected seek no play or retry without progress",
+      "PASS rejected play does not loop",
+      "PASS growing retained buffer measured but not deleted directo en observación · muestras 122 · ventana 7260s · anterior 7000.0/7000.0s · futuro 20.0/20.0s · rangos 1 · paradas 0 · intentos 0/2 · sin intervención · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia N/D",
+      "PASS teardown cancels timer and releases video reference",
+      "PASS no timer outside verified player",
+      "PASS 1,500 source generations, 6,000+ events and one live timer; no unwanted recovery",
+      "PASS 24h additional virtual time, bounded window and zero unwanted recovery"
+    ],
+    "guard-browser": [
+      "PASS 79 6h virtual in actual packaged script Vídeo directo: directo en observación · muestras 360 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 0 · intentos 0/2 · sin intervención · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia N/D",
+      "PASS 79 only visible live recovered Vídeo directo: reloj detenido con datos · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · salto solicitado · reloj discordante 0 · reintento web 0/1 · prioridad vídeo · evidencia 21641/21900/12/20/1/4/0/10/0/-1",
+      "PASS 79 clock evidence after recovery Vídeo directo: directo en observación · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · reloj vuelve a avanzar · reloj discordante 0 · reintento web 0/1 · prioridad vídeo · evidencia 21641/21900/12/20/1/4/0/10/0/-1",
+      "PASS 79 terminal event cancels timer without restart Vídeo directo: fin de directo · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · reloj vuelve a avanzar · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia 21671/21930/12/20/1/4/0/10/10/-1",
+      "PASS 79 scope, generation, visibility teardown and bounded terminal record; no uncaught errors",
+      "PASS 79 only exact same-channel error UI, 30s grace, no repeated retry, proven clock advance",
+      "PASS modern 6h virtual in actual packaged script Vídeo directo: directo en observación · muestras 360 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 0 · intentos 0/2 · sin intervención · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia N/D",
+      "PASS modern only visible live recovered Vídeo directo: reloj detenido con datos · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · salto solicitado · reloj discordante 0 · reintento web 0/1 · prioridad vídeo · evidencia 21641/21900/12/20/1/4/0/10/0/-1",
+      "PASS modern clock evidence after recovery Vídeo directo: directo en observación · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · reloj vuelve a avanzar · reloj discordante 0 · reintento web 0/1 · prioridad vídeo · evidencia 21641/21900/12/20/1/4/0/10/0/-1",
+      "PASS modern terminal event cancels timer without restart Vídeo directo: fin de directo · muestras 361 · ventana 14340s · anterior 12.0/12.0s · futuro 20.0/20.0s · rangos 1 · paradas 1 · intentos 1/2 · reloj vuelve a avanzar · reloj discordante 0 · reintento web 0/1 · prioridad normal · evidencia 21671/21930/12/20/1/4/0/10/10/-1",
+      "PASS modern scope, generation, visibility teardown and bounded terminal record; no uncaught errors",
+      "PASS modern only exact same-channel error UI, 30s grace, no repeated retry, proven clock advance"
+    ],
+    "control": [
+      "PASS wrong sender denied before any activity or connection",
+      "PASS malformed token denied",
+      "PASS caller cannot provide source or other parameters",
+      "PASS ack only after activity and early injection ready",
+      "PASS validated optional system uptime in owned reply",
+      "PASS missing uptime does not prevent launch",
+      "PASS invalid uptime is omitted",
+      "PASS single owned session, duplicate refused",
+      "PASS foreign child-frame navigation does not close main session",
+      "PASS same-origin main navigation keeps session alive",
+      "PASS wrong token cannot close session",
+      "PASS foreign app cannot close owned session",
+      "PASS foreign top-level navigation releases session and activity",
+      "PASS cleanup idempotent",
+      "PASS socket closure releases activity",
+      "PASS activity refusal prevents debugger attach",
+      "PASS attach failure completes activity and rejects launch",
+      "PASS activity timeout responds and releases state",
+      "PASS late activity result is completed once",
+      "PASS stop during preparation returns cancelled and releases activity",
+      "PASS late attach result is closed without reopening state",
+      "PASS watchdog health check failure closes session and activity",
+      "PASS one transient health timeout rechecked on same session",
+      "PASS second health timeout closes with exactly one retry",
+      "PASS foreign navigation terminates before health retry",
+      "PASS foreign URL on health retry closes session",
+      "PASS invalid profile rejected",
+      "PASS finite enumerated profile only appended to fixed source",
+      "PASS stop remains nonce only",
+      "PASS invalid resource data rejected",
+      "PASS invalid resource data rejected",
+      "PASS invalid resource data rejected",
+      "PASS invalid resource data rejected",
+      "PASS only fixed profile and resource enum embedded",
+      "PASS stop denies extra resource field",
+      "PASS matching owner stop succeeds",
+      "PASS cancelled attach holds gate until actual settlement",
+      "PASS gate releases after old session cleanup; retry prepares once",
+      "PASS activity timeout also retains gate while native operation pending",
+      "PASS late native activity cleaned only once",
+      "PASS prepared phase does not imply remote document ready",
+      "PASS main document navigation phase tracked",
+      "PASS document ready phase tracked separately from motor readiness",
+      "PASS oversized combined source blocked before inspector attach",
+      "TOTAL 44 PASS 0 FAIL"
+    ],
+    "lifecycle": [
+      "PASS Chromium 79 owned target found on loopback",
+      "PASS mock Luna request and activity produce ready acknowledgement",
+      "PASS buffer module installed before page execution",
+      "PASS HTTP iPhone identity from managed session",
+      "PASS API polyfills before page executes",
+      "PASS two syntax operators and standalone before page JS",
+      "PASS managed session retains early injection across reload and watchdog",
+      "PASS UA override preserved without subscription to high-volume Network events",
+      "PASS foreign main origin closes actual socket and frees activity",
+      "PASS no duplicate ActivityManager completion",
+      "TOTAL 10 PASS 0 FAIL"
+    ],
+    "ui": [
+      "PASS unsupported syntax stays local and diagnostic visible",
+      "PASS auto-no-flags no uncaught UI exceptions",
+      "PASS no bridge stays local and diagnostic visible",
+      "PASS auto-no-bridge no uncaught UI exceptions",
+      "PASS automatic launch without button press, local until acknowledgement",
+      "PASS only matching random nonce sent",
+      "PASS blue key works during startup, duplicate events do not prepare twice",
+      "PASS valid acknowledgement opens fixed portal fixture",
+      "PASS landscape TV viewport retained",
+      "PASS auto-success no uncaught UI exceptions",
+      "PASS denial sends stop once and blocks retry during cleanup",
+      "PASS retry and diagnostics displayed after cleanup",
+      "PASS late ack and repeated load cannot launch or retry automatically",
+      "PASS remote left/right focuses retry",
+      "PASS manual retry single request with fresh nonce",
+      "PASS stale ack cannot validate new attempt",
+      "PASS fresh valid retry opens portal",
+      "PASS auto-denied-retry no uncaught UI exceptions",
+      "PASS initially hidden app makes no request",
+      "PASS first visibility starts exactly once",
+      "PASS hide during prepare cancels own token",
+      "PASS resume remains local with retry and no silent loop",
+      "PASS auto-hidden no uncaught UI exceptions",
+      "PASS malformed acknowledgement fails closed",
+      "PASS auto-malformed no uncaught UI exceptions",
+      "PASS null acknowledgement fails closed",
+      "PASS auto-null no uncaught UI exceptions",
+      "PASS partial acknowledgement fails closed",
+      "PASS auto-partial no uncaught UI exceptions",
+      "PASS timeout sends cancellation and releases UI",
+      "PASS auto-timeout no uncaught UI exceptions",
+      "PASS cleanup temporarily disables retry",
+      "PASS missing stop ack recovers bounded retry",
+      "PASS auto-no-stop-ack no uncaught UI exceptions",
+      "PASS synchronous bridge failure recoverable",
+      "PASS auto-throw no uncaught UI exceptions",
+      "PASS random generator failure prevents service request",
+      "PASS auto-crypto-fail no uncaught UI exceptions",
+      "TOTAL 38 PASS 0 FAIL"
+    ],
+    "sections": [
+      "PASS Inicio: proportional nav, posters, events, channel geometry",
+      "PASS En vivo enlarged event and both ad variants hidden",
+      "PASS already open live panel preserved",
+      "PASS Canales grid with 4 columns, 2:1, reduced from 0.0.7",
+      "PASS Pelis: Top 10, all static and grid covers scaled",
+      "PASS Scoped virtual row scales physically but retains 130px logical step",
+      "PASS Virtual row reaches last item without loading 500 cards",
+      "PASS Cruceta moves to next card and visible outline",
+      "PASS OK activates focused card exactly once",
+      "PASS repeated remote navigation and focus mark move together",
+      "PASS Buscar: all result types and input readable",
+      "PASS Perfil controls larger",
+      "PASS 720p proportional sizes and virtual step",
+      "PASS 4K proportional sizes and virtual step",
+      "PASS First Back shows confirmation without exit",
+      "PASS Held/repeated Back does not exit",
+      "PASS Second separate Back closes once",
+      "PASS Exit notice times out",
+      "PASS Navigation cancels exit",
+      "PASS Back closes movie detail through existing its control only",
+      "PASS Back closes diagnostics first",
+      "PASS Known detail keeps remote focus within overlay",
+      "PASS Known detail closes without leaving app",
+      "PASS Unknown/auth dialog never activates background card via OK",
+      "PASS Back in protected field does not exit or dismiss dialog",
+      "PASS Back in main section ignores cross-section history and shows exit prompt",
+      "PASS No JS exceptions",
+      "TOTAL 27 PASS 0 FAIL"
+    ],
+    "observer": [
+      "PASS fullscreen and install hint recognized",
+      "PASS 2000 text updates delivered to neither global observer",
+      "PASS 2400 textContent mutations filtered in place without forcing a full reconciliation",
+      "PASS textContent change in a notice still detected amid a large burst",
+      "PASS notice remains restorable after textContent replacement",
+      "PASS previously hidden notice changing to login becomes visible",
+      "PASS notice text still observed after scope reduction",
+      "PASS ancestor hidden leaves fullscreen scope",
+      "PASS catalogue reconciled at exit",
+      "PASS direct stylesheet text edits repaired",
+      "PASS stylesheet mounted in body repaired",
+      "PASS dynamic stylesheet text observed",
+      "PASS geometry and style observation suspended when hidden",
+      "PASS stylesheet and catalogue reconcile when resumed",
+      "PASS ancestor shown restores fullscreen",
+      "PASS no exceptions",
+      "TOTAL 16 PASS"
+    ],
+    "memory": [
+      "PASS 12,000 card creations/replacements, no retained adaptation nodes in 64 MiB V8 heap test. Forced GC is test-only."
+    ],
+    "budget": [
+      "PASS 8 configurations real packed script plus controller prefix: 90283 UTF-16 units, margin 8021"
+    ]
+  },
+  "limitations": [
+    "Medios sintéticos locales; no 6/12/24 h de decodificación real en LG.",
+    "Sin medición CPU/RAM/GPU/swap/temperatura real, ni validación física 4K.",
+    "Sin confirmación de persistencia durante actualización IPK/corte de corriente en hardware.",
+    "Portal real previamente restringido; no se eludió.",
+    "Objetivos MiB son previsión, no límite de RAM.",
+    "El reproductor de un motor no identificado permanece sin intervención."
+  ]
+}

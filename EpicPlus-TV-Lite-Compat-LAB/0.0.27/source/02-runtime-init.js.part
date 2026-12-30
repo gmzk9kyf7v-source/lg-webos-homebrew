@@ -376,6 +376,7 @@
         var liveInput=function(ev){if(ev.isTrusted)liveGuard.input();};
         var liveGuard=makeLiveGuard({now:function(){return performance.now();},set:setTimeout.bind(e),clear:clearTimeout.bind(e),
             valid:liveGuardValid,channel:liveChannel,channelValid:sameLiveChannel,retry:retryLiveChannel,save:function(){Yt("activo");},verify:function(v){return diagnosticVideo()===v;},online:function(){return navigator.onLine!==false;},
+            buffer:function(v,s){var b=e.__epicBufferControl;if(b)try{typeof s==="boolean"?b.clockChanged(v,s):b.sharedSample(v,s);}catch(_){}},
             listen:function(on){["keydown","click","pointerdown","wheel"].forEach(function(name){e[on?"addEventListener":"removeEventListener"](name,liveInput,true);});}});
         [ "loadstart", "loadedmetadata", "canplay", "playing", "waiting", "stalled", "pause", "ended", "emptied", "resize", "error" ].forEach(function(e) {
             t.addEventListener(e, function(t) {
@@ -489,7 +490,7 @@
                     if(i||r||t.hidden||!Q||!Q.isConnected)return null;
                     var v=diagnosticVideo(),vod=v&&Ue(v,"#peli-pantalla,.rep");
                     if(!v||!Q.contains(v)||!v.videoWidth||Ue(v,".espera"))return null;
-                    var kind=vod?(vod.querySelector(".rep-datos")?"series":"film"):liveGuardValid(v)?"live":null;
+                    var info=vod&&vod.querySelector(".rep-datos"),kind=vod?(info&&/temporada|cap[ií]tulo|episodio/i.test(info.textContent)?"series":"film"):liveGuardValid(v)?"live":null;
                     return kind?{video:v,kind:kind}:null;
                 },
                 diagnosticVideo: function(){return diagnosticVideo();},

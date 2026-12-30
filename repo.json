@@ -10,7 +10,7 @@
       "id": "com.local.epicplus.tv.lite.compatservice.longplay",
       "title": "Epic+LG 0.0.27",
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.27/app/icon.png",
-      "shortDescription": "Revisión 2: calibración anticipativa y contador de limpiezas corregido. Validación independiente; pendiente de LG.",
+      "shortDescription": "Revisión 3: calibración verificada, protección por fuente y muestreo compartido. Validación independiente; pendiente de LG.",
       "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/com.local.epicplus.tv.lite.compatservice.longplay_0.0.27.manifest.json"
     }
   ]

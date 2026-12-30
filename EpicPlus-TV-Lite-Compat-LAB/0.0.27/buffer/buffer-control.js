@@ -10,28 +10,34 @@
   var d=w.document,KEY="__epic_own_buffer_v001",KINDS=["live","film","series"],
       MODES=["off","observe","auto","manual"],FLOORS={live:90,film:240,series:180},
       FACTORY={live:{behind:180,future:30,period:30,mib:192},film:{behind:600,future:30,period:60,mib:384},series:{behind:480,future:30,period:60,mib:320}},
-      mapping=new WeakMap(),patched=null,active=null,timer=0,uiTimer=0,stopped=false,ui=null,
+      mapping=new WeakMap(),patched=null,early=null,active=null,sharedOwner=null,timer=0,uiTimer=0,stopped=false,ui=null,
       saved=true,settings=load(),history=[],head=0,last=null,lastPolicy="sin vídeo",lastEvent="sin limpieza constatada",
-      count=0,rollbacks=0,interruptionCount=0,briefWaits=0,retired=0,candidate=null,lastWrite=0,blocked=new WeakSet(),
+      count=0,rollbacks=0,interruptionCount=0,briefWaits=0,retired=0,lastWrite=0,blocked=new WeakSet(),historyVersion=0,sharedTicks=0,localTicks=0,
       selectedProfile="live",clock=function(){return w.performance.now();};
   function clone(x){return JSON.parse(JSON.stringify(x));}
   function whole(x,lo,hi){return typeof x==="number"&&isFinite(x)&&Math.floor(x)===x&&x>=lo&&x<=hi;}
   function validProfile(x,k){return x&&whole(x.behind,FLOORS[k],1800)&&whole(x.future,30,90)&&whole(x.period,20,120)&&whole(x.mib,128,768);}
-  function blank(){return {schema:1,mode:"auto",profiles:clone(FACTORY),stable:clone(FACTORY),learned:clone(FACTORY),fallback:{live:false,film:false,series:false}};}
+  function blank(){return {schema:1,mode:"auto",profiles:clone(FACTORY),stable:clone(FACTORY),learned:clone(FACTORY),fallback:{live:false,film:false,series:false},confirmed:{live:false,film:false,series:false},incident:null};}
   function load(){
     var p=blank();
     try{
       var raw=w.localStorage.getItem(KEY);if(!raw)return p;
-      if(raw.length>4096)return p;
-      var x=JSON.parse(raw);if(!x||x.schema!==1||MODES.indexOf(x.mode)<0)return p;
+      if(raw.length>4096)throw Error("oversized calibration");
+      var x=JSON.parse(raw);if(!x||x.schema!==1||MODES.indexOf(x.mode)<0)throw Error("unknown schema");
       p.mode=x.mode;
-      KINDS.forEach(function(k){["profiles","stable","learned"].forEach(function(f){if(x[f]&&validProfile(x[f][k],k))p[f][k]=clone(x[f][k]);});if(x.fallback&&x.fallback[k]===true)p.fallback[k]=true;});
+      KINDS.forEach(function(k){["profiles","stable","learned"].forEach(function(f){
+        if(!x[f]||!validProfile(x[f][k],k)){p.mode="observe";saved=false;return;}
+        var v=x[f][k];p[f][k]={behind:v.behind,future:v.future,period:v.period,mib:v.mib};
+      });if(x.fallback&&x.fallback[k]===true)p.fallback[k]=true;
+      if(x.confirmed&&x.confirmed[k]===true&&x.stable&&validProfile(x.stable[k],k))p.confirmed[k]=true;});
+      var i=x.incident;if(i&&KINDS.indexOf(i.kind)>=0&&typeof i.reason==="string"&&/^(waiting|stalled|error|avance o reserva insuficiente|rangos no disponibles|configuración no disponible)$/.test(i.reason)&&whole(i.at,0,4102444800000))p.incident={kind:i.kind,reason:i.reason,at:i.at};
     }catch(_){saved=false; p.mode="observe";}
     return p;
   }
   function persist(){
     try{w.localStorage.setItem(KEY,JSON.stringify(settings));saved=true;}catch(_){saved=false;restore("almacenamiento no disponible: política retirada");}
   }
+  function stableProfile(k){return settings.confirmed[k]?settings.stable[k]:FACTORY[k];}
   function finite(x){return typeof x==="number"&&isFinite(x);}
   function ranges(v){
     var t=v.currentTime,b=v.buffered,behind=0,ahead=0,first=null,futureTotal=0;
@@ -39,16 +45,17 @@
     for(var i=0;i<b.length;i++){var a=b.start(i),z=b.end(i);if(!finite(a)||!finite(z)||a<0||z<a)return null;if(first===null)first=a;behind+=Math.max(0,Math.min(z,t)-a);futureTotal+=Math.max(0,z-Math.max(a,t));if(a<=t&&t<=z)ahead=z-t;}
     var q;try{q=v.getVideoPlaybackQuality&&v.getVideoPlaybackQuality();}catch(_){}
     var frames=q&&q.totalVideoFrames||v.webkitDecodedFrameCount, drops=q&&q.totalVideoFrames>0?q.droppedVideoFrames:v.webkitDroppedFrameCount;
-    return {time:t,behind:behind,ahead:ahead,otherFuture:Math.max(0,futureTotal-ahead),first:first,ranges:b.length,frames:finite(frames)&&frames>0?frames:null,drops:finite(frames)&&frames>0&&finite(drops)?drops:null};
+    return {time:t,behind:behind,ahead:ahead,otherFuture:Math.max(0,futureTotal-ahead),first:first,end:b.length?b.end(b.length-1):null,ranges:b.length,frames:finite(frames)&&frames>0?frames:null,drops:finite(frames)&&frames>0&&finite(drops)?drops:null};
   }
   function getTarget(){
     // Only the foreground full-screen adaptation, not unrelated previews or hidden videos.
     var a=w.__epicTV004;if(!a||typeof a.bufferTarget!=="function")return null;
     var x=a.bufferTarget();return x&&x.video&&KINDS.indexOf(x.kind)>=0?x:null;
   }
+  function binding(v){var entry=mapping.get(v);return entry&&entry.h.media===v?entry:null;}
   function hlsInfo(v,k){
-    var h=mapping.get(v);
-    if(!h||h.media!==v||!h.config)return null;
+    var entry=binding(v),h=entry&&entry.h;
+    if(!h||!h.config)return null;
     var levels=h.levels,level=levels&&levels[h.currentLevel],detail=level&&level.details;
     if(!detail||typeof detail.live!=="boolean"||detail.live!==(k==="live"))return null;
     var dur=detail.levelTargetDuration||detail.targetduration;
@@ -56,32 +63,45 @@
     var c=h.config,key=k==="live"&&c.liveBackBufferLength!=null?"liveBackBufferLength":"backBufferLength";
     var a=Object.getOwnPropertyDescriptor(c,key),b=Object.getOwnPropertyDescriptor(c,"maxBufferLength");
     if(!a||!a.writable||!("value" in a)||!(a.value===Infinity||finite(a.value)&&a.value>=0)||!b||!b.writable||!("value" in b)||!finite(b.value)||b.value<=0)return null;
-    return {h:h,c:c,key:key,target:dur,bitrate:finite(level.bitrate)&&level.bitrate>0?level.bitrate:null};
+    var rate=level.bitrate,peak=0;
+    [level,levels[h.loadLevel],levels[h.nextLoadLevel]].forEach(function(l){if(l)[l.bitrate,l.realBitrate,l.maxBitrate].forEach(function(n){if(finite(n)&&n>0)peak=Math.max(peak,n);});});
+    return {entry:entry,h:h,c:c,key:key,target:dur,bitrate:finite(rate)&&rate>0?rate:null,peak:peak||null};
   }
-  function bytesEstimate(s,info){return info&&info.bitrate?Math.round((s.behind+s.ahead+s.otherFuture)*info.bitrate/8/1048576):null;}
-  function plan(p,s,info,original){
-    // Predict the complete requested window rather than waiting until old segments accumulate.
-    // Reserve room for two target-duration segments because HLS evicts at fragment boundaries.
-    var floor=Math.max(FLOORS[active.kind],Math.ceil(info.target*8),Math.ceil(s.ahead*2)),
-        margin=Math.ceil(info.target*2), rate=info.bitrate?info.bitrate/8/1048576:null,
-        estimate=bytesEstimate(s,info), baseFuture=Math.max(original.future,s.ahead)+s.otherFuture, requested=Math.max(p.behind,floor);
-    if(rate!==null){
-      var budgetSeconds=p.mib/rate;
-      requested=Math.max(floor,Math.min(requested,Math.floor(budgetSeconds-baseFuture-margin)));
-    }
+  // Conservative upper-envelope across retained generations; lower rates cannot
+  // retroactively make older segments smaller. Release only after old range is gone.
+  function account(a,s,info){
+    if(!info||!info.bitrate||!info.peak)return null;
+    if(!a.ratePeak||info.peak>=a.ratePeak||finite(s.first)&&finite(a.rateUntil)&&s.first>=a.rateUntil){
+      a.ratePeak=info.peak;a.rateUntil=s.end;
+    }else if(!finite(a.rateUntil))a.rateUntil=s.end;
+    return a.ratePeak;
+  }
+  function bytesEstimate(s,rate){return rate?Math.ceil((s.behind+s.ahead+s.otherFuture)*rate/8/1048576):null;}
+  function nativeFuture(info,original,future){
+    var size=info.c.maxBufferSize,cap=info.c.maxMaxBufferLength;
+    var target=info.bitrate&&finite(size)&&size>0?Math.max(future,8*size/info.bitrate):future;
+    return finite(cap)&&cap>0?Math.min(cap,target):target;
+  }
+  function plan(p,s,info,original,peak){
+    var floor=Math.max(FLOORS[active.kind],Math.ceil(info.target*8)),margin=Math.ceil(info.target*2),
+        rate=peak?peak/8/1048576:null,estimate=bytesEstimate(s,peak),
+        baseFuture=Math.max(nativeFuture(info,original,original.future),s.ahead)+s.otherFuture,
+        requested=Math.max(p.behind,floor);
+    if(rate!==null)requested=Math.max(floor,Math.min(requested,Math.floor(p.mib/rate-baseFuture-margin)));
     var rear=Math.min(original.rear,requested);
-    // Never grow the rear window within one calibration, except to protect the safety floor.
     if(active.applied)rear=Math.min(original.rear,Math.max(floor,Math.min(active.applied.rear,rear)));
-    // A manual increase of the minimum future target must fit the projected whole window.
-    // The existing site's future target is a floor; no direct evictions, ABR or decoder changes.
-    var cap=info.c.maxMaxBufferLength,future=original.future;
-    if(settings.mode==="manual"&&rate!==null&&estimate<=p.mib&&finite(cap)&&cap>=original.future){
+    // A site using finite front flushing may use maxBufferLength to choose future
+    // ranges for eviction. Preserve that parameter exactly in that case.
+    var cap=info.c.maxMaxBufferLength,future=original.future,front=info.c.frontBufferFlushThreshold,
+        frontSensitive=finite(front)&&front>0;
+    if(settings.mode==="manual"&&!frontSensitive&&rate!==null&&estimate<=p.mib&&finite(cap)&&cap>=original.future){
       var affordable=Math.floor(p.mib/rate-rear-margin-s.otherFuture);
-      if(s.ahead<=affordable)future=Math.max(original.future,Math.min(cap,p.future,affordable));
+      if(Math.max(s.ahead,nativeFuture(info,original,original.future))<=affordable)future=Math.max(original.future,Math.min(cap,p.future,affordable));
     }
     if(active.applied)future=Math.min(active.applied.future,future);
-    var projected=rate===null?null:Math.ceil((rear+Math.max(s.ahead,future)+s.otherFuture+margin)*rate);
-    return {rear:rear,future:future,reserve:floor,estimate:estimate,projection:projected,margin:margin,budget:p.mib,limited:projected!==null&&projected>p.mib};
+    var effective=nativeFuture(info,original,future);
+    var projected=rate===null?null:Math.ceil((rear+Math.max(s.ahead,effective)+s.otherFuture+margin)*rate);
+    return {rear:rear,future:future,reserve:floor,estimate:estimate,projection:projected,margin:margin,budget:p.mib,limited:projected!==null&&projected>p.mib,effective:effective,frontSensitive:frontSensitive};
   }
   function restore(reason){
     var a=active;if(!a||!a.applied)return;
@@ -89,93 +109,136 @@
       if(a.config[a.key]===a.applied.rear)a.config[a.key]=a.original.rear;
       if(a.config.maxBufferLength===a.applied.future)a.config.maxBufferLength=a.original.future;
     }catch(_){}
-    a.applied=null;if(last)last.applied=null;lastPolicy=reason;
+    a.applied=null;if(last){last.applied=null;last.verified=false;last.projection=null;last.effective=null;last.budget=null;last.margin=null;}lastPolicy=reason;
   }
-  function clearActive(reason){restore(reason);if(active)retired++;active=null;candidate=null;last=null;lastPolicy=reason;}
+  function clearActive(reason){restore(reason);if(active)retired++;active=null;last=null;lastPolicy=reason;}
   function stopTimer(){if(timer)w.clearTimeout(timer);timer=0;}
-  function schedule(){if(!timer&&!stopped&&!d.hidden&&settings.mode!=="off"&&active){
+  function schedule(){if(!timer&&!stopped&&!d.hidden&&settings.mode!=="off"&&active&&sharedOwner!==active.v){
     var a=active;timer=w.setTimeout(function(){timer=0;if(active===a)tick();else schedule();},10000);
   }}
   function attach(v,k){
-    if(active&&active.v===v&&active.kind===k)return;
-    clearActive("cambio de reproducción");history=[];head=0;last=null;
-    active={v:v,kind:k,previous:null,at:clock(),healthy:0,sinceStable:0,lastTune:-Infinity,config:null,applied:null,original:null,info:null,stall:false,src:v.currentSrc};
+    var entry=binding(v);
+    if(entry){if(entry.src!==undefined&&entry.src!==v.currentSrc){entry={h:entry.h};mapping.set(v,entry);}entry.src=v.currentSrc;}
+    if(active&&active.v===v&&active.kind===k&&active.src===v.currentSrc&&active.entry===entry)return;
+    stopTimer();clearActive("cambio de reproducción");history=[];head=0;historyVersion++;last=null;
+    active={v:v,kind:k,previous:null,at:clock(),healthy:0,sinceStable:0,lastTune:-Infinity,config:null,applied:null,original:null,info:null,stall:false,src:v.currentSrc,entry:entry,ratePeak:0,rateUntil:null,eviction:false,verifyAt:clock()};
     schedule();
   }
   function suspend(reason){stopTimer();clearActive(reason);}
   function fail(reason){
     if(!active)return;
     if(!active.stall){interruptionCount++;active.stall=true;}
-    active.healthy=0;active.sinceStable=0;
+    active.healthy=0;active.sinceStable=0;active.eviction=false;
     if(active.applied){
-      restore("protección: "+reason);rollbacks++;if(active.info)blocked.add(active.info.h);
-      if(settings.mode==="auto"){settings.learned[active.kind]=clone(settings.stable[active.kind]);persist();}
-      else if(settings.mode==="manual"){settings.fallback[active.kind]=true;persist();}
+      restore("protección: "+reason);rollbacks++;if(active.entry)blocked.add(active.entry);
+      settings.incident={kind:active.kind,reason:reason,at:Date.now()};
+      if(settings.mode==="auto")settings.learned[active.kind]=clone(stableProfile(active.kind));
+      else if(settings.mode==="manual")settings.fallback[active.kind]=true;
+      persist();
     }else lastPolicy="protección: "+reason;
   }
-  function tick(){
+  function tick(shared){
     var a=active;if(!a)return;
     try{
-      var target=getTarget(),v=a.v,now=clock();
-      if(stopped||d.hidden||settings.mode==="off"||!target||target.video!==v||target.kind!==a.kind||!v.isConnected||v.ended||v.error||v.paused||v.seeking){suspend("reproducción no elegible");return;}
-      if(a.src!==v.currentSrc){if(a.info)blocked.add(a.info.h);suspend("fuente sustituida");return;}
-      var s=ranges(v),info=hlsInfo(v,a.kind),dt=now-a.at;
-      if(!s){fail("rangos no disponibles");schedule();return;}
-      if(a.info&&(!info||a.info.h!==info.h||a.info.c!==info.c||a.info.key!==info.key)){restore("motor sustituido");a.original=null;a.config=null;a.healthy=0;a.sinceStable=0;a.previous=null;candidate=null;}
-      a.info=info;
-      var prev=a.previous,advance=prev?s.time-prev.time:0;
+      var v=a.v,now=clock(),target;
+      if(!shared||now-a.verifyAt>=60000){target=getTarget();a.verifyAt=now;if(!target||target.video!==v||target.kind!==a.kind){suspend("reproducción no elegible");return;}}
+      if(stopped||d.hidden||settings.mode==="off"||!v.isConnected||v.ended||v.paused||v.seeking){suspend("reproducción no elegible");return;}
+      if(v.error){fail("error");suspend("error de vídeo");return;}
+      // Distinguish a source generation from an error. Reacquire on the same
+      // element without requiring a second playing event or restarting playback.
+      if(a.src!==v.currentSrc||a.entry!==binding(v)){attach(v,a.kind);return;}
+      var s=shared||ranges(v),info=hlsInfo(v,a.kind),dt=now-a.at;
+      if(!s||!finite(s.time)||!finite(s.behind)||!finite(s.ahead)||!finite(s.otherFuture)||s.behind<0||s.ahead<0||s.otherFuture<0){fail("rangos no disponibles");schedule();return;}
+      if(shared)sharedTicks++;else localTicks++;
+      var currentH=a.entry&&a.entry.h,currentLevel=currentH&&currentH.levels&&currentH.levels[currentH.currentLevel];
+      var temporarilyUnknown=!info&&a.info&&currentH===a.info.h&&currentH.config===a.config&&(!currentLevel||!currentLevel.details);
+      if(!info){a.sinceStable=0;a.eviction=false;}
+      if(temporarilyUnknown&&a.applied&&(a.config[a.key]!==a.applied.rear||a.config.maxBufferLength!==a.applied.future)){restore("configuración externa modificada");blocked.add(a.entry);}
+      if(a.info&&(!info&&!temporarilyUnknown||info&&(a.info.h!==info.h||a.info.c!==info.c||a.info.key!==info.key))){restore("motor sustituido");a.original=null;a.config=null;a.healthy=0;a.sinceStable=0;a.previous=null;a.eviction=false;a.ratePeak=0;}
+      if(info)a.info=info;else if(!temporarilyUnknown)a.info=null;
+      var prev=a.previous,advance=prev?s.time-prev.time:0,evicted=false;
       if(prev&&dt>=5000&&dt<=20000&&advance>=0&&advance<=dt/1000+3){
-        // A rolling rear window can retain constant duration while discarding old segments.
-        // Count observed intervals, not exact engine flush operations or bytes freed.
-        if(finite(prev.first)&&finite(s.first)&&prev.first<prev.time&&s.first-prev.first>=2){count++;lastEvent="inicio del búfer avanzó "+Math.round(s.first-prev.first)+" s (evicción observada)";}
-        else if(prev.behind-s.behind>=2){count++;lastEvent="reducción observada de "+Math.round(prev.behind-s.behind)+" s (evicción del motor)";}
+        if(finite(prev.first)&&finite(s.first)&&prev.first<prev.time&&s.first-prev.first>=2){count++;evicted=true;lastEvent="inicio del búfer avanzó "+Math.round(s.first-prev.first)+" s (evicción observada)";}
+        else if(prev.behind-s.behind>=2){count++;evicted=true;lastEvent="reducción observada de "+Math.round(prev.behind-s.behind)+" s (evicción del motor)";}
       }
-      var estimate=bytesEstimate(s,info);
-      last={kind:a.kind,engine:info?"HLS.js 1.5.20":"nativo / MSE no controlado",behind:s.behind,ahead:s.ahead,otherFuture:s.otherFuture,ranges:s.ranges,frames:s.frames,drops:s.drops,mib:estimate,ready:v.readyState,protected:0,projection:null,budget:null,margin:null,limited:false,applied:null};
-      history[head]=[Math.round(s.behind),Math.round(s.ahead)];head=(head+1)%60;
+      var peak=account(a,s,info),estimate=bytesEstimate(s,peak);
+      last={kind:a.kind,engine:info?"HLS.js 1.5.20":a.entry?"HLS identificado; nivel pendiente":patched?"HLS disponible; instancia no identificada":"nativo / MSE no controlado",behind:s.behind,ahead:s.ahead,otherFuture:s.otherFuture,ranges:s.ranges,frames:s.frames,drops:s.drops,mib:estimate,ready:v.readyState,protected:0,projection:null,budget:null,margin:null,limited:false,applied:a.applied?clone(a.applied):null,verified:false,effective:null,frontSensitive:false};
+      history[head]=[Math.round(s.behind),Math.round(s.ahead)];head=(head+1)%60;historyVersion++;
       a.previous=s;a.at=now;
       var duration=v.duration,normal=v.playbackRate===1&&v.readyState>=3&&w.navigator.onLine!==false,
           nearEnd=finite(duration)&&duration-s.time<30&&a.kind!=="live",
           adequate=info?Math.max(8,info.target*2):8;
-      if(!prev||dt<5000||dt>20000||advance<.5||advance>dt/1000+3||!normal||s.ahead<adequate||nearEnd){
-        if(prev&&(dt>20000||advance<.5||!normal||s.ahead<adequate||advance>dt/1000+3))fail("avance o reserva insuficiente");
-        else {restore("esperando estabilidad");a.healthy=0;a.sinceStable=0;}
+      // Scheduler lateness is not proof of a stalled media clock. Restart the
+      // evidence baseline while keeping a known safe policy if playback is healthy.
+      if(prev&&(dt<5000||dt>20000||advance<0||advance>dt/1000+3)){
+        a.healthy=0;a.sinceStable=0;a.eviction=false;
+        if(!normal||s.ahead<adequate)fail("avance o reserva insuficiente");
+        else lastPolicy="muestra tardía o salto: verificar de nuevo";
         schedule();return;
       }
-      a.stall=false;a.briefWaiting=false;a.healthy+=dt;a.sinceStable+=dt;
-      var sessionBlocked=info&&blocked.has(info.h);
-      if(!info||settings.mode==="observe"||sessionBlocked||!saved){lastPolicy=sessionBlocked?"protección activa hasta nueva calibración":!info?"solo observación: motor sin control":!saved?"almacenamiento no disponible":"solo observación";schedule();return;}
-      var p=settings.mode==="auto"?settings.learned[a.kind]:settings.fallback[a.kind]?settings.stable[a.kind]:settings.profiles[a.kind];
+      if(!prev||advance<.5||!normal||s.ahead<adequate||nearEnd){
+        if(prev&&(advance<.5||!normal||s.ahead<adequate))fail("avance o reserva insuficiente");
+        else {a.healthy=0;a.sinceStable=0;a.eviction=false;if(nearEnd)restore("fin próximo");}
+        schedule();return;
+      }
+      a.stall=false;a.briefWaiting=false;a.healthy+=dt;
+      // Frame evidence is optional on old LG, never treated as proof of display.
+      var badFrames=prev.frames!==null&&s.frames!==null&&(s.frames<=prev.frames||prev.drops!==null&&s.drops!==null&&s.drops-prev.drops>=s.frames-prev.frames);
+      if(badFrames||!info){a.sinceStable=0;a.eviction=false;}else a.sinceStable+=dt;
+      if(evicted&&a.applied&&!badFrames)a.eviction=true;
+      var sessionBlocked=a.entry&&blocked.has(a.entry);
+      if(!info||settings.mode==="observe"||sessionBlocked||!saved){lastPolicy=sessionBlocked?"protección activa hasta nueva calibración":!info?temporarilyUnknown?"nivel temporalmente no disponible":"solo observación: instancia no identificada":!saved?"almacenamiento no disponible":"solo observación";schedule();return;}
+      var p=settings.mode==="auto"?settings.learned[a.kind]:settings.fallback[a.kind]?stableProfile(a.kind):settings.profiles[a.kind];
       if(!a.original){a.config=info.c;a.key=info.key;a.original={rear:info.c[info.key],future:info.c.maxBufferLength};}
       if(a.applied&&(a.config[a.key]!==a.applied.rear||a.config.maxBufferLength!==a.applied.future)){
-        restore("configuración externa modificada");blocked.add(info.h);schedule();return;
+        restore("configuración externa modificada");blocked.add(info.entry);schedule();return;
       }
-      var proposed=plan(p,s,info,a.original);last.protected=proposed.reserve;last.projection=proposed.projection;last.budget=proposed.budget;last.margin=proposed.margin;last.limited=proposed.limited;
+      // If the site enables front flushing mid-session after a manual increase,
+      // restore native future setting and stop changing it on this generation.
+      if(a.applied&&a.applied.future!==a.original.future&&finite(info.c.frontBufferFlushThreshold)&&info.c.frontBufferFlushThreshold>0){
+        restore("protección: limpieza futura del sitio activa");blocked.add(info.entry);schedule();return;
+      }
+      var proposed=plan(p,s,info,a.original,peak);last.protected=proposed.reserve;last.projection=proposed.projection;last.budget=proposed.budget;last.margin=proposed.margin;last.limited=proposed.limited||estimate!==null&&estimate>p.mib;last.effective=proposed.effective;last.frontSensitive=proposed.frontSensitive;
       if(a.original.rear<proposed.reserve){restore("reserva original del sitio inferior al mínimo propio; solo observación");schedule();return;}
       if(a.healthy>=60000&&now-a.lastTune>=p.period*1000){
         a.lastTune=now;
         if(!a.applied||a.applied.rear!==proposed.rear||a.applied.future!==proposed.future){
           if(!a.applied&&proposed.rear===a.original.rear&&proposed.future===a.original.future){lastPolicy="política original suficiente";schedule();return;}
-          // Do not change a site's finite more conservative rear policy. No direct flush.
           if(info.h.media!==v||v.seeking||v.paused||d.hidden){schedule();return;}
-          if(!a.applied&&(info.c[info.key]!==a.original.rear||info.c.maxBufferLength!==a.original.future)){blocked.add(info.h);schedule();return;}
+          if(!a.applied&&(info.c[info.key]!==a.original.rear||info.c.maxBufferLength!==a.original.future)){blocked.add(info.entry);schedule();return;}
           a.applied={rear:proposed.rear,future:proposed.future};
           try{info.c[info.key]=proposed.rear;info.c.maxBufferLength=proposed.future;}catch(_){fail("configuración no disponible");schedule();return;}
-          a.sinceStable=0;lastPolicy="política HLS aplicada";
+          a.sinceStable=0;a.eviction=false;lastPolicy="política HLS aplicada";
         }
       }
-      if(a.applied)last.applied={rear:a.applied.rear,future:a.applied.future};
-      // Auto learning only after ten uninterrupted minutes of applied policy; bounded and no forward shrink.
-      if(a.applied&&proposed.projection!==null&&!proposed.limited&&a.sinceStable>=600000&&now-lastWrite>=600000){
+      if(a.applied){
+        last.applied=clone(a.applied);
+        var within=s.behind<=a.applied.rear+proposed.margin&&estimate!==null&&estimate<=p.mib&&!proposed.limited&&!badFrames;
+        if(!within)a.sinceStable=0;
+        last.verified=within&&a.eviction;
+        if(!within)lastPolicy=badFrames?"contador de frames sin avance; aprendizaje suspendido":s.behind>a.applied.rear+proposed.margin?"limpieza aún no verificada":"presión estimada; reserva prioritaria";
+        else lastPolicy=last.verified?"limpieza observada; política HLS aplicada":"política HLS aplicada; pendiente de verificar limpieza";
+      }
+      if(a.applied&&last.verified&&a.sinceStable>=600000&&now-lastWrite>=600000){
         var stable=clone(p);stable.behind=Math.max(FLOORS[a.kind],Math.min(1800,Math.round(a.applied.rear)));
         stable.future=Math.max(30,Math.min(90,Math.round(a.applied.future)));
-        if(validProfile(stable,a.kind)){var changed=JSON.stringify(settings.stable[a.kind])!==JSON.stringify(stable)||settings.mode==="auto"&&JSON.stringify(settings.learned[a.kind])!==JSON.stringify(stable);settings.stable[a.kind]=stable;if(settings.mode==="auto")settings.learned[a.kind]=clone(stable);if(changed)persist();lastWrite=now;}
+        if(validProfile(stable,a.kind)){var changed=!settings.confirmed[a.kind]||JSON.stringify(settings.stable[a.kind])!==JSON.stringify(stable)||settings.mode==="auto"&&JSON.stringify(settings.learned[a.kind])!==JSON.stringify(stable);settings.stable[a.kind]=stable;settings.confirmed[a.kind]=true;if(settings.mode==="auto")settings.learned[a.kind]=clone(stable);if(changed)persist();lastWrite=now;}
       }
       schedule();
     }catch(_){suspend("medición no disponible");}
   }
+  function sharedSample(v,s){
+    if(stopped||d.hidden||settings.mode==="off")return;
+    if(!active||active.v!==v){activity();if(!active||active.v!==v)return;}
+    stopTimer();tick(s?{time:s[0],behind:s[1],ahead:s[2],otherFuture:s[3],first:s[4],end:s[5],ranges:s[6],frames:s[7]>0?s[7]:null,drops:s[7]>0?s[8]:null}:null);
+  }
+  function clockChanged(v,owned){
+    if(owned)sharedOwner=v;else if(sharedOwner===v)sharedOwner=null;
+    if(active&&active.v===v){if(owned)stopTimer();else schedule();}
+  }
   function activity(ev){
     if(stopped||d.hidden||settings.mode==="off")return;
+    hook();
     if(ev&&ev.target&&ev.target.tagName==="VIDEO"){
       var name=ev.type,v=ev.target;
       if(active&&active.v===v){
@@ -209,7 +272,7 @@
     function wrapped(v){
       // Original method is called exactly once with the original this/arguments and its original exception semantics.
       var result=original.apply(this,arguments);
-      try{if(v&&v.tagName==="VIDEO"&&this.media===v)mapping.set(v,this);}catch(_){}
+      try{if(v&&v.tagName==="VIDEO"&&this.media===v)mapping.set(v,{h:this});}catch(_){}
       return result;
     }
     try{Object.defineProperty(proto,"attachMedia",Object.assign({},desc,{value:wrapped}));patched={proto:proto,desc:desc,fn:wrapped};}catch(_){}
@@ -217,31 +280,40 @@
   function unhook(){
     if(!patched)return;
     try{if(patched.proto.attachMedia===patched.fn)Object.defineProperty(patched.proto,"attachMedia",patched.desc);}catch(_){}
-    patched=null;mapping=new WeakMap();
+    patched=null;
+  }
+  function releaseEarly(){
+    if(!early)return;var x=early;early=null;
+    try{var dsc=Object.getOwnPropertyDescriptor(w,"Hls");if(dsc&&dsc.set===x.set)delete w.Hls;}catch(_){}
+  }
+  function watchEarly(){
+    if(settings.mode==="off"||d.readyState!=="loading"||"Hls" in w||early)return;
+    var setter=function(value){releaseEarly();Object.defineProperty(w,"Hls",{value:value,writable:true,configurable:true,enumerable:true});hook();};
+    try{Object.defineProperty(w,"Hls",{configurable:true,enumerable:false,get:function(){return undefined;},set:setter});early={set:setter};}catch(_){}
   }
   function scriptLoaded(ev){if(ev.target&&ev.target.tagName==="SCRIPT")hook();}
   function visibility(){if(d.hidden){suspend("documento oculto");unmount();}else if(!stopped){hook();activity();}}
-  function hide(){stopped=true;suspend("documento suspendido");unmount();unhook();}
+  function hide(){stopped=true;suspend("documento suspendido");unmount();releaseEarly();unhook();}
   function show(){stopped=false;hook();activity();}
   function mode(m){
     if(MODES.indexOf(m)<0)return;
     suspend("modo cambiado");settings.mode=m;persist();blocked=new WeakSet();
-    if(m==="off")unhook();else {hook();activity();}
+    if(m==="off"){releaseEarly();unhook();}else {hook();watchEarly();activity();}
   }
   function update(k,field,value){
     if(KINDS.indexOf(k)<0||["behind","future","period","mib"].indexOf(field)<0)return false;
     var p=clone(settings.mode==="auto"?settings.learned[k]:settings.profiles[k]);p[field]=value;if(!validProfile(p,k))return false;
-    suspend("calibración modificada");settings.profiles[k]=p;settings.fallback[k]=false;settings.mode="manual";persist();blocked=new WeakSet();hook();activity();return true;
+    var rearm=!active||active.kind===k||settings.mode!=="manual";if(rearm)suspend("calibración modificada");settings.profiles[k]=p;settings.fallback[k]=false;settings.mode="manual";persist();if(rearm)blocked=new WeakSet();hook();activity();return true;
   }
   function recover(k,factory){
     if(KINDS.indexOf(k)<0)return;
-    suspend("calibración restaurada");
-    var p=clone(factory?FACTORY[k]:settings.stable[k]);settings.profiles[k]=clone(p);settings.learned[k]=clone(p);settings.fallback[k]=false;
-    if(factory)settings.stable[k]=clone(p);persist();blocked=new WeakSet();hook();activity();
+    var rearm=!active||active.kind===k;if(rearm)suspend("calibración restaurada");
+    var p=clone(factory?FACTORY[k]:stableProfile(k));settings.profiles[k]=clone(p);settings.learned[k]=clone(p);settings.fallback[k]=false;
+    if(factory){settings.stable[k]=clone(p);settings.confirmed[k]=false;}persist();if(rearm)blocked=new WeakSet();hook();activity();
   }
-  function snapshot(){
-    var samples=[];for(var i=0;i<history.length;i++)samples.push(history[(head+60-history.length+i)%60].slice());
-    return {settings:clone(settings),saved:saved,status:lastPolicy,current:last?clone(last):null,samples:samples,evictions:count,lastEvent:lastEvent,interruptions:interruptionCount,briefWaits:briefWaits,rollbacks:rollbacks,active:!!active,hook:!!patched,retired:retired};
+  function snapshot(light){
+    var samples=[];if(light!==true)for(var i=0;i<history.length;i++)samples.push(history[(head+60-history.length+i)%60].slice());
+    return {settings:clone(settings),saved:saved,status:lastPolicy,current:last?clone(last):null,samples:samples,evictions:count,lastEvent:lastEvent,interruptions:interruptionCount,briefWaits:briefWaits,rollbacks:rollbacks,active:!!active,hook:!!patched,retired:retired,sharedTicks:sharedTicks,localTicks:localTicks,historyVersion:historyVersion};
   }
   function unmount(){if(uiTimer)w.clearTimeout(uiTimer);uiTimer=0;ui=null;}
   function render(body,make,button,rerender){
@@ -268,26 +340,26 @@
     });
     body.appendChild(button("Recuperar última calibración estable",null,redraw(function(){recover(selectedProfile,false);})));
     body.appendChild(button("Restablecer valores recomendados",null,redraw(function(){recover(selectedProfile,true);})));
-    ui={body:body};
+    ui={body:body};var paintedVersion=-1,previousWidths=[],previousStatus="",previousLegend="";
     function paint(){
       if(!ui||ui.body!==body||!body.isConnected||d.hidden)return;
-      var x=snapshot(),s=x.current, b=s?s.behind:0,a=s?s.ahead:0,protectedRear=s?Math.min(b,s.applied?s.applied.rear:s.protected||FACTORY[s.kind].behind):0,allowed=s&&s.applied?Math.max(0,b-protectedRear):0,total=Math.max(1,b+a);
-      status.textContent=(s?profileNames[s.kind]+" · "+s.engine+" · ready "+s.ready:"Sin vídeo activo")+"\n"+x.status+" · "+(x.saved?"ajustes locales guardados":"sin persistencia")+"\n"+
-        (s?"Búfer anterior "+b.toFixed(1)+" s · futuro "+a.toFixed(1)+" s"+(s.otherFuture>0?" · otros rangos futuros "+s.otherFuture.toFixed(1)+" s":"")+" · memoria estimada "+(s.mib===null?"N/D":s.mib+" MiB")+"\nPrevisión de ventana "+(s.projection===null?"N/D":s.projection+" / "+s.budget+" MiB · margen "+s.margin+" s"+(s.limited?" · límite orientativo superado: reserva prioritaria":""))+"\nFrames "+(s.frames===null?"N/D":s.frames)+" · descartes "+(s.drops===null?"N/D":s.drops):"")+"\nIntervalos con evicción observada "+x.evictions+" · incidencias "+x.interruptions+" · esperas con reserva "+x.briefWaits+" · retrocesos "+x.rollbacks+"\n"+x.lastEvent;
-      spans[0].style.width=100*allowed/total+"%";spans[1].style.width=100*(b-allowed)/total+"%";spans[2].style.width=100*a/total+"%";
-      legend.textContent="Potencialmente eliminable "+allowed.toFixed(1)+" s · protegido "+(b-allowed).toFixed(1)+" s · futuro "+a.toFixed(1)+" s · curva: reserva futura";
-      var max=Math.max(30,x.samples.reduce(function(m,v){return Math.max(m,v[1]);},0));columns.forEach(function(c,i){c.style.height=(x.samples[i]?100*x.samples[i][1]/max:0)+"%";});
+      var x=snapshot(paintedVersion===historyVersion),s=x.current, b=s?s.behind:0,a=s?s.ahead:0,protectedRear=s?Math.min(b,s.applied?s.applied.rear:s.protected||FACTORY[s.kind].behind):0,allowed=s&&s.applied?Math.max(0,b-protectedRear):0,total=Math.max(1,b+a);
+      var text=(s?profileNames[s.kind]+" · "+s.engine+" · ready "+s.ready:"Sin vídeo activo")+"\n"+x.status+" · "+(x.saved?"ajustes locales guardados":"sin persistencia")+"\n"+
+        (s?"Búfer anterior "+b.toFixed(1)+" s · futuro "+a.toFixed(1)+" s"+(s.otherFuture>0?" · otros rangos futuros "+s.otherFuture.toFixed(1)+" s":"")+" · memoria estimada "+(s.mib===null?"N/D":s.mib+" MiB")+"\nPrevisión de ventana "+(s.projection===null?"N/D":s.projection+" / "+s.budget+" MiB · margen "+s.margin+" s"+(s.limited?" · límite orientativo superado: reserva prioritaria":""))+"\nFrames "+(s.frames===null?"N/D":s.frames)+" · descartes "+(s.drops===null?"N/D":s.drops):"")+"\nIntervalos con evicción observada "+x.evictions+" · incidencias "+x.interruptions+" · esperas con reserva "+x.briefWaits+" · retrocesos "+x.rollbacks+"\n"+x.lastEvent+(s&&s.applied?" · "+(s.verified?"limpieza comprobada":"limpieza pendiente"):"")+(s&&s.effective!==null?" · futuro efectivo estimado "+Math.round(s.effective)+" s":"")+(s&&s.frontSensitive?" · ajuste futuro protegido":"")+(x.settings.incident?"\nÚltima protección guardada: "+profileNames[x.settings.incident.kind]+" · "+x.settings.incident.reason:"");if(text!==previousStatus){status.textContent=text;previousStatus=text;}
+      [100*allowed/total,100*(b-allowed)/total,100*a/total].forEach(function(value,i){if(previousWidths[i]!==value){spans[i].style.width=value+"%";previousWidths[i]=value;}});
+      var label="Potencialmente eliminable "+allowed.toFixed(1)+" s · protegido "+(b-allowed).toFixed(1)+" s · futuro "+a.toFixed(1)+" s · curva: reserva futura";if(label!==previousLegend){legend.textContent=label;previousLegend=label;}
+      if(paintedVersion!==x.historyVersion){paintedVersion=x.historyVersion;var max=Math.max(30,x.samples.reduce(function(m,v){return Math.max(m,v[1]);},0));columns.forEach(function(c,i){var h=(x.samples[i]?100*x.samples[i][1]/max:0)+"%";if(c.style.height!==h)c.style.height=h;});}
       uiTimer=w.setTimeout(paint,2000);
     }
     paint();
   }
-  var api=Object.freeze({snapshot:snapshot,mode:mode,update:update,recover:recover,render:render,unmount:unmount,activity:activity});
+  var api=Object.freeze({snapshot:snapshot,mode:mode,update:update,recover:recover,render:render,unmount:unmount,activity:activity,sharedSample:sharedSample,clockChanged:clockChanged});
   if(install){
     Object.defineProperty(w,"__epicBufferControl",{value:api});
-    d.addEventListener("load",scriptLoaded,true);d.addEventListener("DOMContentLoaded",function(){hook();activity();},{once:true});
+    d.addEventListener("load",scriptLoaded,true);d.addEventListener("DOMContentLoaded",function(){releaseEarly();hook();activity();},{once:true});
     ["playing","seeked","canplay","pause","seeking","ended","error","waiting","stalled","emptied","loadstart"].forEach(function(ev){d.addEventListener(ev,activity,true);});
     d.addEventListener("visibilitychange",visibility);d.addEventListener("freeze",hide);d.addEventListener("resume",show);
-    w.addEventListener("pagehide",hide);w.addEventListener("pageshow",show);hook();
+    w.addEventListener("pagehide",hide);w.addEventListener("pageshow",show);hook();watchEarly();
   }
   return api;
 });

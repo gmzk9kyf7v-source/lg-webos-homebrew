@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert'),{Browser}=r
 async function run(ver) {
  const b=new Browser('focus-geometry-'+ver+'-'+Date.now(),flags);
  try {
- const source=fs.readFileSync(path.join(__dirname,ver==='original'?'../tv027/tmp/both.js':'tmp/both.js'),'utf8'), t=await b.tab({source,fixture});
+ const source=fs.readFileSync(path.join(__dirname,ver==='original'?'../tv027r2/tmp/both.js':'tmp/both.js'),'utf8'), t=await b.tab({source,fixture});
  await t.nav('https://epictvparaiphone.top/iphone/');
  await sleep(600);
  await t.ev("go('pelis');for(let i=0;i<1300;i++)gridPelis.appendChild(make(1000+i))");

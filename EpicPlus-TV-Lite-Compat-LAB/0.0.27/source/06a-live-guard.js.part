@@ -6,22 +6,22 @@
             evidence=[],ring=[],slot=0,drifts=0,pressure=false,healthy=0,retryId=null,retryTime=0;
         function stop(reason) {
             if(timer)api.clear(timer);timer=0;
-            if(job){api.listen(false);if(job.gRecover)outcome="no confirmado";job=null;status=reason||"transición";}
+            if(job){var v=job.gV;api.listen(false);if(job.gRecover)outcome="no confirmado";job=null;status=reason||"transición";if(api.buffer)api.buffer(v,false);}
             pressure=false;healthy=0;
         }
         function observeInput() {inputAt=api.now();retryId=null;if(job&&job.gTerminal!==undefined)stop("acción del usuario");}
         function ranges(v,time) {
-            var b=v.buffered,s=v.seekable,behind=0,ahead=0;
+            var b=v.buffered,s=v.seekable,behind=0,ahead=0,future=0,first=null,last=null;
             if(!b||!s||b.length>20||s.length<1||s.length>20)return null;
             var start=s.start(s.length-1),end=s.end(s.length-1);
             if(!isFinite(start)||!isFinite(end)||end<=start)return null;
             for(var k=0;k<b.length;k++){
                 var a=b.start(k),z=b.end(k);
                 if(!isFinite(a)||!isFinite(z)||z<a)return null;
-                behind+=Math.max(0,Math.min(z,time)-a);
+                if(first===null)first=a;last=z;behind+=Math.max(0,Math.min(z,time)-a);future+=Math.max(0,z-Math.max(a,time));
                 if(a<=time&&z>=time)ahead=z-time;
             }
-            return {behind:behind,ahead:ahead,count:b.length,start:start,end:end,
+            return {behind:behind,ahead:ahead,count:b.length,start:start,end:end,first:first,last:last,otherFuture:Math.max(0,future-ahead),
                 near:time>=start&&time+.5<end&&end-time<=90&&ahead>.5};
         }
         function schedule(){if(job&&!timer){var j=job;timer=api.set(function(){if(job!==j)return;timer=0;tick();},10000);}}
@@ -30,10 +30,10 @@
             stop("cambio de vídeo");ring=[];slot=0;
             job={gV:v,gSrc:v.currentSrc,gAttr:v.getAttribute("src"),gTime:v.currentTime,
                 gStream:v.srcObject,gNow:api.now(),gAdvanced:0,gMoving:false,gStart:null,gStill:0,gBuffered:0,gConfirmed:false,gRecord:-Infinity,gChannel:api.channel&&api.channel(v),gRecoveryCount:0};
-            status="verificando directo";api.listen(true);schedule();
+            status="verificando directo";api.listen(true);if(api.buffer)api.buffer(v,true);schedule();
         }
         function same(j,v){return v.currentSrc===j.gSrc&&v.getAttribute("src")===j.gAttr&&v.srcObject===j.gStream;}
-        function frames(v){try{var q=v.getVideoPlaybackQuality&&v.getVideoPlaybackQuality(),f=q&&q.totalVideoFrames||v.webkitDecodedFrameCount;return f>0&&isFinite(f)?f:-1;}catch(_){return -1;}}
+        function frames(v){try{var q=v.getVideoPlaybackQuality&&v.getVideoPlaybackQuality(),f=q&&q.totalVideoFrames||v.webkitDecodedFrameCount,d=q&&q.totalVideoFrames>0?q.droppedVideoFrames:v.webkitDroppedFrameCount;return [f>0&&isFinite(f)?f:-1,typeof d==="number"&&isFinite(d)?d:null];}catch(_){return [-1,null];}}
         function snapshot(v,time,b,delta,advance,f){
             return [Math.round(api.now()/1000),Math.round(time),Math.round(b.behind),Math.round(b.ahead),b.count,v.readyState,v.networkState||0,Math.round(delta/1000),Math.round(advance),f<0?-1:Math.round(f)];
         }
@@ -44,7 +44,7 @@
             // The website gets time to recover itself. Only a verified channel-specific error button can request another attempt.
             if((code===1||code===3)&&j.gConfirmed&&j.gChannel&&retries<1&&api.now()-inputAt>=20000&&
                 api.now()-lastAttempt>=120000&&api.online()&&(!j.gV.error||j.gV.error.code===2||j.gV.error.code===3)){
-                j.gTerminal=api.now();pressure=true;healthy=0;schedule();return;
+                j.gTerminal=api.now();if(api.buffer)api.buffer(j.gV,false);pressure=true;healthy=0;schedule();return;
             }
             stop(reason);
         }
@@ -65,13 +65,14 @@
                 }
                 if(!api.valid(v)||!same(j,v)||v.seeking||v.playbackRate!==1){stop("transición");return;}
                 if(v.ended||v.error||v.paused){terminalEvent(j,v.ended?"fin de directo":v.error?"error del directo":"pausa del directo",v.ended?1:v.error?3:2);return;}
-                var time=v.currentTime,b=ranges(v,time),delta=now-j.gNow,advance=time-j.gTime;
+                var time=v.currentTime,b=ranges(v,time),delta=now-j.gNow,advance=time-j.gTime,fq=frames(v);
+                if(api.buffer)api.buffer(v,b?[time,b.behind,b.ahead,b.otherFuture,b.first,b.last,b.count,fq[0],fq[1]]:null);
                 if(!isFinite(time)||!b||delta<0||delta>20000){
                     j.gTime=time;j.gNow=now;j.gStill=0;j.gBuffered=0;j.gAdvanced=0;j.gMoving=false;j.gStart=null;j.gConfirmed=false;j.gDrift=0;j.gFrames=-1;j.gRecoveryCount=0;schedule();return;
                 }
                 if(j.gStart!==null&&b.start>j.gStart+.5)j.gMoving=true;
                 j.gStart=b.start;
-                var f=frames(v),jump=advance<-.25||advance>delta/1000+5;
+                var f=fq[0],jump=advance<-.25||advance>delta/1000+5;
                 // Repeated disagreement is diagnostic only; decoded frames do not prove presentation.
                 var mismatch=advance>delta/1000+2||advance>=2&&f>0&&j.gFrames===f&&b.ahead<j.gAhead-1;
                 j.gDrift=mismatch?(j.gDrift||0)+1:0;

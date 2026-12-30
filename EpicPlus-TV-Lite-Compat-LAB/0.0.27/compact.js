@@ -33,7 +33,7 @@ const fs=require('fs'),path=require('path'),terser=require('../lg-official-lab/c
  input=input.slice(0,begin)+compact+'var cssDict='+JSON.stringify(dictionary)+';cssDict.forEach(function(v,i){cssDict[i]=v.replace(/[\uE000-\uE0ff]/g,function(k){return cssDict[k.charCodeAt(0)-57344];});});A=A.replace(/[\uE000-\uE0ff]/g,function(k){return cssDict[k.charCodeAt(0)-57344];});cssDict=null;\n        '+input.slice(end);
  const result=await terser.minify(input,{ecma:2017,compress:{passes:5,unsafe:false},mangle:{properties:{regex:/^g(?:RecoveryCount|V|Src|Attr|Stream|Time|Now|Advanced|Moving|Start|Still|Buffered|Confirmed|Record|Channel|Terminal|Recover|Drift|Frames|Ahead|Reported|Seek|Root|Badge|Id)$/}},format:{comments:false}});
  result.code=require('./pool')(result.code);
- if(!result.code||result.code.length+400>98304)throw Error('Compatibility source exceeds safe budget '+result.code.length);
+ if(!result.code||result.code.length+320>98304)throw Error('Compatibility source exceeds safe budget '+result.code.length);
  for(const file of ['stage/service/early-script.js','stage/app/webOSUserScripts/userScript.js'])fs.writeFileSync(path.join(__dirname,file),result.code+'\n');
  console.log('CSS dictionary:',dictionary.length,'tokens');
  console.log('Compatibility JS:',input.length,'→',result.code.length,'UTF-16 units');

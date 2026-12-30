@@ -1,13 +1,11 @@
-# Epic+LG 0.0.28 — base R5
+# Epic+LG — Homebrew
 
-Única edición anunciada en los catálogos del proyecto. Las versiones anteriores se conservan en el historial y no se ofrecen para instalación desde el catálogo.
+Versión activa: **0.0.29** (30/12/2026). Única aplicación anunciada en los catálogos; las versiones anteriores se conservan como histórico y las LAB no aparecen en el catálogo.
 
-- Catálogo Homebrew: https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
-- [IPK de 0.0.28](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.28_all.ipk) — 157.682 bytes.
-- SHA-256: `8fbe77047b85c54a627853cbf174c77422f1cee0a7c734e216e9df2ddc7cc2f8`.
-- [Código fuente y pruebas](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.28_Fuentes.zip)
-- [Auditoría de 0.0.28](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.28/AUDITORIA-0.0.28.md)
+- IPK: [Epic+LG 0.0.29](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.29_all.ipk), 161.522 bytes.
+- SHA-256: `d7e918fec174166474fdeaa75ac7914e90c1e76d24803df54ab4bb3fbff99b4f`
+- [Fuentes](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.29_Fuentes.zip)
+- [Auditoría técnica y límites](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.29/AUDITORIA-0.0.29.md)
+- [Catálogo Homebrew](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json)
 
-Se recupera el motor de adaptación R5, con una optimización conservadora de observación de ráfagas grandes de texto, sin modificar la geometría ni los controles del mando. Epic Buffer Control mantiene el comportamiento R5: HLS.js verificado con gestión protegida; HLS nativo en observación. Sin experimentos R6/R7, sin cambios de calidad ni de identidad web. Validación física prolongada de esta compilación en LG pendiente.
-
-Los tres URL de catálogo anteriores son compatibles y anuncian el mismo paquete; basta con tener uno configurado. No se desinstalan aplicaciones ya presentes en un televisor.
+Actualización de la misma aplicación, sin desinstalar. Conserva gestión HLS.js de R5/0.0.28; HLS nativo sólo en observación. Simulaciones y pruebas de laboratorio aprobadas; validación física prolongada en LG pendiente.

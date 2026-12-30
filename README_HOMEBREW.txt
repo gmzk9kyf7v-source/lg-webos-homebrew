@@ -1,7 +1,10 @@
-Epic+LG 0.0.27 R6, candidata de validación independiente:
-https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/repo.json
-Mismo ID y versión técnica 0.0.27. Si no aparece actualizar, instalar la IPK R6 encima mediante la herramienta LG de desarrollo sin desinstalar.
-IPK: https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.27_R6_all.ipk
-SHA-256: 23d2e6259c7667f3e3db26ce262f6db15e6bcea6dfc230ed56de1497b0e71ce2
-Respaldo R5: https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/8d401c4c109cb649652540328b555868f00c12b6/Epic%2BLG_0.0.27_all.ipk
-Diagnóstico > Epic Buffer Control: Original por defecto. Perfil HLS nativo experimental Equilibrado o Compacto, aplicado al volver a abrir una fuente compatible. No es limpieza directa; validación física LG pendiente. No incluye apps LAB.
+Epic+LG 0.0.29 — catálogo Homebrew
+
+Única versión activa: 0.0.29.
+IPK: https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.29_all.ipk
+Tamaño: 161522 bytes
+SHA-256: d7e918fec174166474fdeaa75ac7914e90c1e76d24803df54ab4bb3fbff99b4f
+Catálogo: https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
+Fuentes: https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.29_Fuentes.zip
+Auditoría: https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.29/AUDITORIA-0.0.29.md
+Actualiza sobre la misma app; validación física en LG pendiente.

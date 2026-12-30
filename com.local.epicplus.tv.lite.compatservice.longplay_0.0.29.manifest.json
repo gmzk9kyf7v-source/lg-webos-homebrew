@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice.longplay",
+  "version": "0.0.29",
+  "type": "web",
+  "title": "Epic+LG 0.0.29",
+  "shortDescription": "Base 0.0.28/R5: 12 mejoras de navegación, geometría, diagnóstico y calibración HLS.js; sin cambiar calidad ni HLS nativo. Validación física en LG pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.29/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.29_Fuentes.zip",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.29_all.ipk",
+  "ipkHash": {
+    "sha256": "d7e918fec174166474fdeaa75ac7914e90c1e76d24803df54ab4bb3fbff99b4f"
+  },
+  "ipkSize": 161522
+}

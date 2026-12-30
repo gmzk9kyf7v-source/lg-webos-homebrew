@@ -1,16 +1,13 @@
-# LG webOS Homebrew
+# Epic+LG 0.0.28 — base R5
 
-Repositorio personal de aplicaciones independientes para televisores LG webOS. No está afiliado oficialmente con servicios de streaming.
+Única edición anunciada en los catálogos del proyecto. Las versiones anteriores se conservan en el historial y no se ofrecen para instalación desde el catálogo.
 
-## Catálogo de Homebrew Channel
+- Catálogo Homebrew: https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
+- [IPK de 0.0.28](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.28_all.ipk) — 157.682 bytes.
+- SHA-256: `8fbe77047b85c54a627853cbf174c77422f1cee0a7c734e216e9df2ddc7cc2f8`.
+- [Código fuente y pruebas](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.28_Fuentes.zip)
+- [Auditoría de 0.0.28](https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.28/AUDITORIA-0.0.28.md)
 
-Settings → Add repository, o actualiza el repositorio ya configurado:
+Se recupera el motor de adaptación R5, con una optimización conservadora de observación de ráfagas grandes de texto, sin modificar la geometría ni los controles del mando. Epic Buffer Control mantiene el comportamiento R5: HLS.js verificado con gestión protegida; HLS nativo en observación. Sin experimentos R6/R7, sin cambios de calidad ni de identidad web. Validación física prolongada de esta compilación en LG pendiente.
 
-https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/repo.json
-
-- **[Epic+LG 0.0.22](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.22_all.ipk)** — edición estable de referencia, identificador `com.local.epicplus.tv.lite.compatservice`.
-- **[Epic+LG 0.0.25](https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/main/Epic%2BLG_0.0.25_all.ipk)** — edición independiente de refinamiento interno, con optimización de observadores y latencia. [Auditoría y resultados](EpicPlus-TV-Lite-Compat-LAB/0.0.25/AUDITORIA-0.0.25.md). La 0.0.24 queda disponible como respaldo histórico.
-
-Epic Live LAB y Epic+ TV LAB se retiran del catálogo activo. Sus archivos, versiones y código históricos permanecen como respaldo. Epic+ TV Lite 0.1.1, Compat Service Lab 0.0.1 y las ediciones azules también permanecen retiradas. La retirada del catálogo no desinstala las aplicaciones de los televisores.
-
-Las pruebas de código y empaquetado no sustituyen una prueba de reproducción en un televisor real.
+Los tres URL de catálogo anteriores son compatibles y anuncian el mismo paquete; basta con tener uno configurado. No se desinstalan aplicaciones ya presentes en un televisor.

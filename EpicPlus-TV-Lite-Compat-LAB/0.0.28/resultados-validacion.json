@@ -1,0 +1,203 @@
+{
+  "exitCodes": {
+    "stress": 0,
+    "test-script-budget": 0,
+    "work": 0,
+    "test-launch-reopen": 0,
+    "test-all-sections": 0,
+    "test-transition017": 0,
+    "remote-edge": 0,
+    "test-buffer-browser": 0,
+    "vod-real-retry": 0,
+    "test-audit-r4": 0,
+    "mse-real": 0,
+    "vod-real": 1,
+    "test-observer025": 0,
+    "test-switching": 0,
+    "test-css-equivalence": 0,
+    "ui": 0,
+    "test-calibration-refinement": 0,
+    "test-memory-paired025": 0,
+    "test-guard-browser": 0,
+    "audit-buffer-edges": 0,
+    "test-input-lifecycle": 0,
+    "test-buffer-layout": 0,
+    "test-wheel-batches": 0,
+    "test-live-guard": 0,
+    "test-observer-burst025": 0,
+    "baseline": 0,
+    "build": 0,
+    "test-wheel-traces": 0,
+    "test-audit-r3": 0,
+    "test-engine-r5": 0,
+    "test-reparent": 0,
+    "catalogue": 0,
+    "test-audit-browser-r3": 0,
+    "controller": 0,
+    "test-diagnostics": 0,
+    "test-buffer-control": 0,
+    "test-calibration-matrix": 0,
+    "lifecycle": 0,
+    "test-play-generation": 0
+  },
+  "notes": [
+    "vod-real initial failure: missing synthetic fixture; vod-real-retry passed after restoration",
+    "Physical LG test pending"
+  ],
+  "comparison": {
+    "R5": {
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 43,
+          "p95": 61.7,
+          "p99": 68.9,
+          "max": 69.6
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 52.4,
+          "p95": 76.8,
+          "p99": 82.9,
+          "max": 85.2
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 46.8,
+          "p95": 85.5,
+          "p99": 131.2,
+          "max": 197.4
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 54.5,
+          "p95": 101.9,
+          "p99": 149,
+          "max": 212.6
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "frames": {
+        "gaps": {
+          "n": 2781,
+          "p50": 16.7,
+          "p95": 33.3,
+          "p99": 66.7,
+          "max": 250
+        },
+        "over50": 45,
+        "over100": 16,
+        "longTasks": {
+          "n": 39,
+          "p50": 73.2,
+          "p95": 163.8,
+          "p99": 255.1,
+          "max": 255.1
+        }
+      },
+      "begin": {
+        "heap": 2335016,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 0.59727,
+        "script": 1.659288,
+        "task": 9.125754,
+        "layouts": 65,
+        "recalc": 302
+      },
+      "end": {
+        "heap": 2434400,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 2.415882,
+        "script": 10.598053,
+        "task": 44.693826,
+        "layouts": 228,
+        "recalc": 1306
+      },
+      "jsErrors": []
+    },
+    "028": {
+      "normal": {
+        "actions": {
+          "n": 110,
+          "p50": 43,
+          "p95": 65.9,
+          "p99": 91.3,
+          "max": 229.9
+        },
+        "nextFrame": {
+          "n": 110,
+          "p50": 51.5,
+          "p95": 73.4,
+          "p99": 115.6,
+          "max": 238.7
+        },
+        "failed": 0,
+        "total": 110
+      },
+      "stress": {
+        "actions": {
+          "n": 420,
+          "p50": 49.1,
+          "p95": 86.5,
+          "p99": 124.5,
+          "max": 249.1
+        },
+        "nextFrame": {
+          "n": 420,
+          "p50": 57.7,
+          "p95": 103.5,
+          "p99": 152.6,
+          "max": 271
+        },
+        "failed": 0,
+        "total": 420
+      },
+      "frames": {
+        "gaps": {
+          "n": 2918,
+          "p50": 16.7,
+          "p95": 33.3,
+          "p99": 66.7,
+          "max": 166.7
+        },
+        "over50": 46,
+        "over100": 11,
+        "longTasks": {
+          "n": 40,
+          "p50": 74.8,
+          "p95": 145.4,
+          "p99": 176.4,
+          "max": 176.4
+        }
+      },
+      "begin": {
+        "heap": 2341048,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 0.65454,
+        "script": 1.613024,
+        "task": 9.533487,
+        "layouts": 66,
+        "recalc": 302
+      },
+      "end": {
+        "heap": 2485848,
+        "nodes": 1482,
+        "listeners": 91,
+        "layout": 2.604839,
+        "script": 11.0493,
+        "task": 47.939109,
+        "layouts": 237,
+        "recalc": 1314
+      },
+      "jsErrors": []
+    }
+  }
+}

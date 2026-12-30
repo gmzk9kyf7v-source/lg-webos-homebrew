@@ -8,10 +8,10 @@
   "packages": [
     {
       "id": "com.local.epicplus.tv.lite.compatservice.longplay",
-      "title": "Epic+LG 0.0.27 R6",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.27/app/icon.png",
-      "shortDescription": "R6: perfiles experimentales de búfer HLS nativo, aplicados al abrir contenido compatible; HLS.js conserva su gestión protegida. Validación física LG pendiente.",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/com.local.epicplus.tv.lite.compatservice.longplay_0.0.27_R6.manifest.json"
+      "title": "Epic+LG 0.0.28",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.28/app/icon.png",
+      "shortDescription": "Base R5: menos trabajo del observador en ráfagas grandes de texto; geometría, mando y gestión de búfer originales. Validación física en LG pendiente.",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/com.local.epicplus.tv.lite.compatservice.longplay_0.0.28.manifest.json"
     }
   ]
 }

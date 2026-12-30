@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice.longplay",
+  "version": "0.0.28",
+  "type": "web",
+  "title": "Epic+LG 0.0.28",
+  "shortDescription": "Base R5: menos trabajo del observador en ráfagas grandes de texto; geometría, mando y gestión de búfer originales. Validación física en LG pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.28/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.28_Fuentes.zip",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.28_all.ipk",
+  "ipkHash": {
+    "sha256": "8fbe77047b85c54a627853cbf174c77422f1cee0a7c734e216e9df2ddc7cc2f8"
+  },
+  "ipkSize": 157682
+}

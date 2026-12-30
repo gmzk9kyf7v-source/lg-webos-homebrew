@@ -2,14 +2,14 @@
   "id": "com.local.epicplus.tv.lite.compatservice.longplay",
   "version": "0.0.27",
   "type": "web",
-  "title": "Epic+LG 0.0.27 R5",
-  "shortDescription": "Revisión 5: identificación del motor, HLS.js verificado y calibración progresiva del búfer. Candidata independiente; validación física LG pendiente.",
+  "title": "Epic+LG 0.0.27 R6",
+  "shortDescription": "R6: perfiles experimentales de búfer HLS nativo, aplicados al abrir contenido compatible; HLS.js conserva su gestión protegida. Validación física LG pendiente.",
   "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.27/app/icon.png",
-  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/tree/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.27",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.27_R6_Fuentes.zip",
   "rootRequired": false,
-  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.27_all.ipk",
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.27_R6_all.ipk",
   "ipkHash": {
-    "sha256": "b7b24265e12264edadf6238a1faf1c6d1018964cbd77b439da1606c1a9ea9f52"
+    "sha256": "23d2e6259c7667f3e3db26ce262f6db15e6bcea6dfc230ed56de1497b0e71ce2"
   },
-  "ipkSize": 157530
+  "ipkSize": 162496
 }

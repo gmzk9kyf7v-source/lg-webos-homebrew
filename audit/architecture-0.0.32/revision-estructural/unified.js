@@ -1,8 +1,8 @@
 'use strict';
 const fs=require('fs'),path=require('path'),assert=require('assert'),{Browser}=require('../lite-compat-lab/harness'),{fixture,flags}=require('./fixture-base'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ports=['inicio','vivo','canales','pelis','buscar','perfil'];
-const service=rev=>rev==='C01R'?path.join(__dirname,'../root-structure-final/packed/service'):path.join(__dirname,'../root-audit',rev,'data/usr/palm/services/com.local.epicplus.tv.lite.compatservice.longplay.bridge');
-const sources=Object.fromEntries(['032','C01R'].map(v=>[v,path.join(service(v),'early-script.js')]));
+const service=rev=>rev==='C04'?path.join(__dirname,'../root-c04/packed/service'):rev==='C01R'?path.join(__dirname,'../root-structure-final/packed/service'):path.join(__dirname,'../root-audit',rev,'data/usr/palm/services/com.local.epicplus.tv.lite.compatservice.longplay.bridge');
+const sources=Object.fromEntries(['032','C01R','C04'].map(v=>[v,path.join(service(v),'early-script.js')]));
 const targetVer=process.argv[2]||'027',engine=process.env.EPIC_CHROME79?'alternate':'79';
 const prep=`(function(){
  let p=null,sequence=0,frames=[],lastFrame=null,long=[],longTrace=[],collect=false;

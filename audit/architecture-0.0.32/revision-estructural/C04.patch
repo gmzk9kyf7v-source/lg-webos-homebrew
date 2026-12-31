@@ -1,0 +1,15 @@
+--- a/source/04-player-geometry.js.part
++++ b/source/04-player-geometry.js.part
+@@ -125,6 +125,12 @@
+     function applyRatioSlice(job,turnStart) {
+         if (job !== ratioJob || i || r || t.hidden) return;
+         ratioTimer = 0;
++        // C04: the trusted OK release uses a 35 ms duplicate-click guard.
++        // Do not start a geometry slice that can delay that confirmation.
++        // A held OK only gets a short grace window; media is not changed.
++        if(!Q&&(pendingConfirm||orderedOK&&orderedOK.release||ce&&performance.now()-inputWorkAt<100)){
++            ratioTimer=setTimeout(function(){applyRatioSlice(job);},40);return;
++        }
+         Be("ratioSlices");
+         var writes=[], removals=[], count=0, urgentCount=0, limit=job.large?240:120, lastHiddenParent=null,lastParentHidden=false,nearKnown=job.large&&job.prunePos<job.prune.length?new Set():null;
+         var started=performance.now(), pressure=inputPending(),

@@ -2,7 +2,7 @@
 // Attribution only: traced results never enter the uninstrumented acceptance gate.
 const fs=require('fs'),path=require('path'),assert=require('assert'),zlib=require('zlib'),{Browser}=require('../lite-compat-lab/harness'),{fixture,flags}=require('./fixture-base');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const service=v=>v==='C01R'?path.join(__dirname,'../root-structure-final/packed/service'):path.join(__dirname,'../root-audit/032/data/usr/palm/services/com.local.epicplus.tv.lite.compatservice.longplay.bridge');
+const service=v=>v==='C04'?path.join(__dirname,'../root-c04/packed/service'):v==='C01R'?path.join(__dirname,'../root-structure-final/packed/service'):path.join(__dirname,'../root-audit/032/data/usr/palm/services/com.local.epicplus.tv.lite.compatservice.longplay.bridge');
 const v=process.argv[2]||'032',run=process.env.RUN_ID||'one';
 const prep=`(()=>{let a=null,seq=0;window.armOK=section=>{a={id:++seq,section,down:null,click:null,raf:null};return a.id};window.readOK=()=>a;window.addEventListener('keydown',e=>{if(a&&a.down===null&&e.isTrusted&&e.key==='Enter'){a.down=performance.now();performance.mark('audit-ok-down-'+a.id+'-'+a.section);for(let i=0;i<8;i++){let x=gridPelis.children[(i+a.id)%gridPelis.children.length];x.classList.toggle('stress-change');x.querySelector('.pn-n').textContent='Prueba '+a.id+' '+i;}}},true);window.addEventListener('click',e=>{if(a&&a.down!==null&&a.click===null){let x=a;x.click=performance.now();performance.mark('audit-ok-click-'+x.id+'-'+x.section);requestAnimationFrame(()=>{x.raf=performance.now();performance.mark('audit-ok-raf-'+x.id+'-'+x.section)})}},true)})();`;
 (async()=>{let b=new Browser('profile-ok-'+v+'-'+run+'-'+Date.now(),flags);try{

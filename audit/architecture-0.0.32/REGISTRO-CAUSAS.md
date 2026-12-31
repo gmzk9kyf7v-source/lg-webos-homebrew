@@ -99,3 +99,7 @@ Las auditorías anteriores tienen valor individual pero cargas/entornos no siemp
 
 ## 6. Repetición y evidencia
 El ZIP contiene datos brutos de 12 recorridos estándar y 7 dirigidos, scripts originales de laboratorio, inventario de ramas/documentos/IPK/huellas y comprobador. No contiene cookies, sesiones, medios ni capturas privadas; el arnés es de fixture offline para esta prueba. No incluye los binarios de Chromium ni paquetes oficiales duplicados: recuperarlos desde los commits indicados y verificar sus huellas; preparar la estructura de extracción indicada en los scripts. Las dependencias y el orden exacto constan en REPRODUCIR.md. Están pendientes las intervenciones correctoras de C01/C02/C03 y la validación real. No se publicará una 0.0.33 desde esta auditoría.
+
+
+## 7. Decisiones de la revisión estructural posterior
+31/12/2026: consultar [estado de las causas](revision-estructural/ESTADO-CAUSAS.md), [resultado C01R](revision-estructural/RESULTADOS-C01R.md) y [resultado C04](revision-estructural/RESULTADOS-C04.md). Ambas candidatas quedan rechazadas por regresión en la matriz completa aunque pasen controles funcionales y mejoren casos dirigidos. Base 0.0.32 y catálogo intactos. Se preservan parches, perfiles por pila, ensayos negativos y pruebas en los ZIP de evidencia de esta carpeta. No reintentar sin atribución nueva; [protocolo LG](revision-estructural/VALIDACION-LG.md) pendiente.

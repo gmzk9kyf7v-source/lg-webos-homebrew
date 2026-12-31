@@ -6,6 +6,7 @@ def opening(p):
  return json.loads(gzip.open(p,'rt').read())
 report={}
 for f in sorted(logs.glob('oktrace-*.json')):
+ if not Path(str(f)[:-5]+'.trace.json.gz').is_file():continue
  basename=str(f)[:-5];r=json.loads(f.read_text());events=opening(basename+'.trace.json.gz')['traceEvents'];p=opening(basename+'.cpuprofile.gz');n={v['id']:v for v in p['nodes']};parent={}
  for nd in n.values():
   for child in nd.get('children',[]):parent[child]=nd['id']
@@ -36,5 +37,5 @@ for f in sorted(logs.glob('oktrace-*.json')):
   rows.append({'section':row['section'],'id':row['id'],'clickMs':round((mid-lo)/1000,3),'rafMs':round((hi-lo)/1000,3),'eventsMs':dict(sorted(ev.items(),key=lambda x:-x[1])[:20]),'stacksMs':dict(sorted(profiles.items(),key=lambda x:-x[1])[:12])})
  print(f.name,'matched',len(rows),'/',len(r['rows']),'trace range', (marks.get('audit-ok-down-1-pelis',{}).get('ts'),p['startTime'],p['endTime']))
  for row in sorted(rows,key=lambda x:-x['clickMs'])[:3]:print(json.dumps(row,ensure_ascii=False))
- report[r['v']]=rows
+ report[r['v']+'-'+r['run']]=rows
 (logs/'oktrace-analysis.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))

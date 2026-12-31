@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice.longplay",
+  "version": "0.0.30",
+  "type": "web",
+  "title": "Epic+LG 0.0.30",
+  "shortDescription": "Diez refinamientos de navegación, foco, geometría y planificación del trabajo auxiliar. Buffer Control y política multimedia intactos. Validación física en LG pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.30/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.30_Fuentes.zip",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/Epic%2BLG_0.0.30_all.ipk",
+  "ipkHash": {
+    "sha256": "27f74315616e9e621eb131abfa5dd415183a1a3a0034e1d8eaac45dd7bd92be9"
+  },
+  "ipkSize": 163102
+}

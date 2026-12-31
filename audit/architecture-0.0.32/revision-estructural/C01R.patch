@@ -1,0 +1,52 @@
+--- a/source/04-player-geometry.js.part
++++ b/source/04-player-geometry.js.part
+@@ -200,6 +200,28 @@
+         if (job.prunePos<job.prune.length||job.pos < job.items.length || job.urgent.size) ratioTimer = setTimeout(function(){applyRatioSlice(job);}, !job.urgent.size?(pressure?8:mediaPressure?24:0):0);
+         else { var follow=job.follow;releaseRatioJob();ratioTimer=0;if(follow){D=true;vt();}else if(S.size)vt(); }
+     }
++    // C01: once a large snapshot is observed, skip only known, explicitly
++    // hidden/inert section subtrees. Keep non-section/global matching nodes.
++    var wideRatioSnapshot=false;
++    function ratioCandidates(){
++        if(Q)return $e(h,Q);
++        if(!wideRatioSnapshot){var all=$e(h,t);wideRatioSnapshot=all.length>o;return all;}
++        var hidden=$e("#vista-inicio[hidden],#vista-inicio[inert],#vista-vivo[hidden],#vista-vivo[inert],#vista-canales[hidden],#vista-canales[inert],#vista-pelis[hidden],#vista-pelis[inert],#vista-buscar[hidden],#vista-buscar[inert],#vista-perfil[hidden],#vista-perfil[inert]",t);
++        if(!hidden.length)return $e(h,t);
++        var excluded=new Set(),split=new Set(),out=[];
++        for(var ix=0;ix<hidden.length;ix++){
++            var node=hidden[ix];excluded.add(node);
++            while(node.parentElement){node=node.parentElement;split.add(node);}
++        }
++        function visit(node){
++            if(excluded.has(node))return;
++            if(Qe(node,h))out.push(node);
++            if(split.has(node))for(var child=node.firstElementChild;child;child=child.nextElementSibling)visit(child);
++            else {var matches=$e(h,node);for(var k=0;k<matches.length;k++)out.push(matches[k]);}
++        }
++        if(t.documentElement)visit(t.documentElement);
++        return out;
++    }
+     function runRatioWork(full,turnStart) {
+         if (!full && ratioJob) {
+             // Let the bounded job finish; incremental changes are processed afterwards.
+@@ -222,7 +244,7 @@
+             if (!Q) U=false;
+             Be("fullRatios");
+         }
+-        var items=full ? $e(h,Q||t) : Array.from(S);
++        var items=full ? ratioCandidates() : Array.from(S);
+         var urgent=new Set(),large=full?items.length>o:ratioOverflow||items.length>o,prune=full?Array.from(E.keys()):[];
+         // Large static NodeLists retain already examined cards. Convert only bounded large batches
+         // to an array whose consumed slots are nulled in the existing slice loop.
+--- a/pool.js
++++ b/pool.js
+@@ -21,6 +21,9 @@
+  walk(ast,null);
+  const alphabet='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',ids=[];
+  for(const a of '$_')for(const b of alphabet)if(!names.has(a+b))ids.push(a+b);
++ // Use still-free, non-reserved two-letter names before three-letter identifiers.
++ const reserved=new Set(['do','if','in','as','of']);
++ for(const a of 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ')for(const b of alphabet)if(!names.has(a+b)&&!reserved.has(a+b))ids.push(a+b);
+  for(const a of '$_')for(const b of alphabet)for(const c of alphabet)if(!names.has(a+b+c))ids.push(a+b+c);
+  const candidates=Array.from(pool).map(([v,n])=>({v,n,g:n.reduce((a,x)=>a+x.end-x.start-(x.property?4:2),0)-JSON.stringify(v).length-4})).filter(x=>x.g>0).sort((a,b)=>b.g-a.g);
+  let defs=[],edits=[];

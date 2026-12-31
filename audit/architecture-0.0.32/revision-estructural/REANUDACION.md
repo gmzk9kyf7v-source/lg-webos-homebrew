@@ -1,0 +1,11 @@
+# Reanudación de revisión estructural — 2026-12-31
+Base congelada: `4634829738504cd0c075e8af9ddc633d84ff56ce` (0.0.32 publicada). Registro histórico `5f8f5bb350557e6b203e59da1638efbf1a8d5c67`.
+La sesión anterior terminó antes de guardar sus candidatos y resultados nuevos en GitHub. Se recuperaron los archivos exactos de la publicación y el ZIP histórico del repositorio, verificando los hashes Git y SHA256. La candidata reconstruida se denomina **C01R**, no equivale byte por byte a C01FINAL de la sesión anterior. Se conserva sólo la hipótesis C01 (excluir subárboles conocidos, explícitamente ocultos/inert tras detectar catálogo grande >600) y la corrección del presupuesto de empaquetado. No se toca el foco C02 ni el reproductor. No se instala ni publica.
+
+## Identidad y reproducibilidad
+- Base 032: 164762 bytes, SHA256 `7c94e965f502a57e413110136ba0c1a4852c906a058f6dd26768f3e1590ffc40`.
+- C01R local: 165188 bytes, SHA256 `67b941127f0599bd4c06d76ac852c2c772e1cfd134191d8615f63bbc89f37954`. Conserva ID/versión de base, sólo uso experimental, no entregar como actualización.
+- Únicas diferencias del árbol IPK: dos copias del script de adaptación (`early-script.js` y `webOSUserScripts/userScript.js`). Buffer Control inalterado SHA256 `11330e0b59cc56ba4e57a45f9ad5233b201c756072c1feac9c4bd5afde140a85`.
+- Usar las fuentes oficiales de 032 en `root-structure-final`, aplicar `C01R.patch` con `patch -p1`; compilar `node root-structure-final/compact.js` y empaquetar con ares-package --no-minify, extraer IPK, preparar `packed/app`, `packed/service`, `tmp/both.js` concatenando adaptación y búfer. Copiar las pruebas propias existentes y los fixtures locales sintéticos. Mantener el entorno de la auditoría histórica (`root-audit/032/data`, Chromium79, arnés fixture offline).
+- `unified.js`: cinco resoluciones, 110 acciones ordinarias y 126 ciclos/acciones estrés, throttle sintético 2×, cuatro repeticiones ABBA. `causes.js`: contador dirigido de 1500 carátulas; `profile-ok.js`: perfil separado de las pulsaciones OK en Películas y Buscar, nunca mezclado con tiempos de aceptación.
+- Filtro previo: 10% de regresión de mediana para p95/p99/JS/layout/heap, cero pérdidas de funcionalidad, comparaciones exactas. No implica autorización para publicar ni estabilidad física. Toda prueba real de LG sigue pendiente.

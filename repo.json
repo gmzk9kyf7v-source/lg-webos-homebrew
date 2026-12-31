@@ -8,10 +8,10 @@
   "packages": [
     {
       "id": "com.local.epicplus.tv.lite.compatservice.longplay",
-      "title": "Epic+LG 0.0.29",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.29/app/icon.png",
-      "shortDescription": "Base 0.0.28/R5: 12 mejoras de navegación, geometría, diagnóstico y calibración HLS.js; sin cambiar calidad ni HLS nativo. Validación física en LG pendiente.",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/com.local.epicplus.tv.lite.compatservice.longplay_0.0.29.manifest.json"
+      "title": "Epic+LG 0.0.30",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/EpicPlus-TV-Lite-Compat-LAB/0.0.30/app/icon.png",
+      "shortDescription": "Diez refinamientos de navegación, foco, geometría y planificación del trabajo auxiliar. Buffer Control y política multimedia intactos. Validación física en LG pendiente.",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.27-validacion/com.local.epicplus.tv.lite.compatservice.longplay_0.0.30.manifest.json"
     }
   ]
 }

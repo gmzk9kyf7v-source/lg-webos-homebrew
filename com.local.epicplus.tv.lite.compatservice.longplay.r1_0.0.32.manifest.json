@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice.longplay.r1",
+  "version": "0.0.32",
+  "type": "web",
+  "title": "Epic+LG 0.0.32 R1",
+  "shortDescription": "Edición independiente de 0.0.32 basada en C09. Correcciones de colas, geometría y latencia; Buffer Control con calibración independiente. Validación física en LG pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r1/EpicPlus-TV-Lite-Compat-LAB/0.0.32-R1/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.32-r1/Epic%2BLG_0.0.32_R1_Fuentes.zip",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r1/Epic%2BLG_0.0.32_R1_all.ipk",
+  "ipkHash": {
+    "sha256": "b5c247188bcc14ae4da27f8912560f1415bd771172554918e6c10664cf279090"
+  },
+  "ipkSize": 164900
+}

@@ -1,0 +1,7 @@
+# Epic+LG 0.0.32 R1 — edición independiente (C09)
+Paquete: 164900 bytes. SHA-256: `b5c247188bcc14ae4da27f8912560f1415bd771172554918e6c10664cf279090`.
+Identificador: `com.local.epicplus.tv.lite.compatservice.longplay.r1`, servicio: `com.local.epicplus.tv.lite.compatservice.longplay.r1.bridge`. La versión numérica de webOS sigue siendo 0.0.32; R1 está en el título y diagnóstico. No actualiza ni sustituye la 0.0.32.
+La rama oficial y su IPK (164762 bytes, SHA-256 `7c94e965f502a57e413110136ba0c1a4852c906a058f6dd26768f3e1590ffc40`) no se cambian. Los ajustes propios, diagnóstico, registro y calibración usan un espacio de almacenamiento R1 separado; no se copian sesiones ni credenciales de la web. Inicia con los valores recomendados de fábrica.
+C09 se conserva exactamente salvo identidad, etiquetado y separación de claves propias. El algoritmo de búfer, CSS, códecs, calidad, ABR y guardia de directo no se modifican. Se corrige el rótulo antiguo del lanzador. RAM Control no está incluido.
+Pruebas: auditoría previa de C09 (37/37, simulaciones de larga duración, ABBA); en el IPK R1: verificación byte a byte de las sustituciones, presupuesto 98224/98304 UTF-16, 44/44 servicio, 38/38 lanzamiento, coexistencia de servicio y preferencias/búfer en Chromium 79, prueba de búfer HLS.js 1.5.20 en Chromium 79 y moderno, calibración y recarga.
+El banco utiliza fixtures y relojes virtuales; no equivale a horas reales de reproducción en LG, ni garantiza la eliminación de todos los picos. No se ha instalado en una LG física ni verificado una sesión autenticada.

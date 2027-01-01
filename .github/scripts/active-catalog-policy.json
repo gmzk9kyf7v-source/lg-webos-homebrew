@@ -1,0 +1,25 @@
+{
+  "active": {
+    "com.local.epicplus.tv.lite.compatservice.longplay": {
+      "ref": "epic-lg-0.0.27-validacion",
+      "titleSuffix": "",
+      "iconSuffix": "",
+      "fileSuffix": ""
+    },
+    "com.local.epicplus.tv.lite.compatservice.longplay.r1": {
+      "ref": "epic-lg-0.0.32-r1",
+      "titleSuffix": " R1",
+      "iconSuffix": "-R1",
+      "fileSuffix": "_R1"
+    }
+  },
+  "retired": [
+    "com.local.khronlive.lab",
+    "com.local.epicplus.tv.lab",
+    "com.local.khronlive",
+    "com.local.epicplus.tv",
+    "com.local.epicplus.tv.lite",
+    "com.local.epicplus.tv.lite.compatservice",
+    "com.local.epicplus.tv.lite.compatservice.refine"
+  ]
+}

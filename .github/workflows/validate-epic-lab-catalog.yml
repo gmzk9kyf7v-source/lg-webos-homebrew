@@ -5,13 +5,13 @@ on:
     branches: [main]
     paths:
       - "repo.json"
-      - "*.lab_*.manifest.json"
-      - "com.local.epicplus.tv.lite.compatservice_*.manifest.json"
-      - "Epic+LG_*.ipk"
+      - "**/*.manifest.json"
+      - "**/*.ipk"
+      - "**/*_Fuentes.zip"
       - "EpicLive-LAB/**"
       - "EpicPlus-TV-LAB/**"
       - "EpicPlus-TV-Lite-Compat-LAB/**"
-      - ".github/scripts/validate-catalog.py"
+      - ".github/scripts/**"
       - ".github/workflows/validate-epic-lab-catalog.yml"
   workflow_dispatch:
 
@@ -26,5 +26,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify active applications, package hashes, IDs, versions and icons
+      - name: Run catalog validator regression tests
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+      - name: Verify active applications, package hashes, IDs, versions, icons and source links
         run: python3 .github/scripts/validate-catalog.py

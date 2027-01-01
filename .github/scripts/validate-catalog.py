@@ -1,21 +1,36 @@
-"""Validate the active Homebrew catalog and the packages it actually publishes."""
+"""Read-only validation of the real files advertised by Homebrew.
+
+Version numbers come from each manifest; only changes to the set of approved
+apps, publication refs, or naming conventions require a policy change.
+No packaged scripts are executed, extracted into the repository, or modified.
+"""
 import hashlib
+import io
 import json
 import pathlib
 import re
 import subprocess
 import tarfile
 import tempfile
-from urllib.parse import unquote
+import time
+import urllib.error
+import urllib.request
+import zipfile
+from urllib.parse import unquote, urlsplit
 
 OWNER_REPO = "gmzk9kyf7v-source/lg-webos-homebrew"
-RAW = "https://raw.githubusercontent.com/" + OWNER_REPO + "/main/"
-BROWSER = "com.local.khronlive.lab"
-LAUNCHER = "com.local.epicplus.tv.lab"
-EPIC_LG = "com.local.epicplus.tv.lite.compatservice"
-EPIC_LG_REFINE = EPIC_LG + ".refine"
-ACTIVE = {EPIC_LG, EPIC_LG_REFINE}
-RETIRED = {BROWSER, LAUNCHER, "com.local.khronlive", "com.local.epicplus.tv", "com.local.epicplus.tv.lite"}
+RAW = "https://raw.githubusercontent.com/" + OWNER_REPO + "/"
+BLOB = "https://github.com/" + OWNER_REPO + "/blob/"
+FOLDER = "EpicPlus-TV-Lite-Compat-LAB"
+POLICY = pathlib.Path(__file__).with_name("active-catalog-policy.json")
+JSON_LIMIT = 256 * 1024
+ICON_LIMIT = 4 * 1024 * 1024
+IPK_LIMIT = 64 * 1024 * 1024
+SOURCE_LIMIT = 128 * 1024 * 1024
+UNPACKED_LIMIT = 256 * 1024 * 1024
+MAX_MEMBERS = 10000
+VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
+APP_ID = r"com\.[a-z0-9]+(?:\.[a-z0-9]+)+"
 
 
 def require(condition, message):
@@ -23,88 +38,258 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def raw_path(root, url):
-    require(isinstance(url, str) and url.startswith(RAW), f"Invalid catalog file URL: {url}")
-    path = unquote(url[len(RAW):])
-    parts = path.split("/")
-    require(all(p not in ("", ".", "..") for p in parts) and not any(c in path for c in ("?", "#", "\\", "\x00")), f"Invalid repository path: {path}")
-    result = root.joinpath(*parts)
-    require(result.is_file(), f"Missing catalog file: {path}")
-    return result
+def strict_json(data):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, f"Duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
+    return json.loads(data, object_pairs_hook=pairs)
 
 
-def read_catalog(root):
-    catalog = json.loads((root / "repo.json").read_text(encoding="utf-8"))
-    packages = catalog["packages"]
-    ids = [entry["id"] for entry in packages]
-    require(len(ids) == len(set(ids)) == catalog["paging"]["count"] == catalog["paging"]["itemsTotal"],
-            "Catalog count/itemsTotal or duplicate IDs do not agree")
-    require(catalog["paging"]["page"] == catalog["paging"]["maxPage"] == 1, "Invalid single-page catalog")
-    require(ACTIVE <= set(ids), f"Missing active apps: {sorted(ACTIVE - set(ids))}")
-    require(not RETIRED & set(ids), f"Retired apps in active catalog: {sorted(RETIRED & set(ids))}")
-    manifests = {}
-    for entry in packages:
-        app = entry["id"]
-        manifest = json.loads(raw_path(root, entry["manifestUrl"]).read_text(encoding="utf-8"))
-        require(manifest["id"] == app and manifest["title"] == entry["title"], f"{app}: manifest ID/title mismatch")
-        require(manifest["iconUri"] == entry["iconUri"], f"{app}: manifest icon mismatch")
-        raw_path(root, entry["iconUri"])
-        require(isinstance(manifest["rootRequired"], bool), f"{app}: invalid rootRequired")
-        require(isinstance(manifest["ipkSize"], int) and not isinstance(manifest["ipkSize"], bool) and manifest["ipkSize"] > 0,
-                f"{app}: invalid package size")
-        require(re.fullmatch(r"[a-f0-9]{64}", manifest["ipkHash"]["sha256"]) is not None, f"{app}: invalid SHA-256")
-        manifests[app] = manifest
-    return manifests
+def safe_path(path):
+    require(isinstance(path, str) and path and not any(
+        c in path for c in ("?", "#", "\\", "\x00", "%", ":")
+    ) and all(p not in ("", ".", "..") for p in path.split("/"))
+            and not any(ord(c) < 32 or ord(c) == 127 for c in path),
+            f"Invalid repository or archive path: {path!r}")
+    return path
 
 
-def verify_ipk(file, manifest, icon, kind):
+def checked_url(url, ref, expected, base=RAW):
+    require(isinstance(url, str) and url.startswith(base),
+            f"Invalid catalog file URL: {url!r}")
+    require(not any(ord(c) <= 32 or ord(c) == 127 for c in url),
+            f"Invalid characters in URL: {url!r}")
+    parts = urlsplit(url)
+    require(not parts.query and not parts.fragment and parts.username is None
+            and parts.password is None and parts.port is None,
+            f"Unexpected URL query, fragment, credentials or port: {url!r}")
+    relative = url[len(base):]
+    require(not re.search(r"%(?![0-9a-fA-F]{2})|%2f|%5c", relative, re.I),
+            f"Invalid URL escape: {url!r}")
+    decoded = safe_path(unquote(relative, errors="strict"))
+    require(decoded == ref + "/" + expected,
+            f"Wrong publication ref or path: {url!r}; expected {ref}/{expected}")
+    return url
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError(f"Unexpected redirect from {req.full_url} to {newurl}")
+
+
+def download(url, limit, *, opener=None, sleep=time.sleep):
+    """Get exact public raw bytes, with bounded retries for transient failures."""
+    if opener is None:
+        opener = urllib.request.build_opener(NoRedirect())
+    require(url.startswith(RAW), f"Refusing non-repository download: {url!r}")
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Epic-Homebrew-catalog-validator/2",
+        "Accept-Encoding": "identity",
+        "Cache-Control": "no-cache",
+    })
+    for attempt in range(3):
+        try:
+            with opener.open(req, timeout=20) as response:
+                require(response.geturl() == url and response.status == 200,
+                        f"Unexpected response for {url}")
+                length = response.headers.get("Content-Length")
+                if length is not None:
+                    require(length.isdecimal() and int(length) <= limit,
+                            f"File exceeds allowed size: {url}")
+                data = response.read(limit + 1)
+                require(len(data) <= limit, f"File exceeds allowed size: {url}")
+                if length is not None:
+                    require(len(data) == int(length), f"Incomplete download: {url}")
+                return data
+        except urllib.error.HTTPError as error:
+            if error.code not in (404, 408, 429, 500, 502, 503, 504) or attempt == 2:
+                raise
+            print(f"Retry {attempt + 1}/2: HTTP {error.code} for {url}", flush=True)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            if attempt == 2:
+                raise
+            print(f"Retry {attempt + 1}/2: {error} for {url}", flush=True)
+        sleep(2 ** attempt)
+    raise AssertionError("unreachable")
+
+
+def validate_policy(policy):
+    active, retired = policy["active"], policy["retired"]
+    require(isinstance(active, dict) and active, "No approved active applications")
+    require(isinstance(retired, list) and len(retired) == len(set(retired)),
+            "Invalid retired-app policy")
+    require(all(re.fullmatch(APP_ID, app) for app in [*active, *retired]),
+            "Invalid application ID in policy")
+    require(not set(active) & set(retired), "Active and retired policies overlap")
+    for app, config in active.items():
+        require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", config["ref"])
+                and ".." not in config["ref"] and not config["ref"].endswith("."),
+                f"{app}: invalid publication ref")
+        for field, pattern in (("titleSuffix", r"(?: [A-Z][A-Z0-9-]*)?"),
+                               ("iconSuffix", r"(?:-[A-Z][A-Z0-9-]*)?"),
+                               ("fileSuffix", r"(?:_[A-Z][A-Z0-9-]*)?")):
+            require(re.fullmatch(pattern, config[field]), f"{app}: invalid {field}")
+    return active, set(retired)
+
+
+def archive_members(archive, context):
+    members = {}
+    total = 0
+    for member in archive:
+        name = safe_path(member.name)
+        require(name not in members, f"{context}: duplicate archive entry {name}")
+        require(member.isfile() or member.isdir(), f"{context}: unsafe archive entry {name}")
+        total += member.size
+        require(total <= UNPACKED_LIMIT and len(members) < MAX_MEMBERS,
+                f"{context}: archive exceeds safety limit")
+        members[name] = member
+    return members
+
+
+def read_member(archive, members, path, limit=JSON_LIMIT):
+    require(path in members and members[path].isfile(), f"Missing regular package file: {path}")
+    require(members[path].size <= limit, f"Package file exceeds limit: {path}")
+    with archive.extractfile(members[path]) as stream:
+        return stream.read(limit + 1)
+
+
+def ar_read(file, member):
+    return subprocess.check_output(["ar", "p", str(file), member], timeout=30)
+
+
+def verify_ipk(data, manifest, icon, retired):
     app, version = manifest["id"], manifest["version"]
-    digest = hashlib.sha256()
-    size = 0
-    with file.open("rb") as stream:
-        while chunk := stream.read(1024 * 1024):
-            digest.update(chunk)
-            size += len(chunk)
-    require(size == manifest["ipkSize"] and digest.hexdigest() == manifest["ipkHash"]["sha256"],
+    digest = hashlib.sha256(data).hexdigest()
+    require(len(data) == manifest["ipkSize"] and digest == manifest["ipkHash"]["sha256"],
             f"{app}: IPK size or SHA-256 mismatch")
-    require(subprocess.check_output(["ar", "t", str(file)]).decode().splitlines() ==
-            ["debian-binary", "control.tar.gz", "data.tar.gz"], f"{app}: invalid IPK archive")
-    prefix = "usr/palm/applications/" + app + "/"
-    with tempfile.TemporaryFile() as raw:
-        subprocess.run(["ar", "p", str(file), "data.tar.gz"], stdout=raw, check=True)
-        raw.seek(0)
-        with tarfile.open(fileobj=raw, mode="r:gz") as archive:
-            a = json.load(archive.extractfile(prefix + "appinfo.json"))
-            pkg = json.load(archive.extractfile("usr/palm/packages/" + app + "/packageinfo.json"))
-            require(a["id"] == pkg["id"] == app and a["version"] == pkg["version"] == version
-                    and a["type"] == kind and a["title"] == manifest["title"], f"{app}: packaged metadata mismatch")
-            require(archive.extractfile(prefix + "icon.png").read() == icon.read_bytes(), f"{app}: packaged icon mismatch")
-            require(all("/com.local.khronlive/" not in n and "/com.local.epicplus.tv/" not in n
-                        for n in archive.getnames()), f"{app}: retired app included in package")
-            if app in (EPIC_LG, EPIC_LG_REFINE):
-                service = app + ".bridge"
-                require(pkg["services"] == [service], f"{app}: package service mismatch")
-                sp = "usr/palm/services/" + service + "/"
-                sm = json.load(archive.extractfile(sp + "package.json"))
-                require(sm["name"] == service and sm["version"] == version, f"{app}: service metadata mismatch")
-    print("Verified", app, version, size, digest.hexdigest(), flush=True)
+    with tempfile.TemporaryDirectory(prefix="verify-homebrew-") as directory:
+        file = pathlib.Path(directory) / "package.ipk"
+        file.write_bytes(data)
+        require(subprocess.check_output(["ar", "t", str(file)], timeout=30).decode().splitlines()
+                == ["debian-binary", "control.tar.gz", "data.tar.gz"], f"{app}: invalid IPK archive")
+        require(ar_read(file, "debian-binary") == b"2.0\n", f"{app}: invalid IPK format version")
+        with tarfile.open(fileobj=io.BytesIO(ar_read(file, "control.tar.gz")), mode="r:gz") as archive:
+            members = archive_members(archive, app)
+            fields = {}
+            for line in read_member(archive, members, "control").decode().splitlines():
+                if ": " in line and not line.startswith((" ", "\t")):
+                    key, value = line.split(": ", 1)
+                    require(key not in fields, f"{app}: duplicate control field {key}")
+                    fields[key] = value
+            require(fields.get("Package") == app and fields.get("Version") == version
+                    and fields.get("Architecture") == "all"
+                    and fields.get("webOS-Package-Format-Version") == "2",
+                    f"{app}: IPK control metadata mismatch")
+        with tarfile.open(fileobj=io.BytesIO(ar_read(file, "data.tar.gz")), mode="r:gz") as archive:
+            members = archive_members(archive, app)
+            service = app + ".bridge"
+            roots = {"applications": app, "packages": app, "services": service}
+            for name in members:
+                parts = name.split("/")
+                if len(parts) >= 4 and parts[:2] == ["usr", "palm"]:
+                    require(parts[2] in roots and parts[3] == roots[parts[2]],
+                            f"{app}: unexpected application, package or service: {name}")
+                    require(parts[3] not in retired, f"{app}: retired app included: {name}")
+                else:
+                    require(name in ("usr", "usr/palm", *("usr/palm/" + key for key in roots))
+                            and members[name].isdir(), f"{app}: unexpected package path: {name}")
+            prefix = "usr/palm/applications/" + app + "/"
+            sp = "usr/palm/services/" + service + "/"
+            a = strict_json(read_member(archive, members, prefix + "appinfo.json"))
+            pkg = strict_json(read_member(archive, members, "usr/palm/packages/" + app + "/packageinfo.json"))
+            require(a["id"] == pkg["id"] == pkg["app"] == app
+                    and a["version"] == pkg["version"] == version
+                    and a["type"] == manifest["type"] == "web"
+                    and a["title"] == manifest["title"], f"{app}: packaged metadata mismatch")
+            require(a["icon"] == "icon.png" and
+                    read_member(archive, members, prefix + "icon.png", ICON_LIMIT) == icon,
+                    f"{app}: packaged icon mismatch")
+            require(prefix + safe_path(a["main"]) in members and
+                    members[prefix + a["main"]].isfile(), f"{app}: missing application entry point")
+            require(pkg["services"] == [service], f"{app}: package service mismatch")
+            sm = strict_json(read_member(archive, members, sp + "package.json"))
+            sd = strict_json(read_member(archive, members, sp + "services.json"))
+            require(sm["name"] == sd["id"] == service and sm["version"] == version
+                    and len(sd["services"]) == 1 and sd["services"][0]["name"] == service,
+                    f"{app}: service metadata mismatch")
+            require(sp + safe_path(sm["main"]) in members and
+                    members[sp + sm["main"]].isfile(), f"{app}: missing service entry point")
+            commands = sd["services"][0]["commands"]
+            names = [c["name"] for c in commands]
+            require(set(names) >= {"prepare", "stop"} and len(names) == len(set(names))
+                    and all(c["public"] is False for c in commands),
+                    f"{app}: service commands must remain private")
+    print("Verified", app, version, len(data), digest, flush=True)
 
 
-def validate_active(root, manifests):
-    folder = "EpicPlus-TV-Lite-Compat-LAB"
-    for app in (EPIC_LG, EPIC_LG_REFINE):
-        m = manifests[app]
-        version = m["version"]
-        require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) is not None, f"{app}: invalid version")
-        require(m["type"] == "web" and m["rootRequired"] is False, f"{app}: incorrect type or root requirement")
-        require(m["title"] == ("Epic+LG" if app == EPIC_LG else "Epic+LG " + version), f"{app}: incorrect title")
-        require(m["iconUri"] == RAW + folder + "/" + version + "/app/icon.png", f"{app}: incorrect icon URL")
-        require(m["ipkUrl"] in (RAW + "Epic%2BLG_" + version + "_all.ipk", RAW + "Epic+LG_" + version + "_all.ipk"),
-                f"{app}: incorrect package URL")
-        verify_ipk(raw_path(root, m["ipkUrl"]), m, raw_path(root, m["iconUri"]), "web")
+def validate(catalog, policy, fetch=download):
+    approved, retired = validate_policy(policy)
+    entries = catalog["packages"]
+    require(isinstance(entries, list), "Invalid package list")
+    ids = [entry["id"] for entry in entries]
+    paging = catalog["paging"]
+    require(all(type(paging[k]) is int for k in ("page", "maxPage", "count", "itemsTotal"))
+            and len(ids) == len(set(ids)) == paging["count"] == paging["itemsTotal"],
+            "Catalog count/itemsTotal or duplicate IDs do not agree")
+    require(paging["page"] == paging["maxPage"] == 1, "Invalid single-page catalog")
+    require(not retired & set(ids), f"Retired apps in active catalog: {sorted(retired & set(ids))}")
+    require(set(ids) == set(approved),
+            f"Active-app policy mismatch; missing={sorted(set(approved) - set(ids))}, "
+            f"unexpected={sorted(set(ids) - set(approved))}")
+    results = []
+    for entry in entries:
+        app = entry["id"]
+        config = approved[app]
+        ref = config["ref"]
+        # The manifest filename must carry a numeric version; check both the
+        # filename and its contents, not a hard-coded release number.
+        url = entry["manifestUrl"]
+        require(isinstance(url, str) and url.startswith(RAW), f"{app}: invalid manifest URL")
+        path = unquote(urlsplit(url).path, errors="strict")
+        match = re.fullmatch("/" + re.escape(OWNER_REPO + "/" + ref + "/" + app + "_")
+                             + "(" + VERSION + r")\.manifest\.json", path)
+        require(match is not None, f"{app}: wrong manifest filename or publication ref")
+        version = match.group(1)
+        checked_url(url, ref, app + "_" + version + ".manifest.json")
+        m = strict_json(fetch(url, JSON_LIMIT))
+        expected_title = "Epic+LG " + version + config["titleSuffix"]
+        require(m["id"] == app and m["version"] == version
+                and m["title"] == entry["title"] == expected_title,
+                f"{app}: manifest ID/title/version mismatch")
+        require(m["type"] == "web" and m["rootRequired"] is False,
+                f"{app}: incorrect type or root requirement")
+        require(m["iconUri"] == entry["iconUri"], f"{app}: manifest icon mismatch")
+        icon_url = checked_url(m["iconUri"], ref,
+                              FOLDER + "/" + version + config["iconSuffix"] + "/app/icon.png")
+        basename = "Epic+LG_" + version + config["fileSuffix"]
+        ipk_url = checked_url(m["ipkUrl"], ref, basename + "_all.ipk")
+        require(type(m["ipkSize"]) is int and 0 < m["ipkSize"] <= IPK_LIMIT,
+                f"{app}: invalid package size")
+        require(re.fullmatch(r"[a-f0-9]{64}", m["ipkHash"]["sha256"]) is not None,
+                f"{app}: invalid SHA-256")
+        source_url = checked_url(m["sourceUrl"], ref, basename + "_Fuentes.zip", BLOB)
+        # Also validate the actual source link by fetching the corresponding raw ZIP.
+        source = fetch(RAW + source_url[len(BLOB):], SOURCE_LIMIT)
+        require(zipfile.is_zipfile(io.BytesIO(source)), f"{app}: invalid source ZIP")
+        icon = fetch(icon_url, ICON_LIMIT)
+        require(icon.startswith(b"\x89PNG\r\n\x1a\n"), f"{app}: invalid PNG icon")
+        ipk = fetch(ipk_url, IPK_LIMIT)
+        verify_ipk(ipk, m, icon, retired)
+        results.append((app, version, len(ipk), hashlib.sha256(ipk).hexdigest()))
+    return results
+
+
+def main():
+    catalog = strict_json(pathlib.Path("repo.json").read_bytes())
+    policy = strict_json(POLICY.read_bytes())
+    results = validate(catalog, policy)
+    print(f"Active Homebrew catalog verified: {len(results)} approved independent applications; "
+          "retired apps not listed.", flush=True)
 
 
 if __name__ == "__main__":
-    root = pathlib.Path(".")
-    validate_active(root, read_catalog(root))
-    print("Active Homebrew catalog verified; retired LAB and Lite apps not listed.")
+    main()

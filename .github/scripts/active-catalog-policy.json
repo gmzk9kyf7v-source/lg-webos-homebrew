@@ -11,6 +11,12 @@
       "titleSuffix": " R1",
       "iconSuffix": "-R1",
       "fileSuffix": "_R1"
+    },
+    "com.local.epicplus.tv.lite.compatservice.longplay.ram": {
+      "ref": "epic-lg-0.0.32-ram",
+      "titleSuffix": " RAM",
+      "iconSuffix": "-RAM",
+      "fileSuffix": "_RAM"
     }
   },
   "retired": [

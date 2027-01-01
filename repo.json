@@ -1,9 +1,9 @@
 {
   "paging": {
     "page": 1,
-    "count": 2,
+    "count": 3,
     "maxPage": 1,
-    "itemsTotal": 2
+    "itemsTotal": 3
   },
   "packages": [
     {
@@ -19,6 +19,13 @@
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r1/EpicPlus-TV-Lite-Compat-LAB/0.0.32-R1/app/icon.png",
       "shortDescription": "Edición independiente de 0.0.32 basada en C09. Correcciones de colas, geometría y latencia; Buffer Control con calibración independiente. Validación física en LG pendiente.",
       "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r1/com.local.epicplus.tv.lite.compatservice.longplay.r1_0.0.32.manifest.json"
+    },
+    {
+      "id": "com.local.epicplus.tv.lite.compatservice.longplay.ram",
+      "title": "Epic+LG 0.0.32 RAM",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-ram/EpicPlus-TV-Lite-Compat-LAB/0.0.32-RAM/app/icon.png",
+      "shortDescription": "Edición experimental independiente de R1. Epic Buffer Control y Epic RAM Control con observación inicial protegida; validación física en LG pendiente.",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-ram/com.local.epicplus.tv.lite.compatservice.longplay.ram_0.0.32.manifest.json"
     }
   ]
 }

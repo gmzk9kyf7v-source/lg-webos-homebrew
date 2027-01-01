@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice.longplay.ram",
+  "version": "0.0.32",
+  "type": "web",
+  "title": "Epic+LG 0.0.32 RAM",
+  "shortDescription": "Edición experimental independiente de R1. Epic Buffer Control y Epic RAM Control con observación inicial protegida; validación física en LG pendiente.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-ram/EpicPlus-TV-Lite-Compat-LAB/0.0.32-RAM/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.32-ram/Epic%2BLG_0.0.32_RAM_Fuentes.zip",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-ram/Epic%2BLG_0.0.32_RAM_all.ipk",
+  "ipkHash": {
+    "sha256": "04a65c2ec9c154f0ee5120d977231186ac6934c8c433478306666f06f165b18c"
+  },
+  "ipkSize": 172350
+}

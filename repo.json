@@ -16,9 +16,9 @@
     {
       "id": "com.local.epicplus.tv.lite.compatservice.longplay.r2f3",
       "title": "Epic+LG 0.0.32 R2-F3",
-      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r2-f3-download/EpicPlus-TV-Lite-Compat-LAB/0.0.32-R2-F3/app/icon.png",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r2-f3-installfix/EpicPlus-TV-Lite-Compat-LAB/0.0.32-R2-F3/app/icon.png",
       "shortDescription": "Edición experimental independiente para validar la compactación estructural de JavaScript. Epic Buffer Control intacto; calibración separada.",
-      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r2-f3-download/com.local.epicplus.tv.lite.compatservice.longplay.r2f3_0.0.32.manifest.json"
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r2-f3-installfix/com.local.epicplus.tv.lite.compatservice.longplay.r2f3_0.0.32.manifest.json"
     }
   ]
 }

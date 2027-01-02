@@ -25,20 +25,22 @@ def dumps(data):
     return json.dumps(data).encode()
 
 
-def archive(files, extra=None):
+def archive(files, extra=None, *, dialect=tarfile.USTAR_FORMAT, timestamp=1700000000):
     stream = io.BytesIO()
-    with tarfile.open(fileobj=stream, mode="w:gz") as tar:
+    with tarfile.open(fileobj=stream, mode="w:gz", format=dialect) as tar:
         for path, data in files.items():
             entry = tarfile.TarInfo(path)
             entry.size = len(data)
+            entry.mtime = timestamp
             tar.addfile(entry, io.BytesIO(data))
         if extra is not None:
+            extra.mtime = timestamp
             tar.addfile(extra)
     return stream.getvalue()
 
 
 def build_ipk(app, version, title, *, mutate=None, extra=None, control_app=None,
-              control_version=None, bad_ar=False):
+              control_version=None, bad_ar=False, ar_timestamp=1700000000, dialect=tarfile.USTAR_FORMAT, tar_timestamp=1700000000):
     a = "usr/palm/applications/" + app + "/"
     p = "usr/palm/packages/" + app + "/"
     service = app + ".bridge"
@@ -58,16 +60,18 @@ def build_ipk(app, version, title, *, mutate=None, extra=None, control_app=None,
         mutate(files, a, p, s)
     control = ("Package: " + (control_app or app) + "\nVersion: " + (control_version or version)
                + "\nArchitecture: all\nwebOS-Package-Format-Version: 2\n").encode()
-    with tempfile.TemporaryDirectory() as d:
-        path = pathlib.Path(d)
-        (path / "debian-binary").write_bytes(b"2.0\n")
-        (path / "control.tar.gz").write_bytes(archive({"control": control}))
-        (path / "data.tar.gz").write_bytes(archive(files, extra))
-        args = ["ar", "rcs", "test.ipk", "debian-binary", "control.tar.gz"]
-        if not bad_ar:
-            args.append("data.tar.gz")
-        subprocess.run(args, cwd=d, check=True, capture_output=True)
-        return (path / "test.ipk").read_bytes()
+    blobs = {"debian-binary": b"2.0\n",
+             "control.tar.gz": archive({"control": control}, dialect=dialect, timestamp=tar_timestamp)}
+    if not bad_ar:
+        blobs["data.tar.gz"] = archive(files, extra, dialect=dialect, timestamp=tar_timestamp)
+    out = bytearray(b"!<arch>\n")
+    for name, blob in blobs.items():
+        header = (name.ljust(16) + str(ar_timestamp).ljust(12) + "0".ljust(6)
+                  + "0".ljust(6) + "100644".ljust(8) + str(len(blob)).ljust(10) + "`\n")
+        out.extend(header.encode("ascii")); out.extend(blob)
+        if len(blob) % 2:
+            out.extend(b"\n")
+    return bytes(out)
 
 
 class CatalogTests(unittest.TestCase):
@@ -276,7 +280,37 @@ class CatalogTests(unittest.TestCase):
 
     def test_bad_ar(self):
         self.ipk(bad_ar=True)
-        self.reject("invalid IPK archive")
+        self.reject("invalid IPK archive|Invalid AR member header")
+
+    def replace_ipk_bytes(self, data):
+        self.data[self.m["ipkUrl"]] = data
+        self.m["ipkSize"] = len(data)
+        self.m["ipkHash"]["sha256"] = hashlib.sha256(data).hexdigest()
+        self.sync_manifest()
+
+    def test_ar_name_suffix_rejected(self):
+        data = bytearray(self.ipks[self.app])
+        data[8:24] = b"debian-binary/  "
+        self.replace_ipk_bytes(bytes(data))
+        self.reject("Non-SDK AR member name")
+
+    def test_ar_mode_rejected(self):
+        data = bytearray(self.ipks[self.app])
+        data[48:56] = b"644     "
+        self.replace_ipk_bytes(bytes(data))
+        self.reject("Incompatible AR timestamp or mode")
+
+    def test_epoch_zero_ar_rejected(self):
+        self.ipk(ar_timestamp=0)
+        self.reject("Incompatible AR timestamp")
+
+    def test_epoch_zero_tar_rejected(self):
+        self.ipk(tar_timestamp=0)
+        self.reject("Incompatible TAR member timestamp")
+
+    def test_gnu_tar_rejected(self):
+        self.ipk(dialect=tarfile.GNU_FORMAT)
+        self.reject("Incompatible TAR dialect")
 
     def test_wrong_control_id(self):
         self.ipk(control_app=self.ids[0])
@@ -390,4 +424,3 @@ class DownloaderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

@@ -170,11 +170,45 @@ def ar_read(file, member):
     return subprocess.check_output(["ar", "p", str(file), member], timeout=30)
 
 
-def verify_ipk(data, manifest, icon, retired):
+def verify_legacy_tv_wrapper(data):
+    """Match SDK-compatible AR metadata; no epoch-zero headers or GNU extensions."""
+    require(data[:8] == b"!<arch>\n", "Invalid AR signature")
+    pos = 8
+    for name in ("debian-binary", "control.tar.gz", "data.tar.gz"):
+        header = data[pos:pos+60]
+        require(len(header) == 60 and header[58:60] == b"`\n",
+                "Invalid AR member header")
+        require(header[:16].decode("ascii").strip() == name,
+                "Non-SDK AR member name")
+        try:
+            timestamp = int(header[16:28])
+            size = int(header[48:58])
+            mode = int(header[40:48], 8)
+        except ValueError as exc:
+            raise ValueError("Invalid AR member metadata") from exc
+        require(timestamp >= 946684800 and mode == 0o100644,
+                "Incompatible AR timestamp or mode")
+        require(size >= 0 and pos + 60 + size <= len(data),
+                "Invalid AR member size")
+        pos += 60 + size + size % 2
+    require(pos == len(data), "Unexpected AR data")
+
+
+def verify_ustar_members(archive, members):
+    for member in members.values():
+        require(member.mtime >= 946684800, "Incompatible TAR member timestamp")
+        archive.fileobj.seek(member.offset + 257)
+        require(archive.fileobj.read(8) == b"ustar\x0000",
+                "Incompatible TAR dialect (expected USTAR)")
+
+
+def verify_ipk(data, manifest, icon, retired, legacy_tv=False):
     app, version = manifest["id"], manifest["version"]
     digest = hashlib.sha256(data).hexdigest()
     require(len(data) == manifest["ipkSize"] and digest == manifest["ipkHash"]["sha256"],
             f"{app}: IPK size or SHA-256 mismatch")
+    if legacy_tv:
+        verify_legacy_tv_wrapper(data)
     with tempfile.TemporaryDirectory(prefix="verify-homebrew-") as directory:
         file = pathlib.Path(directory) / "package.ipk"
         file.write_bytes(data)
@@ -183,6 +217,8 @@ def verify_ipk(data, manifest, icon, retired):
         require(ar_read(file, "debian-binary") == b"2.0\n", f"{app}: invalid IPK format version")
         with tarfile.open(fileobj=io.BytesIO(ar_read(file, "control.tar.gz")), mode="r:gz") as archive:
             members = archive_members(archive, app)
+            if legacy_tv:
+                verify_ustar_members(archive, members)
             fields = {}
             for line in read_member(archive, members, "control").decode().splitlines():
                 if ": " in line and not line.startswith((" ", "\t")):
@@ -195,6 +231,8 @@ def verify_ipk(data, manifest, icon, retired):
                     f"{app}: IPK control metadata mismatch")
         with tarfile.open(fileobj=io.BytesIO(ar_read(file, "data.tar.gz")), mode="r:gz") as archive:
             members = archive_members(archive, app)
+            if legacy_tv:
+                verify_ustar_members(archive, members)
             service = app + ".bridge"
             roots = {"applications": app, "packages": app, "services": service}
             for name in members:
@@ -291,7 +329,7 @@ def validate(catalog, policy, fetch=download):
         icon = fetch(icon_url, ICON_LIMIT)
         require(icon.startswith(b"\x89PNG\r\n\x1a\n"), f"{app}: invalid PNG icon")
         ipk = fetch(ipk_url, IPK_LIMIT)
-        verify_ipk(ipk, m, icon, retired)
+        verify_ipk(ipk, m, icon, retired, legacy_tv=config.get("fileNaming") == "appId")
         results.append((app, version, len(ipk), hashlib.sha256(ipk).hexdigest()))
     return results
 
@@ -306,4 +344,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

@@ -8,7 +8,7 @@
       "fileNaming": "appId"
     },
     "com.local.epicplus.tv.lite.compatservice.longplay.r2f3": {
-      "ref": "epic-lg-0.0.32-r2-f3-download",
+      "ref": "epic-lg-0.0.32-r2-f3-installfix",
       "titleSuffix": " R2-F3",
       "iconSuffix": "-R2-F3",
       "fileSuffix": "_R2-F3",

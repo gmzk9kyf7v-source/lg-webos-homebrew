@@ -32,3 +32,11 @@ unescaped download paths named `<app-id>_<version>_all.ipk` and
 `<app-id>_<version>_Fuentes.zip`. Older policies use the legacy display-name
 format by default. Switching references does not require changing IPK bytes.
 Retired catalog entries remain archived on their previous publication branches.
+
+For canonical app-ID packages the validator also checks the legacy-TV package
+wrapper: SDK-style AR member names, nonzero plausible timestamps and file mode,
+plus USTAR member headers and plausible internal TAR timestamps. This catches
+non-SDK repackaging that can pass a generic SHA-256 and archive readability check
+but be rejected by webOS package verification. Gzip-header timestamp zero is
+allowed because the installed R2 reference uses it; archive-member dates are
+checked independently. The validator does not emulate LG's proprietary verifier.

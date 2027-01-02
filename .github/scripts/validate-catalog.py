@@ -133,7 +133,16 @@ def validate_policy(policy):
                                ("iconSuffix", r"(?:-[A-Z][A-Z0-9-]*)?"),
                                ("fileSuffix", r"(?:_[A-Z][A-Z0-9-]*)?")):
             require(re.fullmatch(pattern, config[field]), f"{app}: invalid {field}")
+        require(config.get("fileNaming", "display") in ("display", "appId"),
+                f"{app}: invalid fileNaming policy")
     return active, set(retired)
+
+
+def package_basename(app, version, config):
+    """Use a URL-safe package name for new publications, retain legacy support."""
+    if config.get("fileNaming", "display") == "appId":
+        return app + "_" + version
+    return "Epic+LG_" + version + config["fileSuffix"]
 
 
 def archive_members(archive, context):
@@ -265,13 +274,17 @@ def validate(catalog, policy, fetch=download):
         require(m["iconUri"] == entry["iconUri"], f"{app}: manifest icon mismatch")
         icon_url = checked_url(m["iconUri"], ref,
                               FOLDER + "/" + version + config["iconSuffix"] + "/app/icon.png")
-        basename = "Epic+LG_" + version + config["fileSuffix"]
+        basename = package_basename(app, version, config)
         ipk_url = checked_url(m["ipkUrl"], ref, basename + "_all.ipk")
         require(type(m["ipkSize"]) is int and 0 < m["ipkSize"] <= IPK_LIMIT,
                 f"{app}: invalid package size")
         require(re.fullmatch(r"[a-f0-9]{64}", m["ipkHash"]["sha256"]) is not None,
                 f"{app}: invalid SHA-256")
         source_url = checked_url(m["sourceUrl"], ref, basename + "_Fuentes.zip", BLOB)
+        if config.get("fileNaming") == "appId":
+            require(ipk_url == RAW + ref + "/" + basename + "_all.ipk"
+                    and source_url == BLOB + ref + "/" + basename + "_Fuentes.zip",
+                    f"{app}: noncanonical package URL")
         # Also validate the actual source link by fetching the corresponding raw ZIP.
         source = fetch(RAW + source_url[len(BLOB):], SOURCE_LIMIT)
         require(zipfile.is_zipfile(io.BytesIO(source)), f"{app}: invalid source ZIP")
@@ -293,3 +306,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

@@ -89,7 +89,7 @@ class CatalogTests(unittest.TestCase):
             ref = config["ref"]
             base = v.RAW + ref + "/"
             title = "Epic+LG " + version + config["titleSuffix"]
-            basename = "Epic+LG_" + version + config["fileSuffix"]
+            basename = v.package_basename(app, version, config)
             file_url = base + quote(basename) + "_all.ipk"
             icon_url = base + v.FOLDER + "/" + version + config["iconSuffix"] + "/app/icon.png"
             source_path = quote(basename) + "_Fuentes.zip"
@@ -141,15 +141,32 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(self.valid()), len(self.ids))
 
     def test_literal_plus_urls(self):
+        # Exercise legacy naming even when all live packages use canonical names.
+        self.pol["active"][self.app]["fileNaming"] = "display"
+        ref = self.pol["active"][self.app]["ref"]
+        stem = "Epic+LG_" + self.m["version"] + self.pol["active"][self.app]["fileSuffix"]
         for key in ["ipkUrl", "sourceUrl"]:
             old = self.m[key]
-            new = old.replace("%2B", "+")
+            new = (v.RAW if key == "ipkUrl" else v.BLOB) + ref + "/" + stem + (
+                "_all.ipk" if key == "ipkUrl" else "_Fuentes.zip")
             source_old = old if key == "ipkUrl" else v.RAW + old[len(v.BLOB):]
             source_new = new if key == "ipkUrl" else v.RAW + new[len(v.BLOB):]
             self.data[source_new] = self.data.pop(source_old)
             self.m[key] = new
         self.sync_manifest()
         self.assertEqual(len(self.valid()), len(self.ids))
+
+    def test_invalid_file_naming_policy(self):
+        self.pol["active"][self.app]["fileNaming"] = "unsafe"
+        self.reject("invalid fileNaming policy")
+
+    def test_noncanonical_ipk_url(self):
+        self.pol["active"][self.app]["fileNaming"] = "appId"
+        ref = self.pol["active"][self.app]["ref"]
+        self.m["ipkUrl"] = v.RAW + ref + "/%63" + self.app[1:] + "_" + self.m["version"] + "_all.ipk"
+        self.m["sourceUrl"] = v.BLOB + ref + "/" + self.app + "_" + self.m["version"] + "_Fuentes.zip"
+        self.sync_manifest()
+        self.reject("noncanonical package URL")
 
     def test_wrong_count(self):
         self.cat["paging"]["count"] += 1
@@ -171,7 +188,7 @@ class CatalogTests(unittest.TestCase):
         self.entry["id"] = "com.local.unknown"
         self.reject("Active-app policy mismatch")
 
-    def test_missing_r1(self):
+    def test_missing_active_app(self):
         self.cat["packages"].pop()
         self.cat["paging"]["count"] -= 1
         self.cat["paging"]["itemsTotal"] -= 1
@@ -192,7 +209,8 @@ class CatalogTests(unittest.TestCase):
         self.reject("query")
 
     def test_traversal(self):
-        self.m["ipkUrl"] = self.m["ipkUrl"].replace("Epic%2BLG", "%2e%2e/Epic%2BLG")
+        head, name = self.m["ipkUrl"].rsplit("/", 1)
+        self.m["ipkUrl"] = head + "/%2e%2e/" + name
         self.sync_manifest()
         self.reject("Invalid repository or archive path")
 
@@ -372,3 +390,4 @@ class DownloaderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

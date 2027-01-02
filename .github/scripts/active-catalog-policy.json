@@ -1,28 +1,18 @@
 {
   "active": {
-    "com.local.epicplus.tv.lite.compatservice.longplay": {
-      "ref": "epic-lg-0.0.27-validacion",
-      "titleSuffix": "",
-      "iconSuffix": "",
-      "fileSuffix": ""
-    },
-    "com.local.epicplus.tv.lite.compatservice.longplay.r1": {
-      "ref": "epic-lg-0.0.32-r1",
-      "titleSuffix": " R1",
-      "iconSuffix": "-R1",
-      "fileSuffix": "_R1"
-    },
-    "com.local.epicplus.tv.lite.compatservice.longplay.ram": {
-      "ref": "epic-lg-0.0.32-ram",
-      "titleSuffix": " RAM",
-      "iconSuffix": "-RAM",
-      "fileSuffix": "_RAM"
+    "com.local.epicplus.tv.lite.compatservice.longplay.r2": {
+      "ref": "epic-lg-0.0.32-r2",
+      "titleSuffix": " R2",
+      "iconSuffix": "-R2",
+      "fileSuffix": "_R2",
+      "fileNaming": "appId"
     },
     "com.local.epicplus.tv.lite.compatservice.longplay.r2f3": {
-      "ref": "epic-lg-0.0.32-r2-f3",
+      "ref": "epic-lg-0.0.32-r2-f3-download",
       "titleSuffix": " R2-F3",
       "iconSuffix": "-R2-F3",
-      "fileSuffix": "_R2-F3"
+      "fileSuffix": "_R2-F3",
+      "fileNaming": "appId"
     }
   },
   "retired": [
@@ -32,6 +22,9 @@
     "com.local.epicplus.tv",
     "com.local.epicplus.tv.lite",
     "com.local.epicplus.tv.lite.compatservice",
-    "com.local.epicplus.tv.lite.compatservice.refine"
+    "com.local.epicplus.tv.lite.compatservice.refine",
+    "com.local.epicplus.tv.lite.compatservice.longplay",
+    "com.local.epicplus.tv.lite.compatservice.longplay.r1",
+    "com.local.epicplus.tv.lite.compatservice.longplay.ram"
   ]
 }

@@ -26,3 +26,9 @@ Before publishing changes to the checker, run:
 The second command requires network access to the public repository. GitHub
 Actions runs both commands automatically on relevant main-branch changes.
 A green workflow validates distribution integrity, not physical TV playback.
+
+For new releases, set `fileNaming` to `appId` to require canonical,
+unescaped download paths named `<app-id>_<version>_all.ipk` and
+`<app-id>_<version>_Fuentes.zip`. Older policies use the legacy display-name
+format by default. Switching references does not require changing IPK bytes.
+Retired catalog entries remain archived on their previous publication branches.

@@ -1,0 +1,15 @@
+{
+  "id": "com.local.epicplus.tv.lite.compatservice.longplay.r2",
+  "version": "0.0.32",
+  "type": "web",
+  "title": "Epic+LG 0.0.32 R2",
+  "shortDescription": "R2 fases 1 y 2. Versión normal independiente; Epic Buffer Control intacto.",
+  "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r2/EpicPlus-TV-Lite-Compat-LAB/0.0.32-R2/app/icon.png",
+  "sourceUrl": "https://github.com/gmzk9kyf7v-source/lg-webos-homebrew/blob/epic-lg-0.0.32-r2/com.local.epicplus.tv.lite.compatservice.longplay.r2_0.0.32_Fuentes.zip",
+  "rootRequired": false,
+  "ipkUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r2/com.local.epicplus.tv.lite.compatservice.longplay.r2_0.0.32_all.ipk",
+  "ipkHash": {
+    "sha256": "c33d1686442a6bc951d911bc3e134afd2a1d748bbdecbcd4c126b5af58b3f436"
+  },
+  "ipkSize": 164958
+}

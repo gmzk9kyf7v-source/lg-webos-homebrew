@@ -1,9 +1,9 @@
 {
   "paging": {
     "page": 1,
-    "count": 3,
+    "count": 4,
     "maxPage": 1,
-    "itemsTotal": 3
+    "itemsTotal": 4
   },
   "packages": [
     {
@@ -26,6 +26,13 @@
       "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-ram/EpicPlus-TV-Lite-Compat-LAB/0.0.32-RAM/app/icon.png",
       "shortDescription": "Edición experimental independiente de R1. Epic Buffer Control y Epic RAM Control con observación inicial protegida; validación física en LG pendiente.",
       "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-ram/com.local.epicplus.tv.lite.compatservice.longplay.ram_0.0.32.manifest.json"
+    },
+    {
+      "id": "com.local.epicplus.tv.lite.compatservice.longplay.r2f3",
+      "title": "Epic+LG 0.0.32 R2-F3",
+      "iconUri": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r2-f3/EpicPlus-TV-Lite-Compat-LAB/0.0.32-R2-F3/app/icon.png",
+      "shortDescription": "Edición experimental independiente para validar la compactación estructural de JavaScript. Epic Buffer Control conserva su lógica; calibración separada. Validación física en LG pendiente.",
+      "manifestUrl": "https://raw.githubusercontent.com/gmzk9kyf7v-source/lg-webos-homebrew/epic-lg-0.0.32-r2-f3/com.local.epicplus.tv.lite.compatservice.longplay.r2f3_0.0.32.manifest.json"
     }
   ]
 }
